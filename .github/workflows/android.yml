@@ -159,7 +159,9 @@ jobs:
           exit 0
 
       - name: Commit screenshots
+        if: success() || failure()
         run: |
+          ls app/build/screenshots/*.png >/dev/null 2>&1 || { echo "No screenshots rendered"; exit 0; }
           mkdir -p docs/screenshots
           rm -f docs/screenshots/*.png
           cp app/build/screenshots/*.png docs/screenshots/

@@ -62,7 +62,7 @@ class ScreenshotTest : ScreenshotBase() {
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w393dp-h851dp-xxhdpi-night")
+@Config(sdk = [34], qualifiers = "w393dp-h851dp-night-xxhdpi")
 class ScreenshotDarkTest : ScreenshotBase() {
     @Test fun home() = shoot("20_home_dark") { vm -> HomeScreen(vm, rememberLazyGridState()) {} }
     @Test fun jar() = module("21_jarring_dark", Modules.Jar.id)

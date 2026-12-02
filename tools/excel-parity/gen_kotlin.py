@@ -55,8 +55,11 @@ for name, sc in SCENARIOS.items():
                    ('r.string.bhaLength','B53'),('r.string.bhaAirWeight','B54'),('r.string.bhaBuoyedWeight','C54'),
                    ('r.bsr.bsr','R55'),('r.bsr.zLarge','Q56'),('r.bsr.zSmall','Q57'),('r.lossRateBph','H62'),
                    ('r.survey.tvdProjected','B83'),('r.survey.tvdAdditional','B82'),('r.survey.mdProjected','I83'),('r.survey.mdAdditional','I82'),
-                   ('r.string.rows[0].length','D44')]:
+                   ('r.string.rows[0].length','D44'),('r.survey.tvdCos','B77'),('r.survey.mdCos','I77'),
+                   ('r.survey.tvdAdditionalMd','B81'),('r.survey.mdAdditionalTvd','I81')]:
         eq(expr, c, g(c))
+    if name == 'workbookDefaults':  # B65 is hard-wired to rows 47-50, which is "first DC to bit" only in this layout
+        eq('r.string.fromFirstDcAirWeight', 'B65', g('B65'))
     # GPM-based cells: convert the workbook's 42.22 gal/bbl to the exact 42
     eq('r.circulation.galPerStroke','U32 (exact gal/bbl)',g('U32')*F); eq('r.circulation.currentGpm','R36 (exact gal/bbl)',g('R36')*F)
     eq('r.circulation.spmForRequiredGpm','U36 (exact gal/bbl)',g('U36')/F)

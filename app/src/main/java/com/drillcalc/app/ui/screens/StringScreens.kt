@@ -356,6 +356,9 @@ fun WeightsScreen(vm: AppViewModel, onBack: () -> Unit) {
             row { ValueRow("BHA length", s.bhaLength, 2, "ft") }
             row { ValueRow("BHA air weight", s.bhaAirWeight, 2, "klbs") }
             row { ValueRow("BHA weight in mud", s.bhaBuoyedWeight, 2, "klbs") }
+            if (s.fromFirstDcAirWeight != null) {
+                row("dc") { ValueRow("Air weight, first DC to bit", s.fromFirstDcAirWeight, 2, "klbs") }
+            }
             row { TextRow("Jar in string", if (s.jarIndex != null) "Yes" else "No", valueColor = if (s.jarIndex != null) c.green else c.secondaryLabel) }
             if (s.jarIndex != null) {
                 row("jd") { ValueRow("Depth of jar from bit", s.jarDepthFromBit, 2, "ft") }

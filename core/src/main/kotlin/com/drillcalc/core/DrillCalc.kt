@@ -80,6 +80,7 @@ data class StringResults(
     val belowJarBuoyedWeight: Double?, // B64
     val aboveJarAirWeight: Double?,    // B62
     val aboveJarBuoyedWeight: Double?, // B63
+    val fromFirstDcAirWeight: Double?, // B65 (first drill collar to bit)
     val maxWob80: Double,              // R46
     val maxWob: Double,                // R47
     val maxPull80: Double?,            // R48
@@ -343,6 +344,8 @@ object DrillCalc {
             belowJarBuoyedWeight = belowJarAir?.let { it * bf },
             aboveJarAirWeight = aboveJar?.sumOf { it.airWeight },
             aboveJarBuoyedWeight = aboveJar?.sumOf { it.airWeight }?.let { it * bf },
+            fromFirstDcAirWeight = rows.indexOfFirst { it.tubular.type == TubularType.DC }
+                .takeIf { it >= 0 }?.let { i -> rows.drop(i).sumOf { it.airWeight } },
             maxWob80 = maxWob80,
             maxWob = maxWob80 / 0.8,
             maxPull80 = if (topTensile > 0) 0.8 * topTensile + d.blockWeight else null,
