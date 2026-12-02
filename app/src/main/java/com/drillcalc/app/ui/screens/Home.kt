@@ -1,0 +1,406 @@
+package com.drillcalc.app.ui.screens
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.drillcalc.app.data.AppViewModel
+import com.drillcalc.app.ui.components.AnimatedNumber
+import com.drillcalc.app.ui.components.DASH
+import com.drillcalc.app.ui.components.Hairline
+import com.drillcalc.app.ui.components.ModuleIcon
+import com.drillcalc.app.ui.components.Pill
+import com.drillcalc.app.ui.components.StatTile
+import com.drillcalc.app.ui.components.fmt
+import com.drillcalc.app.ui.components.fmtInches
+import com.drillcalc.app.ui.components.fmtMinutes
+import com.drillcalc.app.ui.components.pressable
+import com.drillcalc.app.ui.components.rememberHaptics
+import com.drillcalc.app.ui.components.sharedCard
+import com.drillcalc.app.ui.components.sharedPiece
+import com.drillcalc.app.ui.theme.AppType
+import com.drillcalc.app.ui.theme.Dimens
+import com.drillcalc.app.ui.theme.Theme
+import com.drillcalc.app.ui.viz.WellboreSchematic
+import com.drillcalc.core.Defaults
+import kotlinx.coroutines.delay
+
+private data class TileSummary(
+    val value: Double?,
+    val decimals: Int,
+    val unit: String,
+    val caption: String,
+    val valueColor: Color? = null,
+    val text: String? = null,
+)
+
+@Composable
+fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) {
+    val c = Theme.colors
+    val d = vm.data
+    val r = vm.results
+    val playIntro = remember { !vm.introPlayed }
+    LaunchedEffect(Unit) {
+        delay(1200)
+        vm.introPlayed = true
+    }
+    var menu by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
+    val scrolled by remember { derivedStateOf { grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 120 } }
+
+    val summaries: Map<String, TileSummary> = run {
+        val pumpName = Defaults.pumpNames.getOrElse(d.killPump) { "MP-?" }
+        val bsr = r.bsr.bsr
+        val bsrColor = when {
+            bsr == null -> null
+            bsr <= 3.5 -> c.green
+            bsr <= 5.5 -> c.orange
+            else -> c.red
+        }
+        mapOf(
+            Modules.DrillString.id to TileSummary(
+                r.string.airWeight, 1, "klbs",
+                "${d.string.size} parts · BHA ${fmt(r.string.bhaLength, 0)} ft",
+            ),
+            Modules.Pumps.id to TileSummary(
+                r.killRate.pumpInUseBblPerStroke, 4, "bbl/stk",
+                "$pumpName in use · ${fmt(r.circulation.galPerStroke, 3)} gal/stk",
+            ),
+            Modules.Krp.id to TileSummary(
+                r.killRate.killKrp, 0, "psi",
+                "$pumpName @ ${fmt(r.killRate.killScrSpm, 0)} spm",
+            ),
+            Modules.Circulation.id to TileSummary(
+                r.circulation.lagStrokes, 0, "stk",
+                "Bottoms-up · ${fmtMinutes(r.circulation.lagMinutes)}",
+            ),
+            Modules.Mud.id to TileSummary(
+                r.mud.ecd, 2, "ppg",
+                "ECD · YP/PV ${fmt(r.mud.ypPvRatio, 2)}",
+            ),
+            Modules.Weights.id to TileSummary(
+                r.string.hookLoad, 1, "klbs",
+                "Hook load · max WOB ${fmt(r.string.maxWob80, 0)}",
+            ),
+            Modules.Jar.id to if (r.string.jarIndex == null) {
+                TileSummary(null, 0, "", "No jar in the string", text = "No jar")
+            } else {
+                TileSummary(r.jar.upJarHookLoad, 0, "klbs", "Up-jar · down ${fmt(r.jar.downJarHookLoad, 0)} klbs")
+            },
+            Modules.Bsr.id to TileSummary(bsr, 2, "", "Limits 3.5 / 5.5", bsrColor),
+            Modules.Loss.id to TileSummary(
+                r.lossRateBph, 1, "bph",
+                "In ${fmt(d.coriolisIn, 0)} · out ${fmt(d.coriolisOut, 0)} gpm",
+            ),
+            Modules.Survey.id to TileSummary(
+                r.survey.tvdProjected, 1, "ft",
+                "TVD at ${fmt(d.tvdTargetMd, 0)} ft MD",
+            ),
+        )
+    }
+
+    Box(Modifier.fillMaxSize().background(c.background)) {
+        val insets = WindowInsets.statusBars.asPaddingValues()
+        val bottom = WindowInsets.navigationBars.asPaddingValues()
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            state = grid,
+            contentPadding = PaddingValues(
+                start = Dimens.screenPadding, end = Dimens.screenPadding,
+                top = insets.calculateTopPadding() + 8.dp, bottom = bottom.calculateBottomPadding() + 28.dp,
+            ),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("DrillCalc", style = AppType.largeTitle, color = c.label)
+                        Text(
+                            "${fmtInches(d.holeSize)} hole · ${fmt(d.holeMd, 0)} ft MD · ${fmt(d.mudWeight, 1)} ppg ${d.mudType.label}",
+                            style = AppType.subhead, color = c.secondaryLabel,
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(c.fill)
+                            .pressable { menu = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.MoreHoriz, "More", tint = c.accent)
+                    }
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "well") {
+                Box(Modifier.entrance(0, playIntro)) { WellHeroCard(vm) { onOpen(Modules.Well.id) } }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "control") {
+                Box(Modifier.entrance(1, playIntro)) { WellControlCard(vm) { onOpen(Modules.Control.id) } }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "calcs") {
+                Text(
+                    "CALCULATORS", style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold),
+                    color = c.secondaryLabel, modifier = Modifier.padding(start = 4.dp, top = 10.dp),
+                )
+            }
+            items(Modules.grid, key = { it.id }) { spec ->
+                val index = Modules.grid.indexOf(spec) + 2
+                val s = summaries.getValue(spec.id)
+                Box(Modifier.entrance(index, playIntro)) {
+                    ModuleTile(spec, s) { onOpen(spec.id) }
+                }
+            }
+            item(span = { GridItemSpan(maxLineSpan) }, key = "footer") {
+                Text(
+                    "Every result is recalculated live from your inputs using the formulas of the INPUT DATA sheet " +
+                        "(ALL_IN_1_KILL_SHEET.xlsx). Tap ⓘ on any calculator to see them.",
+                    style = AppType.footnote, color = c.tertiaryLabel,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                )
+            }
+        }
+
+        // compact bar that appears once the large title scrolls away
+        val barAlpha by androidx.compose.animation.core.animateFloatAsState(if (scrolled) 1f else 0f, label = "bar")
+        Column(Modifier.fillMaxWidth().graphicsLayer { alpha = barAlpha }.background(c.background.copy(alpha = 0.96f))) {
+            Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(44.dp), contentAlignment = Alignment.Center) {
+                Text("DrillCalc", style = AppType.headline, color = c.label)
+            }
+            Hairline()
+        }
+    }
+
+    if (menu) {
+        ModalBottomSheet(onDismissRequest = { menu = false }, containerColor = c.background) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 36.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("DrillCalc", style = AppType.title2, color = c.label)
+                Text(
+                    "A pocket version of the INPUT DATA sheet: well data, pump output, kill rate, lag & cycle, mud, string weight, " +
+                        "jarring, bending stiffness, losses, survey projection and a well-control snapshot. Inputs are saved on this device.",
+                    style = AppType.subhead, color = c.secondaryLabel,
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.card)
+                        .pressable { confirmReset = true }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.RestartAlt, null, tint = c.red)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Reset to workbook values", style = AppType.body, color = c.red)
+                        Text("Restore every input saved in the Excel file", style = AppType.footnote, color = c.secondaryLabel)
+                    }
+                }
+            }
+        }
+    }
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text("Reset all inputs?", style = AppType.headline) },
+            text = { Text("Your current well data will be replaced with the values from the workbook.", style = AppType.subhead) },
+            confirmButton = {
+                TextButton(onClick = {
+                    haptics.heavy()
+                    vm.resetToWorkbook()
+                    confirmReset = false
+                    menu = false
+                }) { Text("Reset", color = c.red, fontWeight = FontWeight.SemiBold) }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel", color = c.accent) } },
+            containerColor = c.card,
+        )
+    }
+}
+
+/** Staggered spring entrance for home cards (plays once per app session). */
+@Composable
+private fun Modifier.entrance(index: Int, play: Boolean): Modifier {
+    val anim = remember { Animatable(if (play) 0f else 1f) }
+    val density = LocalDensity.current
+    LaunchedEffect(Unit) {
+        if (play) {
+            delay(45L * index)
+            anim.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 200f))
+        }
+    }
+    val dy = with(density) { 48.dp.toPx() }
+    return this.graphicsLayer {
+        val v = anim.value
+        alpha = v.coerceIn(0f, 1f)
+        translationY = (1f - v) * dy
+        val s = 0.94f + 0.06f * v
+        scaleX = s
+        scaleY = s
+    }
+}
+
+@Composable
+private fun ModuleTile(spec: ModuleSpec, s: TileSummary, onOpen: () -> Unit) {
+    val c = Theme.colors
+    val tint = spec.tintOf(c)
+    val shape = RoundedCornerShape(Dimens.tileRadius)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .pressable(onClick = onOpen)
+            .sharedCard(spec.id, shape)
+            .clip(shape)
+            .background(c.card)
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ModuleIcon(spec.icon, tint, 34.dp, Modifier.sharedPiece("icon-${spec.id}"))
+            Spacer(Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(spec.title, style = AppType.subhead.copy(fontWeight = FontWeight.SemiBold), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title-${spec.id}"))
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            val text = s.text ?: fmt(s.value, s.decimals)
+            AnimatedNumber(s.value, s.decimals, AppType.numberTile, color = s.valueColor ?: c.label, text = text)
+            if (s.unit.isNotEmpty() && text != DASH) {
+                Text(s.unit, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
+            }
+        }
+        Text(s.caption, style = AppType.caption, color = c.secondaryLabel, maxLines = 1)
+    }
+}
+
+@Composable
+private fun WellHeroCard(vm: AppViewModel, onOpen: () -> Unit) {
+    val c = Theme.colors
+    val d = vm.data
+    val r = vm.results
+    val spec = Modules.Well
+    val shape = RoundedCornerShape(Dimens.tileRadius)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(236.dp)
+            .pressable(scaleDown = 0.98f, onClick = onOpen)
+            .sharedCard(spec.id, shape)
+            .clip(shape)
+            .background(c.card),
+    ) {
+        WellboreSchematic(d, r, Modifier.width(112.dp).fillMaxHeight(), flow = true, flowSpeed = 0.6f, labels = false)
+        Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ModuleIcon(spec.icon, spec.tintOf(c), 26.dp, Modifier.sharedPiece("icon-${spec.id}"))
+                Spacer(Modifier.width(8.dp))
+                Text(spec.title, style = AppType.headline, color = c.label, modifier = Modifier.sharedPiece("title-${spec.id}").weight(1f))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
+            }
+            Row {
+                StatTile("Mud weight", d.mudWeight, 1, "ppg", Modifier.weight(1f))
+                StatTile("SG", r.well.mudSg, 2, "", Modifier.weight(1f))
+            }
+            Row {
+                StatTile("Hole MD", d.holeMd, 0, "ft", Modifier.weight(1f))
+                StatTile("TVD", d.holeTvd, 0, "ft", Modifier.weight(1f))
+            }
+            Row {
+                StatTile("Present BHP", r.well.presentBhp, 0, "psi", Modifier.weight(1f))
+                StatTile("Annulus", r.annulus.totalVolume, 0, "bbl", Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Pill("${fmtInches(d.casingOd)} ${d.casingGrade}".trim(), c.steel)
+                Pill(d.config.label, c.brown)
+                if (!r.annulus.geometryOk || !r.annulus.configOk) Pill("Check geometry", c.red, filled = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WellControlCard(vm: AppViewModel, onOpen: () -> Unit) {
+    val c = Theme.colors
+    val d = vm.data
+    val w = vm.results.wellControl
+    val spec = Modules.Control
+    val tint = spec.tintOf(c)
+    val shape = RoundedCornerShape(Dimens.tileRadius)
+    val sicpOverMaasp = d.sicp > w.maasp
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .pressable(scaleDown = 0.98f, onClick = onOpen)
+            .sharedCard(spec.id, shape)
+            .clip(shape)
+            .background(c.card)
+            .padding(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ModuleIcon(spec.icon, tint, 26.dp, Modifier.sharedPiece("icon-${spec.id}"))
+            Spacer(Modifier.width(8.dp))
+            Text(spec.title, style = AppType.headline, color = c.label, modifier = Modifier.sharedPiece("title-${spec.id}"))
+            Spacer(Modifier.weight(1f))
+            if (sicpOverMaasp) Pill("SICP > MAASP", c.red, filled = true)
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row {
+            StatTile("Kill mud", w.kmw, 2, "ppg", Modifier.weight(1f), tint = tint)
+            StatTile("ICP", w.icp, 0, "psi", Modifier.weight(1f))
+            StatTile("FCP", w.fcp, 0, "psi", Modifier.weight(1f))
+            StatTile("MAASP", w.maasp, 0, "psi", Modifier.weight(1f), tint = if (sicpOverMaasp) c.red else null)
+        }
+    }
+}

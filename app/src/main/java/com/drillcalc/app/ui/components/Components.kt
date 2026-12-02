@@ -1,0 +1,682 @@
+package com.drillcalc.app.ui.components
+
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.UnfoldMore
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.drillcalc.app.ui.theme.AppType
+import com.drillcalc.app.ui.theme.Dimens
+import com.drillcalc.app.ui.theme.Theme
+
+// ------------------------------------------------------------------ motion & haptics
+
+/** iOS-like spring used across the app. */
+fun <T> bouncy() = spring<T>(dampingRatio = 0.78f, stiffness = 420f)
+
+@Composable
+fun rememberHaptics(): Haptics {
+    val view = LocalView.current
+    return remember(view) { Haptics { type -> view.performHapticFeedback(type) } }
+}
+
+class Haptics(private val perform: (Int) -> Unit) {
+    fun tick() = perform(HapticFeedbackConstants.CLOCK_TICK)
+    fun click() = perform(HapticFeedbackConstants.CONTEXT_CLICK)
+    fun heavy() = perform(HapticFeedbackConstants.LONG_PRESS)
+}
+
+/** Press-to-shrink feedback (UIKit's "highlight" spring) with an optional haptic click. */
+@Composable
+fun Modifier.pressable(
+    enabled: Boolean = true,
+    scaleDown: Float = 0.965f,
+    haptic: Boolean = true,
+    onClick: () -> Unit,
+): Modifier {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) scaleDown else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
+        label = "press",
+    )
+    val haptics = rememberHaptics()
+    return this
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .clickable(interactionSource = interaction, indication = null, enabled = enabled) {
+            if (haptic) haptics.click()
+            onClick()
+        }
+}
+
+// ------------------------------------------------------------------ animated numbers
+
+/**
+ * Rolling-digit number: each character slides up when the value rises and down when it falls,
+ * like the stock Calculator / Stocks apps.
+ */
+@Composable
+fun AnimatedNumber(
+    value: Double?,
+    decimals: Int,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = Theme.colors.label,
+    text: String = fmt(value, decimals),
+) {
+    var previous by remember { mutableStateOf(value) }
+    val rising = (value ?: 0.0) >= (previous ?: 0.0)
+    SideEffect { previous = value }
+    Row(modifier) {
+        val chars = text.toList()
+        chars.forEachIndexed { i, ch ->
+            key(chars.size - i) {
+                AnimatedContent(
+                    targetState = ch,
+                    transitionSpec = {
+                        val dir = if (rising) 1 else -1
+                        (slideInVertically(spring(dampingRatio = 0.8f, stiffness = 520f)) { h -> h * dir } + fadeIn())
+                            .togetherWith(slideOutVertically(spring(dampingRatio = 0.8f, stiffness = 520f)) { h -> -h * dir } + fadeOut())
+                            .using(SizeTransform(clip = false))
+                    },
+                    label = "digit",
+                ) { c -> Text(c.toString(), style = style, color = color, maxLines = 1) }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ grouped lists
+
+class GroupScope {
+    internal val rows = mutableListOf<Pair<Any?, @Composable () -> Unit>>()
+    fun row(key: Any? = null, content: @Composable () -> Unit) {
+        rows += key to content
+    }
+}
+
+/** An iOS "inset grouped" table section: uppercase header, rounded card, hairline separators, footer. */
+@Composable
+fun InsetGroup(
+    modifier: Modifier = Modifier,
+    header: String? = null,
+    footer: String? = null,
+    footerColor: Color? = null,
+    content: GroupScope.() -> Unit,
+) {
+    val scope = GroupScope().apply(content)
+    val c = Theme.colors
+    Column(modifier.fillMaxWidth().padding(horizontal = Dimens.screenPadding)) {
+        if (header != null) {
+            Text(
+                header.uppercase(),
+                style = AppType.footnote,
+                color = c.secondaryLabel,
+                modifier = Modifier.padding(start = 16.dp, bottom = 7.dp),
+            )
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(Dimens.groupRadius))
+                .background(c.card)
+                .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f)),
+        ) {
+            scope.rows.forEachIndexed { i, (k, row) ->
+                key(k ?: i) {
+                    if (i > 0) Hairline(Modifier.padding(start = 16.dp))
+                    row()
+                }
+            }
+        }
+        if (footer != null) {
+            Text(
+                footer,
+                style = AppType.footnote,
+                color = footerColor ?: c.secondaryLabel,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 7.dp),
+            )
+        }
+    }
+}
+
+@Composable
+fun Hairline(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(0.5.dp).background(Theme.colors.separator))
+}
+
+@Composable
+private fun RowLabel(label: String, sub: String?, linked: Boolean, modifier: Modifier = Modifier) {
+    val c = Theme.colors
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = AppType.body, color = c.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (linked) {
+                Spacer(Modifier.width(5.dp))
+                Icon(Icons.Rounded.Link, contentDescription = "Shared input", tint = c.tertiaryLabel, modifier = Modifier.size(15.dp))
+            }
+        }
+        if (sub != null) Text(sub, style = AppType.footnote, color = c.secondaryLabel)
+    }
+}
+
+// ------------------------------------------------------------------ number entry
+
+private fun sanitize(raw: String, integer: Boolean): String {
+    val sb = StringBuilder()
+    var dot = false
+    for (ch in raw.replace(',', '.')) {
+        when {
+            ch.isDigit() -> sb.append(ch)
+            ch == '.' && !integer && !dot -> { dot = true; sb.append(ch) }
+        }
+        if (sb.length >= 12) break
+    }
+    return sb.toString()
+}
+
+/** A borderless numeric field that edits a Double but lets the user type freely ("12.", ""). */
+@Composable
+fun NumberField(
+    value: Double,
+    onValueChange: (Double) -> Unit,
+    modifier: Modifier = Modifier,
+    style: TextStyle = AppType.numberBody,
+    integer: Boolean = false,
+    textAlign: TextAlign = TextAlign.End,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+) {
+    val c = Theme.colors
+    var text by remember { mutableStateOf(fmtInput(value)) }
+    var focused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(value) {
+        if (!focused && text.toDoubleOrNull() != value) text = fmtInput(value)
+    }
+    val color by animateColorAsState(if (focused) c.accent else c.label, label = "fieldColor")
+    BasicTextField(
+        value = text,
+        onValueChange = { raw ->
+            val t = sanitize(raw, integer)
+            text = t
+            t.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(onValueChange)
+        },
+        modifier = modifier
+            .focusRequester(focusRequester)
+            .onFocusChanged {
+                val was = focused
+                focused = it.isFocused
+                if (was && !it.isFocused && text.toDoubleOrNull() != value) text = fmtInput(value)
+            },
+        textStyle = style.copy(color = color, textAlign = textAlign),
+        singleLine = true,
+        cursorBrush = SolidColor(c.accent),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal,
+            imeAction = ImeAction.Done,
+        ),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+    )
+}
+
+/** Label on the left, editable value + unit on the right. Tapping anywhere on the row edits it. */
+@Composable
+fun NumberRow(
+    label: String,
+    value: Double,
+    onValueChange: (Double) -> Unit,
+    unit: String? = null,
+    sub: String? = null,
+    integer: Boolean = false,
+    linked: Boolean = false,
+) {
+    val c = Theme.colors
+    val fr = remember { FocusRequester() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dimens.rowMinHeight)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fr.requestFocus() }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowLabel(label, sub, linked, Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        NumberField(value, onValueChange, Modifier.widthIn(min = 48.dp, max = 150.dp), integer = integer, focusRequester = fr)
+        if (unit != null) {
+            Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+/** A read-only result row with a rolling number. */
+@Composable
+fun ValueRow(
+    label: String,
+    value: Double?,
+    decimals: Int,
+    unit: String? = null,
+    sub: String? = null,
+    emphasis: Boolean = false,
+    valueColor: Color? = null,
+    text: String = fmt(value, decimals),
+) {
+    val c = Theme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dimens.rowMinHeight)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowLabel(label, sub, false, Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        AnimatedNumber(
+            value = value,
+            decimals = decimals,
+            text = text,
+            style = if (emphasis) AppType.numberHeadline else AppType.numberBody,
+            color = valueColor ?: if (emphasis) c.label else c.secondaryLabel,
+        )
+        if (unit != null && text != DASH) {
+            Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+/** A row with a plain-text value (names, statuses). */
+@Composable
+fun TextRow(label: String, value: String, sub: String? = null, valueColor: Color? = null, onClick: (() -> Unit)? = null) {
+    val c = Theme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .heightIn(min = Dimens.rowMinHeight)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowLabel(label, sub, false, Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        Text(value, style = AppType.body, color = valueColor ?: c.secondaryLabel, textAlign = TextAlign.End)
+    }
+}
+
+/** Free-text entry row (e.g. casing grade). */
+@Composable
+fun TextFieldRow(label: String, value: String, onValueChange: (String) -> Unit) {
+    val c = Theme.colors
+    val fr = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dimens.rowMinHeight)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fr.requestFocus() }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = AppType.body, color = c.label, modifier = Modifier.weight(1f))
+        BasicTextField(
+            value = value,
+            onValueChange = { onValueChange(it.take(16)) },
+            modifier = Modifier.widthIn(min = 48.dp, max = 160.dp).focusRequester(fr),
+            textStyle = AppType.body.copy(color = c.label, textAlign = TextAlign.End),
+            singleLine = true,
+            cursorBrush = SolidColor(c.accent),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        )
+    }
+}
+
+// ------------------------------------------------------------------ controls
+
+/** UISegmentedControl: a sliding, shadowed thumb over a tinted track. */
+@Composable
+fun SegmentedControl(
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Theme.colors
+    val haptics = rememberHaptics()
+    BoxWithConstraints(
+        modifier
+            .height(34.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(c.fill)
+            .padding(2.dp),
+    ) {
+        val segment = maxWidth / options.size.coerceAtLeast(1)
+        val x by animateDpAsState(segment * selected.coerceIn(0, options.lastIndex.coerceAtLeast(0)), bouncy(), label = "seg")
+        Box(
+            Modifier
+                .offset(x = x)
+                .width(segment)
+                .fillMaxHeight()
+                .shadow(if (c.isDark) 0.dp else 2.dp, RoundedCornerShape(7.dp))
+                .background(if (c.isDark) Color(0xFF636366) else Color.White, RoundedCornerShape(7.dp)),
+        )
+        Row(Modifier.fillMaxSize()) {
+            options.forEachIndexed { i, label ->
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            if (i != selected) {
+                                haptics.tick()
+                                onSelect(i)
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        label,
+                        style = AppType.footnote.copy(fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Medium),
+                        color = c.label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SegmentRow(label: String?, options: List<String>, selected: Int, onSelect: (Int) -> Unit, sub: String? = null, linked: Boolean = false) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        if (label != null) {
+            RowLabel(label, sub, linked)
+            Spacer(Modifier.height(9.dp))
+        }
+        SegmentedControl(options, selected, onSelect, Modifier.fillMaxWidth())
+    }
+}
+
+/** UISwitch. */
+@Composable
+fun IosSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    val c = Theme.colors
+    val haptics = rememberHaptics()
+    val track by animateColorAsState(
+        if (checked) c.green else if (c.isDark) Color(0xFF39393D) else Color(0xFFE9E9EA), label = "track",
+    )
+    val knob by animateDpAsState(if (checked) 20.dp else 0.dp, spring(dampingRatio = 0.68f, stiffness = 650f), label = "knob")
+    Box(
+        Modifier
+            .size(51.dp, 31.dp)
+            .clip(CircleShape)
+            .background(track)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                haptics.tick()
+                onCheckedChange(!checked)
+            }
+            .padding(2.dp),
+    ) {
+        Box(Modifier.offset(x = knob).size(27.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape))
+    }
+}
+
+@Composable
+fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, sub: String? = null) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.rowMinHeight).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowLabel(label, sub, false, Modifier.weight(1f))
+        IosSwitch(checked, onCheckedChange)
+    }
+}
+
+/** UIStepper. */
+@Composable
+fun Stepper(value: Int, onValueChange: (Int) -> Unit, min: Int, max: Int) {
+    val c = Theme.colors
+    val haptics = rememberHaptics()
+    Row(
+        Modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).background(c.fill),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepperHalf(Icons.Rounded.Remove, value > min) { haptics.tick(); onValueChange(value - 1) }
+        Box(Modifier.width(0.5.dp).height(18.dp).background(c.separator))
+        StepperHalf(Icons.Rounded.Add, value < max) { haptics.tick(); onValueChange(value + 1) }
+    }
+}
+
+@Composable
+private fun StepperHalf(icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
+    val c = Theme.colors
+    Box(
+        Modifier.width(46.dp).fillMaxHeight().clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, null, tint = if (enabled) c.label else c.tertiaryLabel, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+fun StepperRow(label: String, value: Int, onValueChange: (Int) -> Unit, min: Int, max: Int, sub: String? = null) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.rowMinHeight).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowLabel(label, sub, false, Modifier.weight(1f))
+        AnimatedNumber(value.toDouble(), 0, AppType.numberHeadline)
+        Spacer(Modifier.width(12.dp))
+        Stepper(value, onValueChange, min, max)
+    }
+}
+
+/** iOS pull-down menu button: current choice + chevrons. */
+@Composable
+fun <T> MenuRow(label: String, options: List<T>, selected: T, display: (T) -> String, onSelect: (T) -> Unit, sub: String? = null) {
+    val c = Theme.colors
+    var open by remember { mutableStateOf(false) }
+    val haptics = rememberHaptics()
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable { open = true }
+                .heightIn(min = Dimens.rowMinHeight)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RowLabel(label, sub, false, Modifier.weight(1f))
+            Text(display(selected), style = AppType.body, color = c.secondaryLabel)
+            Icon(Icons.Rounded.UnfoldMore, null, tint = c.tertiaryLabel, modifier = Modifier.padding(start = 2.dp).size(18.dp))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.background(c.cardRaised)) {
+            options.forEach { o ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            display(o), style = AppType.body,
+                            color = if (o == selected) c.accent else c.label,
+                            fontWeight = if (o == selected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = { haptics.tick(); onSelect(o); open = false },
+                )
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ status & hero
+
+enum class Status { OK, WARN, BAD }
+
+@Composable
+fun statusColor(s: Status): Color = when (s) {
+    Status.OK -> Theme.colors.green
+    Status.WARN -> Theme.colors.orange
+    Status.BAD -> Theme.colors.red
+}
+
+@Composable
+fun StatusRow(text: String, status: Status, sub: String? = null) {
+    val c = Theme.colors
+    val tint = statusColor(status)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.rowMinHeight).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            if (status == Status.OK) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
+            contentDescription = null, tint = tint, modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(text, style = AppType.body, color = c.label)
+            if (sub != null) Text(sub, style = AppType.footnote, color = c.secondaryLabel)
+        }
+    }
+}
+
+/** Rounded card with the same look as a grouped section, for custom content. */
+@Composable
+fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.screenPadding)
+            .clip(RoundedCornerShape(Dimens.groupRadius))
+            .background(Theme.colors.card)
+            .padding(padding),
+        content = content,
+    )
+}
+
+/** The big headline number at the top of a calculator. */
+@Composable
+fun HeroNumber(
+    label: String,
+    value: Double?,
+    decimals: Int,
+    unit: String,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    caption: String? = null,
+    text: String = fmt(value, decimals),
+    style: TextStyle = AppType.numberHero,
+) {
+    val c = Theme.colors
+    Column(modifier) {
+        Text(label.uppercase(), style = AppType.caption.copy(fontWeight = FontWeight.SemiBold), color = tint)
+        Row(verticalAlignment = Alignment.Bottom) {
+            AnimatedNumber(value, decimals, style, text = text)
+            if (text != DASH) {
+                Text(unit, style = AppType.title3, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp, bottom = if (style.fontSize.value > 30) 6.dp else 3.dp))
+            }
+        }
+        if (caption != null) Text(caption, style = AppType.footnote, color = c.secondaryLabel)
+    }
+}
+
+/** Small capsule label. */
+@Composable
+fun Pill(text: String, tint: Color, modifier: Modifier = Modifier, filled: Boolean = false) {
+    Text(
+        text,
+        style = AppType.caption2.copy(fontWeight = FontWeight.Bold),
+        color = if (filled) Color.White else tint,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (filled) tint else tint.copy(alpha = 0.15f))
+            .padding(horizontal = 7.dp, vertical = 3.dp),
+    )
+}
+
+@Composable
+fun StatTile(label: String, value: Double?, decimals: Int, unit: String, modifier: Modifier = Modifier, tint: Color? = null, text: String = fmt(value, decimals)) {
+    val c = Theme.colors
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(label, style = AppType.caption, color = c.secondaryLabel, maxLines = 1)
+        Row(verticalAlignment = Alignment.Bottom) {
+            AnimatedNumber(value, decimals, AppType.numberHeadline, color = tint ?: c.label, text = text)
+            if (text != DASH) Text(" $unit", style = AppType.caption, color = c.secondaryLabel, modifier = Modifier.padding(bottom = 2.dp))
+        }
+    }
+}
+

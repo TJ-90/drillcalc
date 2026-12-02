@@ -1,0 +1,215 @@
+package com.drillcalc.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.drillcalc.app.ui.theme.AppType
+import com.drillcalc.app.ui.theme.Dimens
+import com.drillcalc.app.ui.theme.Theme
+
+data class Formula(val title: String, val expression: String, val note: String? = null)
+
+/** iOS-style rounded-square app icon with a soft vertical gradient. */
+@Composable
+fun ModuleIcon(icon: ImageVector, tint: Color, size: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.27f))
+            .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.82f), tint))),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.6f))
+    }
+}
+
+/**
+ * Calculator screen chrome: large title that collapses into an inline navigation bar on scroll
+ * (UINavigationBar large-title behaviour), back button, and an ⓘ sheet listing the formulas used.
+ */
+@Composable
+fun ModuleScaffold(
+    id: String,
+    title: String,
+    icon: ImageVector,
+    tint: Color,
+    onBack: () -> Unit,
+    formulas: List<Formula>,
+    subtitle: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = Theme.colors
+    val scroll = rememberScrollState()
+    val range = with(LocalDensity.current) { 56.dp.toPx() }
+    val progress = (scroll.value / range).coerceIn(0f, 1f)
+    var showInfo by remember { mutableStateOf(false) }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .sharedCard(id, RoundedCornerShape(Dimens.tileRadius))
+            .background(c.background),
+    ) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .imePadding()
+                .verticalScroll(scroll)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(top = 44.dp),
+        ) {
+            Row(
+                Modifier
+                    .padding(horizontal = Dimens.screenPadding)
+                    .padding(top = 2.dp, bottom = if (subtitle == null) 14.dp else 2.dp)
+                    .graphicsLayer { alpha = 1f - progress * 0.9f },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ModuleIcon(icon, tint, 36.dp, Modifier.sharedPiece("icon-$id"))
+                Spacer(Modifier.width(11.dp))
+                Text(title, style = AppType.largeTitle, color = c.label, modifier = Modifier.sharedPiece("title-$id"))
+            }
+            if (subtitle != null) {
+                Text(
+                    subtitle, style = AppType.subhead, color = c.secondaryLabel,
+                    modifier = Modifier.padding(horizontal = Dimens.screenPadding + 2.dp).padding(bottom = 14.dp),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(26.dp)) { content() }
+            Spacer(Modifier.height(36.dp))
+            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        }
+
+        // Inline navigation bar (materialises as the large title scrolls away)
+        Column(Modifier.fillMaxWidth().background(c.background.copy(alpha = 0.96f * progress))) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .height(44.dp),
+            ) {
+                Row(
+                    Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 6.dp)
+                        .pressable(scaleDown = 0.92f, onClick = onBack)
+                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, "Back", tint = c.accent, modifier = Modifier.size(20.dp))
+                    Text("DrillCalc", style = AppType.body, color = c.accent)
+                }
+                Text(
+                    title,
+                    style = AppType.headline,
+                    color = c.label,
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.Center).graphicsLayer { alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f) },
+                )
+                if (formulas.isNotEmpty()) {
+                    Box(
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 8.dp)
+                            .pressable(scaleDown = 0.9f) { showInfo = true }
+                            .padding(8.dp),
+                    ) {
+                        Icon(Icons.Outlined.Info, "Formulas", tint = c.accent, modifier = Modifier.size(24.dp))
+                    }
+                }
+            }
+            Hairline(Modifier.graphicsLayer { alpha = progress })
+        }
+    }
+
+    if (showInfo) FormulaSheet(title, tint, formulas) { showInfo = false }
+}
+
+@Composable
+fun FormulaSheet(title: String, tint: Color, formulas: List<Formula>, onDismiss: () -> Unit) {
+    val c = Theme.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        containerColor = c.background,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text("How it's calculated", style = AppType.title2, color = c.label)
+            Text(
+                "$title uses the same formulas as the INPUT DATA sheet of the workbook.",
+                style = AppType.subhead, color = c.secondaryLabel,
+            )
+            formulas.forEach { f ->
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(c.card)
+                        .padding(14.dp),
+                ) {
+                    Text(f.title, style = AppType.headline, color = c.label)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        f.expression,
+                        style = AppType.callout.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium),
+                        color = tint,
+                    )
+                    if (f.note != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(f.note, style = AppType.footnote, color = c.secondaryLabel)
+                    }
+                }
+            }
+        }
+    }
+}
