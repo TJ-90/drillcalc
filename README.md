@@ -5,6 +5,17 @@ runs the same formulas and updates every result live as you type. The design fol
 Guidelines: inset-grouped lists, large titles that collapse into the navigation bar, a sliding segmented control,
 springy feedback and system colours in light and dark mode.
 
+<p>
+  <img src="docs/screenshots/00_home.png" width="24%" alt="Home">
+  <img src="docs/screenshots/01_well.png" width="24%" alt="Well &amp; Hole">
+  <img src="docs/screenshots/09_jarring.png" width="24%" alt="Jarring">
+  <img src="docs/screenshots/20_home_dark.png" width="24%" alt="Home in dark mode">
+</p>
+
+All screens: [`docs/screenshots`](docs/screenshots). They are rendered in CI with Robolectric
+(`app/src/test/.../ScreenshotTest.kt`). Put `[screenshots]` in a commit message to refresh them; the workflow
+commits the new images to the same branch.
+
 ## Get the APK
 
 GitHub Actions builds the app on every push (`.github/workflows/android.yml`).
@@ -40,7 +51,7 @@ Tap **ⓘ** on any calculator to see the formulas it uses.
 ## Accuracy
 
 The calculations live in a plain-Kotlin module (`core/`) with no Android code, so they can be tested on any JVM.
-`core/src/test/.../ExcelParityTest.kt` holds **575 assertions** generated from the workbook itself:
+`core/src/test/.../ExcelParityTest.kt` holds **592 assertions** generated from the workbook itself:
 `tools/excel-parity/` writes four scenarios into a copy of the xlsx, lets LibreOffice recalculate it and records
 every output cell. The scenarios are the saved defaults, a liner inside casing, a nested liner (liner in liner) and
 a string with no jar whose BHA is longer than the hole. The engine matches every cell to within 1 part in 10⁹.
@@ -69,6 +80,7 @@ python3 tools/excel-parity/gen_kotlin.py
 | `I44:J50` | negative AV when a pipe OD is larger than the hole / casing ID | shown as "—" | Avoids meaningless negative velocities. |
 | `R44`, `B55`, `B62`, `R45` | jar presence is a YES/NO cell; "below the jar" is hard-wired to rows 49–50 | derived from where the **Jar** component sits in the string | Works for any number of components above and below the jar. |
 | `B53`, `B54` | BHA = rows 45–50 | BHA = every component that isn't drill pipe | Same result for the sheet's layout; handles tapered drill pipe. |
+| `B65` | air weight of rows 47–50 | air weight from the first drill collar to the bit | Same result for the sheet's layout. |
 | `H34` | always scales from the 30 spm row | scales from the SCR you choose (30 spm by default) | Same result by default. |
 
 Not carried over: the hidden helper rows and columns (`F:G`, `W:Y`, rows 56–61 and 67–68), the side-force

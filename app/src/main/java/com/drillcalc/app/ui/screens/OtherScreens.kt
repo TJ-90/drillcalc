@@ -116,6 +116,7 @@ fun MudScreen(vm: AppViewModel, onBack: () -> Unit) {
                 HeroNumber(
                     "YP / PV", m.ypPvRatio, 2, "", if (inRange) c.green else c.orange,
                     Modifier.align(Alignment.CenterHorizontally),
+                    centered = true,
                     caption = "${d.mudType.label} target ${fmt(m.ypPvLow, 1)} – ${fmt(m.ypPvHigh, 1)}",
                 )
             }

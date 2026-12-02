@@ -640,9 +640,10 @@ fun HeroNumber(
     caption: String? = null,
     text: String = fmt(value, decimals),
     style: TextStyle = AppType.numberHero,
+    centered: Boolean = false,
 ) {
     val c = Theme.colors
-    Column(modifier) {
+    Column(modifier, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
         Text(label.uppercase(), style = AppType.caption.copy(fontWeight = FontWeight.SemiBold), color = tint)
         Row(verticalAlignment = Alignment.Bottom) {
             AnimatedNumber(value, decimals, style, text = text)

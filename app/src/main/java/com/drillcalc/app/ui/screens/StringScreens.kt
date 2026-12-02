@@ -450,7 +450,7 @@ fun JarScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(4.dp))
             val m = markers[selected]
-            HeroNumber("${m.label} hook load", m.value, 1, "klbs", m.color, Modifier.align(Alignment.CenterHorizontally))
+            HeroNumber("${m.label} hook load", m.value, 1, "klbs", m.color, Modifier.align(Alignment.CenterHorizontally), centered = true)
             Spacer(Modifier.height(10.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 markers.forEachIndexed { i, mk ->
@@ -557,6 +557,7 @@ fun BsrScreen(vm: AppViewModel, onBack: () -> Unit) {
             HeroNumber(
                 "Bending stiffness ratio", bsr, 3, "", if (st != null) statusColor(st) else tint,
                 Modifier.align(Alignment.CenterHorizontally),
+                centered = true,
                 caption = when (st) {
                     Status.OK -> "Good for large holes and high torque"
                     Status.WARN -> "Acceptable for normal conditions only"
