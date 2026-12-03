@@ -1,0 +1,61 @@
+{
+  "sheet": "CHEMICAL PROPERTIES",
+  "id": "chemical-properties",
+  "title": "Mud Chemicals",
+  "blurb": "What each mud property and chemical does",
+  "group": "Tools & reference",
+  "icon": "book",
+  "tint": "mint",
+  "sections": [
+    {
+      "title": "Mud properties",
+      "items": [
+        {
+          "type": "table",
+          "readOnly": true,
+          "layout": "cards",
+          "titleColumn": "A",
+          "firstRow": 2,
+          "lastRow": 8,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Property",
+              "kind": "text"
+            },
+            {
+              "col": "B",
+              "head": "Effect",
+              "kind": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Chemicals",
+      "items": [
+        {
+          "type": "table",
+          "readOnly": true,
+          "layout": "cards",
+          "titleColumn": "A",
+          "firstRow": 11,
+          "lastRow": 27,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Chemical",
+              "kind": "text"
+            },
+            {
+              "col": "B",
+              "head": "Property affected",
+              "kind": "text"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
