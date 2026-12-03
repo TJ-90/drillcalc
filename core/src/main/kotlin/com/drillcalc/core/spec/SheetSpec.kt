@@ -2,6 +2,7 @@ package com.drillcalc.core.spec
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.drillcalc.core.sheet.CellValue
 import kotlinx.serialization.json.Json
 
 /**
@@ -86,6 +87,47 @@ data class Link(
     val dp: Int = 2,
     val override: Boolean = false,
 ) : Item
+
+/**
+ * A message the workbook raises itself: [cell] holds text, empty (or a formula that gives "") while all is well and
+ * the message when it is not. The screen shows it only then, as a warning row; see [Check.message].
+ */
+@Serializable
+@SerialName("check")
+data class Check(val cell: String, val level: CheckLevel = CheckLevel.WARN) : Item {
+    /** The text to show for the cell's current [value], or null when there is nothing to warn about. */
+    fun message(value: CellValue?): String? = (value as? CellValue.Text)?.s?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/**
+ * An input chosen from a table instead of typed: [cell] receives the entry of the table row the user picks, from the
+ * [value] range. Each [by] entry is a column of that table, one picker per entry, narrowing in order (flange size,
+ * then the pressure ratings that size comes in). Ranges are as long as [value] and may name another sheet
+ * ("Sheet1!A2:A66"); see [PickTable] for how a choice becomes a row.
+ */
+@Serializable
+@SerialName("pick")
+data class Pick(
+    val cell: String,
+    /** What is being chosen, for the report and screen readers. */
+    val label: String,
+    val value: String,
+    val by: List<PickBy>,
+) : Item {
+    init {
+        require(by.isNotEmpty()) { "pick $cell needs at least one \"by\" column" }
+    }
+}
+
+@Serializable
+data class PickBy(val label: String, val range: String, val unit: String? = null)
+
+/** How serious a [Check] is: "warn" is amber, "stop" red. */
+@Serializable
+enum class CheckLevel {
+    @SerialName("warn") WARN,
+    @SerialName("stop") STOP,
+}
 
 /**
  * A block of rows. Each cell is an input when the workbook holds a constant (or nothing) there and a

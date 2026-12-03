@@ -1,0 +1,164 @@
+package com.drillcalc.core.spec
+
+import com.drillcalc.core.WellData
+import com.drillcalc.core.sheet.CellRef
+import com.drillcalc.core.sheet.CellValue
+import com.drillcalc.core.sheet.WellDataCells
+import com.drillcalc.core.sheet.Workbook
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Locale
+
+class ReportTest {
+
+    private val wb = Workbook.bundled()
+    private val shared = WellDataCells.toCells(WellData())
+
+    /** The screen's number formats, as the app writes them: grouped to [dp] decimals for results, as typed for inputs. */
+    private fun showResult(v: CellValue?, dp: Int, kind: String): String = when (v) {
+        is CellValue.Num -> String.format(Locale.US, "%,.${dp}f", v.v)
+        is CellValue.Text -> v.s.ifBlank { Reports.EMPTY }
+        is CellValue.Bool -> if (v.b) "Yes" else "No"
+        is CellValue.Err -> v.code
+        else -> Reports.EMPTY
+    }
+
+    private fun showInput(v: CellValue?, kind: String): String = when (v) {
+        is CellValue.Num -> v.v.toString()
+        is CellValue.Text -> v.s
+        else -> ""
+    }
+
+    private fun report(id: String, typed: Map<CellRef, CellValue> = emptyMap()): Pair<SheetSpec, Report> {
+        val spec = SheetSpecs.byId(id)!!
+        val calc = wb.calc(shared + typed)
+        val values = spec.cells().associateWith { calc.value(it) }
+        val formulas = spec.cells().associateWith { wb.formula(it) }
+        val source = ReportSource(values, typed, formulas, { WellDataCells.isEditable(WellData(), it) }, ::showResult, ::showInput)
+        return spec to Reports.build(spec, source, spec.title, "Well 1", "2026-12-03 10:00")
+    }
+
+    private fun Report.rows(): List<ReportRow> = sections.flatMap { it.blocks }.filterIsInstance<ReportBlock.Rows>().flatMap { it.rows }
+
+    @Test
+    fun headerCarriesTheCallersTextsAndTheSpecNotes() {
+        val (spec, r) = report("kick-tolerance")
+        assertEquals(spec.title, r.title)
+        assertEquals("Well 1", r.well)
+        assertEquals("2026-12-03 10:00", r.generated)
+        assertEquals(spec.notes, r.notes)
+        assertEquals(spec.hero!!.label, r.hero!!.label)
+        assertEquals(spec.hero!!.unit, r.hero!!.unit)
+        assertFalse(r.hero!!.input)
+    }
+
+    @Test
+    fun sectionsKeepTheSpecsOrderAndTitles() {
+        val (spec, r) = report("kick-tolerance")
+        assertEquals(spec.sections.map { it.title }, r.sections.map { it.title })
+        assertEquals(spec.sections.map { it.footer }, r.sections.map { it.footer })
+    }
+
+    @Test
+    fun inputsAndResultsAreToldApart() {
+        val (spec, r) = report("kick-tolerance")
+        val rows = r.rows()
+        val items = spec.sections.flatMap { it.items }
+        val labels = items.filter { it is Input || it is Output || it is Link }.map { (it as? Input)?.label ?: (it as? Output)?.label ?: (it as Link).label }
+        assertEquals(labels, rows.map { it.label })
+        // Every typed-in item is an input row and every output a result row.
+        items.filterIsInstance<Input>().forEach { i -> assertTrue(i.label, rows.single { it.label == i.label }.input) }
+        items.filterIsInstance<Output>().forEach { o -> assertFalse(o.label, rows.single { it.label == o.label }.input) }
+        // A link is an input only when it points at a shared well input that can be edited.
+        items.filterIsInstance<Link>().forEach { l ->
+            val target = linkTarget(wb.formula(spec.ref(l.cell)))!!
+            assertEquals(l.label, WellDataCells.isEditable(WellData(), target), rows.single { it.label == l.label }.input)
+        }
+    }
+
+    @Test
+    fun resultTextIsWhatTheScreenFormatterWrites() {
+        val (spec, r) = report("kick-tolerance")
+        val calc = wb.calc(shared)
+        val out = spec.sections.flatMap { it.items }.filterIsInstance<Output>().first { calc.value(spec.ref(it.cell)) is CellValue.Num }
+        val row = r.rows().single { it.label == out.label }
+        assertEquals(showResult(calc.value(spec.ref(out.cell)), out.dp, "number"), row.value)
+        assertEquals(out.unit, row.unit)
+    }
+
+    @Test
+    fun aTypedValueWinsOverTheWorkbooksOne() {
+        val spec = SheetSpecs.byId("kick-tolerance")!!
+        val input = spec.sections.flatMap { it.items }.filterIsInstance<Input>().first()
+        val (_, r) = report("kick-tolerance", mapOf(spec.ref(input.cell) to CellValue.Num(7.25)))
+        assertEquals("7.25", r.rows().single { it.label == input.label }.value)
+    }
+
+    @Test
+    fun aTableBecomesAGridWithOneCellPerHeader() {
+        val (spec, r) = report("kick-tolerance")
+        val table = spec.sections.flatMap { it.items }.filterIsInstance<Table>().single()
+        val grid = r.sections.flatMap { it.blocks }.filterIsInstance<ReportBlock.Grid>().single()
+        assertEquals(table.columns.map { it.head + (it.unit?.let { u -> ", $u" } ?: "") }, grid.headers)
+        assertTrue(grid.rows.isNotEmpty())
+        assertTrue(grid.rows.all { it.size == table.columns.size })
+        assertTrue(grid.rows.size <= table.lastRow - table.firstRow + 1)
+    }
+
+    @Test
+    fun aCardsTableBecomesOneTitledRowsBlockPerRow() {
+        val (spec, r) = report("bits-lcm")
+        val table = spec.sections.flatMap { it.items }.filterIsInstance<Table>().single()
+        assertEquals("cards", table.layout)
+        val cards = r.sections.flatMap { it.blocks }.filterIsInstance<ReportBlock.Rows>().filter { it.title != null }
+        assertEquals(table.lastRow - table.firstRow + 1, cards.size)
+        assertTrue(cards.all { it.rows.isNotEmpty() && it.rows.size <= table.columns.size })
+    }
+
+    @Test
+    fun aChartKeepsItsSeriesAndAxisLabels() {
+        val (spec, r) = report("liner-kill-sheet")
+        val chart = spec.sections.flatMap { it.items }.filterIsInstance<Chart>().single()
+        val block = r.sections.flatMap { it.blocks }.filterIsInstance<ReportBlock.Chart>().single()
+        assertEquals(chart.series.map { it.label }, block.series.map { it.label })
+        assertEquals(chart.xLabel, block.xLabel)
+        assertEquals(chart.yLabel, block.yLabel)
+        assertTrue(block.series.all { it.points.isNotEmpty() })
+    }
+
+    @Test
+    fun everyBundledSpecMakesAReport() {
+        SheetSpecs.all.forEach { spec ->
+            val (_, r) = report(spec.id)
+            assertTrue(spec.id, r.sections.isNotEmpty())
+        }
+    }
+
+    // ---- which table rows are shown ----
+
+    private fun table(trim: Boolean = false, grow: Boolean = false) =
+        Table(listOf(Column("A", "a"), Column("B", "b")), firstRow = 3, lastRow = 7, trim = trim, grow = grow)
+
+    private fun input(cells: Map<String, CellValue>): (CellRef) -> CellValue? = { cells[it.addr] }
+
+    @Test
+    fun aPlainTableShowsEveryRow() {
+        assertEquals(listOf(3, 4, 5, 6, 7), table().visibleRows("S", true, input(emptyMap())) { false })
+    }
+
+    @Test
+    fun aGrowingTableShowsTheRowsWithDataAndOneEmptyRow() {
+        val data = mapOf("A3" to CellValue.Num(1.0), "B4" to CellValue.Text("x"))
+        assertEquals(listOf(3, 4, 5), table(grow = true).visibleRows("S", true, input(data)) { false })
+        assertEquals(listOf(3), table(grow = true).visibleRows("S", true, input(emptyMap())) { false })
+    }
+
+    @Test
+    fun aTrimmedTableDropsTrailingEmptyRowsOnlyOnceLoaded() {
+        val data = mapOf("A5" to CellValue.Num(2.0), "A4" to CellValue.Text(" "))
+        assertEquals(listOf(3, 4, 5), table(trim = true).visibleRows("S", true, input(data)) { false })
+        assertEquals(listOf(3, 4, 5, 6, 7), table(trim = true).visibleRows("S", false, input(data)) { false })
+    }
+}

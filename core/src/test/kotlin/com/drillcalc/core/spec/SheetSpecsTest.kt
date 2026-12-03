@@ -39,6 +39,9 @@ class SheetSpecsTest {
             for (item in spec.sections.flatMap { it.items }) when (item) {
                 is Output -> if (wb.formula(spec.ref(item.cell)) == null) problems += "${spec.id} ${item.cell}: out is not a formula"
                 is Link -> if (linkTarget(wb.formula(spec.ref(item.cell))) == null) problems += "${spec.id} ${item.cell}: link is not a single-cell reference"
+                is Check -> calc.value(spec.ref(item.cell)).let {
+                    if (it is CellValue.Num || it is CellValue.Bool || it is CellValue.Err) problems += "${spec.id} ${item.cell}: check must give text, not $it"
+                }
                 else -> Unit
             }
         }

@@ -1,5 +1,10 @@
 package com.drillcalc.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -19,7 +24,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,18 +36,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drillcalc.app.data.AppViewModel
+import com.drillcalc.app.share.ReportPdf
 import com.drillcalc.app.ui.components.Card
 import com.drillcalc.app.ui.components.DASH
 import com.drillcalc.app.ui.components.GroupScope
@@ -56,6 +68,7 @@ import com.drillcalc.app.ui.components.TextRow
 import com.drillcalc.app.ui.components.ValueRow
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.components.fmtInput
+import com.drillcalc.app.ui.components.fmtInputGrouped
 import com.drillcalc.app.ui.components.inputBox
 import com.drillcalc.app.ui.components.pressable
 import com.drillcalc.app.ui.components.rememberHaptics
@@ -69,19 +82,29 @@ import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.WellDataCells
 import com.drillcalc.core.spec.Chart
+import com.drillcalc.core.spec.Check
+import com.drillcalc.core.spec.CheckLevel
 import com.drillcalc.core.spec.Column as SpecColumn
 import com.drillcalc.core.spec.Input
 import com.drillcalc.core.spec.Item
 import com.drillcalc.core.spec.Link
 import com.drillcalc.core.spec.Note
 import com.drillcalc.core.spec.Output
+import com.drillcalc.core.spec.Pick
 import com.drillcalc.core.spec.Section
 import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.Table
+import com.drillcalc.core.spec.ReportSource
+import com.drillcalc.core.spec.Reports
 import com.drillcalc.core.spec.cells
 import com.drillcalc.core.spec.linkTarget
+import com.drillcalc.core.spec.pickTable
 import com.drillcalc.core.spec.range
 import com.drillcalc.core.spec.ref
+import com.drillcalc.core.spec.visibleRows
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToLong
@@ -91,7 +114,7 @@ import kotlin.math.roundToLong
 private val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 private val EXCEL_EPOCH: LocalDateTime = LocalDateTime.of(1899, 12, 30, 0, 0)
 
-private fun serialToText(serial: Double): String =
+internal fun serialToText(serial: Double): String =
     runCatching { EXCEL_EPOCH.plusSeconds((serial * 86400).roundToLong()).format(DATE_TIME) }.getOrDefault(DASH)
 
 private fun textToSerial(text: String): Double? = runCatching {
@@ -102,7 +125,7 @@ private fun textToSerial(text: String): Double? = runCatching {
 private fun CellValue?.number(): Double? = (this as? CellValue.Num)?.v
 
 /** A result as text: numbers to [dp] decimals, text as is, an error as its Excel code, an empty cell as a dash. */
-private fun CellValue?.display(dp: Int, kind: String = "number"): String = when (this) {
+internal fun CellValue?.display(dp: Int, kind: String = "number"): String = when (this) {
     is CellValue.Num -> if (kind == "datetime") serialToText(v) else fmt(v, dp)
     is CellValue.Text -> s.ifBlank { DASH }
     is CellValue.Bool -> if (b) "Yes" else "No"
@@ -111,11 +134,18 @@ private fun CellValue?.display(dp: Int, kind: String = "number"): String = when 
 }
 
 /** A cell's value as the option text it would match in a choice list. */
-private fun CellValue?.choiceText(): String = when (this) {
+internal fun CellValue?.choiceText(): String = when (this) {
     is CellValue.Text -> s
     is CellValue.Num -> fmtInput(v)
     is CellValue.Bool -> if (b) "TRUE" else "FALSE"
     else -> ""
+}
+
+/** A value as the input box of its [kind] shows it at rest, so a report reads as the screen does. */
+internal fun CellValue?.inputText(kind: String): String = when (kind) {
+    "number" -> number()?.let { fmtInputGrouped(it) } ?: ""
+    "datetime" -> number()?.let { serialToText(it) } ?: ""
+    else -> choiceText()
 }
 
 private fun tintOf(name: String, c: com.drillcalc.app.ui.theme.AppColors): Color = when (name) {
@@ -148,6 +178,14 @@ private class SheetState(
     /** What an input shows: what the user typed if anything, else the workbook's value. */
     fun input(ref: CellRef): CellValue? = vm.sheetInputs[ref] ?: values[ref]
     fun isFormula(ref: CellRef): Boolean = formulas[ref] != null
+
+    /** What a PDF of this screen needs: the same values, formulas and number formats the rows above use. */
+    fun reportSource() = ReportSource(
+        values, vm.sheetInputs, formulas,
+        linkEditable = { WellDataCells.isEditable(vm.data, it) },
+        showResult = { v, dp, kind -> v.display(dp, kind) },
+        showInput = { v, kind -> v.inputText(kind) },
+    )
     fun set(ref: CellRef, value: CellValue) = vm.setCell(ref, value)
     fun setNumber(ref: CellRef, v: Double?) = set(ref, v?.let { CellValue.Num(it) } ?: CellValue.Blank)
     fun setText(ref: CellRef, s: String) = set(ref, if (s.isEmpty()) CellValue.Blank else CellValue.Text(s))
@@ -176,6 +214,8 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val values = state.values
     val haptics = rememberHaptics()
     val focus = LocalFocusManager.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     ModuleScaffold(
         id = chrome.id,
@@ -198,6 +238,18 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         spec.sections.forEach { section -> SectionView(section, state, tint) }
         InsetGroup {
             row {
+                TextRow("Share as PDF", "Report ›", valueColor = c.accent, onClick = {
+                    // Nothing to print until the sheet has been evaluated.
+                    if (values.isNotEmpty()) {
+                        val report = Reports.build(spec, state.reportSource(), spec.title, vm.wellName, LocalDateTime.now().format(DATE_TIME))
+                        scope.launch {
+                            val file = withContext(Dispatchers.IO) { ReportPdf.write(context.cacheDir, report) }
+                            ReportPdf.share(context, file, report)
+                        }
+                    }
+                })
+            }
+            row {
                 TextRow("Reset this calculator", "Workbook values", valueColor = c.red, onClick = {
                     haptics.heavy()
                     // A focused box keeps showing what was typed; release it so every box shows the restored value.
@@ -210,8 +262,8 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
 }
 
 /**
- * Rows (inputs, results, links, notes) are grouped into one card; a table or chart ends the card and
- * gets its own.
+ * Rows (inputs, results, links, notes) are grouped into one card; a table, chart or warning ends the card and
+ * gets its own. A warning is there only while the workbook raises it.
  */
 @Composable
 private fun SectionView(section: Section, state: SheetState, tint: Color) {
@@ -220,7 +272,7 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
         val out = mutableListOf<List<Item>>()
         var rows = mutableListOf<Item>()
         for (item in section.items) {
-            if (item is Table || item is Chart) {
+            if (item is Table || item is Chart || item is Check) {
                 if (rows.isNotEmpty()) out += rows
                 rows = mutableListOf()
                 out += listOf(item)
@@ -229,13 +281,28 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
         if (rows.isNotEmpty()) out += rows
         out
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // The section's title and footer belong to its first and last block that is not a warning.
+    val titled = blocks.indexOfFirst { it.singleOrNull() !is Check }
+    val footed = blocks.indexOfLast { it.singleOrNull() !is Check }
+    // The 12 dp between blocks is padding inside each block, so a warning that is not showing leaves no gap behind.
+    var shown = false
+    Column {
         blocks.forEachIndexed { index, block ->
-            val header = section.title.takeIf { index == 0 }
-            val footer = section.footer.takeIf { index == blocks.lastIndex }
+            val header = section.title.takeIf { index == titled }
+            val footer = section.footer.takeIf { index == footed }
             val single = block.singleOrNull()
-            if (single is Table || single is Chart) {
-                Column {
+            val gap = if (shown) 12.dp else 0.dp
+            if (single is Check) {
+                val message = single.message(state.values[state.spec.ref(single.cell)])
+                AnimatedVisibility(message != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                    WarningRow(single.level, message, Modifier.padding(top = gap))
+                }
+                if (message != null) shown = true
+                return@forEachIndexed
+            }
+            shown = true
+            Column(Modifier.padding(top = gap)) {
+                if (single is Table || single is Chart) {
                     if (header != null) {
                         Text(header.uppercase(), style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, bottom = 7.dp))
                     }
@@ -243,11 +310,43 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
                     if (footer != null) {
                         Text(footer, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 7.dp))
                     }
+                } else {
+                    InsetGroup(header = header, footer = footer) {
+                        block.forEach { item ->
+                            // A table-driven pick is one row per column it narrows by.
+                            if (item is Pick) item.by.indices.forEach { level -> row("pick-${item.cell}-$level") { PickRow(item, level, state) } }
+                            else row { RowItem(item, state) }
+                        }
+                    }
                 }
-            } else {
-                InsetGroup(header = header, footer = footer) { block.forEach { item -> row { RowItem(item, state) } } }
             }
         }
+    }
+}
+
+/**
+ * A message from the workbook: a tinted row, amber for a warning and red for a stop. The last message stays on
+ * screen while the row folds away, so it does not empty out as it goes.
+ */
+@Composable
+private fun WarningRow(level: CheckLevel, message: String?, modifier: Modifier = Modifier) {
+    val c = Theme.colors
+    var last by remember { mutableStateOf(message.orEmpty()) }
+    if (message != null && message != last) last = message
+    val stop = level == CheckLevel.STOP
+    val color = if (stop) c.red else c.orange
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.screenPadding)
+            .clip(RoundedCornerShape(Dimens.groupRadius))
+            .background(color.copy(alpha = 0.14f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(if (stop) Icons.Rounded.Error else Icons.Rounded.Warning, if (stop) "Stop" else "Warning", tint = color, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(last, style = AppType.subhead, color = c.label, modifier = Modifier.weight(1f))
     }
 }
 
@@ -280,7 +379,7 @@ private fun RowItem(item: Item, state: SheetState) {
             }
         }
         is Note -> Text(item.text, style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp))
-        is Table, is Chart -> Unit
+        is Table, is Chart, is Check, is Pick -> Unit
     }
 }
 
@@ -300,6 +399,63 @@ private fun InputRow(label: String, unit: String?, hint: String?, kind: String, 
         "text" -> TextFieldRow(label, (current as? CellValue.Text)?.s ?: (current as? CellValue.Num)?.let { current.display(4) } ?: "", { state.setText(ref, it) }, maxLength = 40)
         "datetime" -> DateTimeRow(label, current.number()) { state.setNumber(ref, it) }
         else -> OptionalNumberRow(label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked)
+    }
+}
+
+/** A pick-row value: numbers with thousands separators ("2,000"), text as is. */
+private fun CellValue?.pickText(): String = when (this) {
+    is CellValue.Num -> fmtInputGrouped(v)
+    is CellValue.Text -> s.ifBlank { DASH }
+    else -> DASH
+}
+
+/**
+ * One picker of a [Pick]: the current choice in a blue box, and a menu of what the earlier pickers leave on offer.
+ * Choosing writes the chosen table row's entry into the pick's cell; the other pickers follow the new row.
+ */
+@Composable
+private fun PickRow(pick: Pick, level: Int, state: SheetState) {
+    val c = Theme.colors
+    val haptics = rememberHaptics()
+    val by = pick.by[level]
+    val ref = state.spec.ref(pick.cell)
+    val table = remember(state.values) { state.spec.pickTable(pick, state.values) }
+    val choices = table.choicesOf(table.rowOf(state.input(ref)))
+    val options = table.options(level, choices)
+    val current = choices[level]
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = options.isNotEmpty()) { open = true }
+                .heightIn(min = Dimens.rowMinHeight)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(by.label, style = AppType.body, color = c.label, modifier = Modifier.weight(1f))
+            Text(current.pickText(), style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent, modifier = Modifier.inputBox(false))
+            if (current != null) by.unit?.let { unit -> Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp)) }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.background(c.cardRaised)) {
+            options.forEach { option ->
+                val chosen = option.pickText() == current.pickText()
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            option.pickText(), style = AppType.numberBody,
+                            color = if (chosen) c.accent else c.label,
+                            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = {
+                        haptics.tick()
+                        open = false
+                        table.select(level, option, choices)?.let { state.set(ref, table.valueAt(it)) }
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -362,28 +518,8 @@ private fun DateTimeRow(label: String, serial: Double?, onChange: (Double?) -> U
 
 // ------------------------------------------------------------------ tables
 
-/** The rows to show: all of them, or for a growing table those with data plus one empty row. */
-private fun visibleRows(table: Table, state: SheetState): List<Int> {
-    val all = (table.firstRow..table.lastRow).toList()
-    if (table.trim && state.values.isNotEmpty()) {
-        fun empty(row: Int) = table.columns.all { col ->
-            when (val v = state.input(CellRef(state.spec.sheet, "${col.col}$row"))) {
-                null, CellValue.Blank -> true
-                is CellValue.Text -> v.s.isBlank()
-                else -> false
-            }
-        }
-        return all.dropLastWhile(::empty)
-    }
-    if (!table.grow) return all
-    val lastUsed = all.lastOrNull { row ->
-        table.columns.any { col ->
-            val ref = CellRef(state.spec.sheet, "${col.col}$row")
-            !state.isFormula(ref) && state.input(ref).let { it != null && it != CellValue.Blank }
-        }
-    } ?: (table.firstRow - 1)
-    return all.filter { it <= lastUsed + 1 }
-}
+private fun visibleRows(table: Table, state: SheetState): List<Int> =
+    table.visibleRows(state.spec.sheet, state.values.isNotEmpty(), state::input, state::isFormula)
 
 @Composable
 private fun TableView(table: Table, state: SheetState) {
