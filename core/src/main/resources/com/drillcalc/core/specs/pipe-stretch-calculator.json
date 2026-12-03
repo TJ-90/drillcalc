@@ -1,0 +1,293 @@
+{
+  "sheet": "Pipe Stretch calculator",
+  "id": "pipe-stretch-calculator",
+  "title": "Pipe Stretch",
+  "blurb": "Free pipe stretch for a string of up to six sections",
+  "group": "Stuck pipe & fishing",
+  "icon": "straighten",
+  "tint": "purple",
+  "hero": {
+    "cell": "Q29",
+    "label": "Total stretch",
+    "unit": "ft",
+    "dp": 2
+  },
+  "sections": [
+    {
+      "title": "Setup",
+      "footer": "Enter sections from the bottom of the string to the top.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "Q28",
+          "label": "Number of sections",
+          "kind": "choice",
+          "choices": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "Q7",
+          "label": "Mud weight",
+          "unit": "ppg"
+        },
+        {
+          "type": "out",
+          "cell": "Q8",
+          "label": "Buoyancy factor",
+          "dp": 3
+        }
+      ]
+    },
+    {
+      "title": "1st section (bottom)",
+      "items": [
+        {
+          "type": "in",
+          "cell": "K18",
+          "label": "Length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L18",
+          "label": "Weight",
+          "unit": "ppf"
+        },
+        {
+          "type": "in",
+          "cell": "M18",
+          "label": "OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "N18",
+          "label": "ID",
+          "unit": "in"
+        }
+      ]
+    },
+    {
+      "title": "2nd section",
+      "items": [
+        {
+          "type": "in",
+          "cell": "K15",
+          "label": "Length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L15",
+          "label": "Weight",
+          "unit": "ppf"
+        },
+        {
+          "type": "in",
+          "cell": "M15",
+          "label": "OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "N15",
+          "label": "ID",
+          "unit": "in"
+        }
+      ]
+    },
+    {
+      "title": "3rd section",
+      "items": [
+        {
+          "type": "in",
+          "cell": "K12",
+          "label": "Length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L12",
+          "label": "Weight",
+          "unit": "ppf"
+        },
+        {
+          "type": "in",
+          "cell": "M12",
+          "label": "OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "N12",
+          "label": "ID",
+          "unit": "in"
+        }
+      ]
+    },
+    {
+      "title": "4th section",
+      "items": [
+        {
+          "type": "in",
+          "cell": "K9",
+          "label": "Length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L9",
+          "label": "Weight",
+          "unit": "ppf"
+        },
+        {
+          "type": "in",
+          "cell": "M9",
+          "label": "OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "N9",
+          "label": "ID",
+          "unit": "in"
+        }
+      ]
+    },
+    {
+      "title": "5th section",
+      "items": [
+        {
+          "type": "in",
+          "cell": "K6",
+          "label": "Length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L6",
+          "label": "Weight",
+          "unit": "ppf"
+        },
+        {
+          "type": "in",
+          "cell": "M6",
+          "label": "OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "N6",
+          "label": "ID",
+          "unit": "in"
+        }
+      ]
+    },
+    {
+      "title": "6th section (top)",
+      "items": [
+        {
+          "type": "in",
+          "cell": "K3",
+          "label": "Length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L3",
+          "label": "Weight",
+          "unit": "ppf"
+        },
+        {
+          "type": "in",
+          "cell": "M3",
+          "label": "OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "N3",
+          "label": "ID",
+          "unit": "in"
+        }
+      ]
+    },
+    {
+      "title": "Stretch",
+      "items": [
+        {
+          "type": "out",
+          "cell": "Q14",
+          "label": "1st section stretch",
+          "dp": 3,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "Q20",
+          "label": "2nd section stretch",
+          "dp": 3,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "Q26",
+          "label": "3rd section stretch",
+          "dp": 3,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "U19",
+          "label": "4th section stretch",
+          "dp": 3,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "U26",
+          "label": "5th section stretch",
+          "dp": 3,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "U32",
+          "label": "6th section stretch",
+          "dp": 3,
+          "unit": "ft"
+        }
+      ]
+    },
+    {
+      "title": "Rule of thumb check",
+      "items": [
+        {
+          "type": "in",
+          "cell": "K21",
+          "label": "Total pipe length",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "W13",
+          "label": "Rule-of-thumb stretch",
+          "dp": 1,
+          "unit": "ft"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Rule of thumb: 0.75 ft of stretch per 1000 ft of pipe.",
+    "Enter the section data from the bottom of the string to the top.",
+    "Stretch uses a modulus of 30,000,000 psi and the buoyed weight of the pipe below each section."
+  ]
+}

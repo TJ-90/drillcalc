@@ -1,0 +1,3 @@
+AB3:AE15 scratch string tally (lengths, ppf, OD, ID) not wired to the stretch calculation; the user enters sections in K:N
+AC22:AE27 scratch well-specific formation table (depth, TVD, equivalent mud weight) unrelated to pipe stretch
+P5 text echo of the section count (Q28), shown already as the Number of sections input
