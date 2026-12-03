@@ -37,6 +37,7 @@ fun SheetSpec.cells(): List<CellRef> = buildList {
         is Input -> add(ref(item.cell))
         is Output -> add(ref(item.cell))
         is Link -> add(ref(item.cell))
+        is Check -> add(ref(item.cell))
         is Table -> for (row in item.firstRow..item.lastRow) for (col in item.columns) add(CellRef(sheet, "${col.col}$row"))
         is Chart -> {
             addAll(range(item.x))

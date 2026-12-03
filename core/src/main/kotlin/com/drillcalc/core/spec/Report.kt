@@ -14,6 +14,8 @@ data class Report(
     /** When the report was made, as the caller wants it written. */
     val generated: String,
     val hero: ReportRow?,
+    /** The messages the sheet is raising right now, in the order the spec lists them. */
+    val warnings: List<ReportWarning>,
     val sections: List<ReportSection>,
     val notes: List<String>,
 )
@@ -34,6 +36,8 @@ sealed interface ReportBlock {
 
 /** [input] marks a value the user can type (a blue box on screen); everything else is a result. */
 data class ReportRow(val label: String, val value: String, val unit: String?, val input: Boolean, val hint: String? = null)
+
+data class ReportWarning(val level: CheckLevel, val message: String)
 
 data class ReportCell(val text: String, val input: Boolean)
 
@@ -73,6 +77,9 @@ object Reports {
                 val text = source.showResult(v, h.dp, "number")
                 ReportRow(h.label, text, h.unit?.takeIf { v is CellValue.Num }, input = false)
             },
+            warnings = spec.sections.flatMap { it.items }.filterIsInstance<Check>().mapNotNull { c ->
+                c.message(source.values[spec.ref(c.cell)])?.let { ReportWarning(c.level, it) }
+            },
             sections = spec.sections.map { section(spec, it, source) }.filter { it.blocks.isNotEmpty() },
             notes = spec.notes,
         )
@@ -92,6 +99,7 @@ object Reports {
                 rows += ReportRow(item.label, text, item.unit?.takeIf { v is CellValue.Num && text != EMPTY }, input = false, hint = item.hint)
             }
             is Link -> rows += linkRow(spec, item, s)
+            is Check -> Unit      // shown at the top of a report, not among the rows
             is Note -> {
                 flush()
                 blocks += ReportBlock.Text(item.text)

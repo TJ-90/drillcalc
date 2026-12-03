@@ -2,6 +2,7 @@ package com.drillcalc.core.spec
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.drillcalc.core.sheet.CellValue
 import kotlinx.serialization.json.Json
 
 /**
@@ -86,6 +87,24 @@ data class Link(
     val dp: Int = 2,
     val override: Boolean = false,
 ) : Item
+
+/**
+ * A message the workbook raises itself: [cell] holds text, empty (or a formula that gives "") while all is well and
+ * the message when it is not. The screen shows it only then, as a warning row; see [Check.message].
+ */
+@Serializable
+@SerialName("check")
+data class Check(val cell: String, val level: CheckLevel = CheckLevel.WARN) : Item {
+    /** The text to show for the cell's current [value], or null when there is nothing to warn about. */
+    fun message(value: CellValue?): String? = (value as? CellValue.Text)?.s?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+/** How serious a [Check] is: "warn" is amber, "stop" red. */
+@Serializable
+enum class CheckLevel {
+    @SerialName("warn") WARN,
+    @SerialName("stop") STOP,
+}
 
 /**
  * A block of rows. Each cell is an input when the workbook holds a constant (or nothing) there and a

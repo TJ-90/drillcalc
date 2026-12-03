@@ -1,5 +1,10 @@
 package com.drillcalc.app.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -19,7 +24,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,6 +80,8 @@ import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.WellDataCells
 import com.drillcalc.core.spec.Chart
+import com.drillcalc.core.spec.Check
+import com.drillcalc.core.spec.CheckLevel
 import com.drillcalc.core.spec.Column as SpecColumn
 import com.drillcalc.core.spec.Input
 import com.drillcalc.core.spec.Item
@@ -249,8 +258,8 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
 }
 
 /**
- * Rows (inputs, results, links, notes) are grouped into one card; a table or chart ends the card and
- * gets its own.
+ * Rows (inputs, results, links, notes) are grouped into one card; a table, chart or warning ends the card and
+ * gets its own. A warning is there only while the workbook raises it.
  */
 @Composable
 private fun SectionView(section: Section, state: SheetState, tint: Color) {
@@ -259,7 +268,7 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
         val out = mutableListOf<List<Item>>()
         var rows = mutableListOf<Item>()
         for (item in section.items) {
-            if (item is Table || item is Chart) {
+            if (item is Table || item is Chart || item is Check) {
                 if (rows.isNotEmpty()) out += rows
                 rows = mutableListOf()
                 out += listOf(item)
@@ -268,13 +277,28 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
         if (rows.isNotEmpty()) out += rows
         out
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // The section's title and footer belong to its first and last block that is not a warning.
+    val titled = blocks.indexOfFirst { it.singleOrNull() !is Check }
+    val footed = blocks.indexOfLast { it.singleOrNull() !is Check }
+    // The 12 dp between blocks is padding inside each block, so a warning that is not showing leaves no gap behind.
+    var shown = false
+    Column {
         blocks.forEachIndexed { index, block ->
-            val header = section.title.takeIf { index == 0 }
-            val footer = section.footer.takeIf { index == blocks.lastIndex }
+            val header = section.title.takeIf { index == titled }
+            val footer = section.footer.takeIf { index == footed }
             val single = block.singleOrNull()
-            if (single is Table || single is Chart) {
-                Column {
+            val gap = if (shown) 12.dp else 0.dp
+            if (single is Check) {
+                val message = single.message(state.values[state.spec.ref(single.cell)])
+                AnimatedVisibility(message != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+                    WarningRow(single.level, message, Modifier.padding(top = gap))
+                }
+                if (message != null) shown = true
+                return@forEachIndexed
+            }
+            shown = true
+            Column(Modifier.padding(top = gap)) {
+                if (single is Table || single is Chart) {
                     if (header != null) {
                         Text(header.uppercase(), style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, bottom = 7.dp))
                     }
@@ -282,11 +306,37 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
                     if (footer != null) {
                         Text(footer, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 7.dp))
                     }
+                } else {
+                    InsetGroup(header = header, footer = footer) { block.forEach { item -> row { RowItem(item, state) } } }
                 }
-            } else {
-                InsetGroup(header = header, footer = footer) { block.forEach { item -> row { RowItem(item, state) } } }
             }
         }
+    }
+}
+
+/**
+ * A message from the workbook: a tinted row, amber for a warning and red for a stop. The last message stays on
+ * screen while the row folds away, so it does not empty out as it goes.
+ */
+@Composable
+private fun WarningRow(level: CheckLevel, message: String?, modifier: Modifier = Modifier) {
+    val c = Theme.colors
+    var last by remember { mutableStateOf(message.orEmpty()) }
+    if (message != null && message != last) last = message
+    val stop = level == CheckLevel.STOP
+    val color = if (stop) c.red else c.orange
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.screenPadding)
+            .clip(RoundedCornerShape(Dimens.groupRadius))
+            .background(color.copy(alpha = 0.14f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(if (stop) Icons.Rounded.Error else Icons.Rounded.Warning, if (stop) "Stop" else "Warning", tint = color, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(last, style = AppType.subhead, color = c.label, modifier = Modifier.weight(1f))
     }
 }
 
@@ -319,7 +369,7 @@ private fun RowItem(item: Item, state: SheetState) {
             }
         }
         is Note -> Text(item.text, style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp))
-        is Table, is Chart -> Unit
+        is Table, is Chart, is Check -> Unit
     }
 }
 

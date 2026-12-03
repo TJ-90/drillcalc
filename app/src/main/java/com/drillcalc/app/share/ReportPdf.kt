@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.core.content.FileProvider
+import com.drillcalc.core.spec.CheckLevel
 import com.drillcalc.core.spec.Report
 import com.drillcalc.core.spec.ReportBlock
 import com.drillcalc.core.spec.ReportCell
@@ -95,6 +96,7 @@ private class ReportPainter(private val report: Report, private val doc: PdfDocu
         newPage()
         header()
         legend()
+        warnings()
         report.hero?.let { hero(it) }
         report.sections.forEach { section(it) }
         notes()
@@ -202,6 +204,21 @@ private class ReportPainter(private val report: Report, private val doc: PdfDocu
         text(sample, left + 6, y + 12.5f, paint(10.5f, blue, bold = true))
         text("Blue boxes are inputs. Everything else is calculated.", left + bw + 8, y + 12.5f, small)
         y += 30
+    }
+
+    /** The messages the sheet is raising, ahead of the numbers they qualify. */
+    private fun warnings() {
+        report.warnings.forEach { warning ->
+            val stop = warning.level == CheckLevel.STOP
+            val color = if (stop) 0xFFD70015.toInt() else 0xFFB36200.toInt()
+            val lines = wrap(warning.message, body, width - 24)
+            val height = 31f + (lines.size - 1) * 14f + 10f
+            ensure(height)
+            box(left, y, right, y + height, (color and 0xFFFFFF) or 0x1F000000, 6f)
+            text(if (stop) "STOP" else "WARNING", left + 12, y + 15, paint(8.5f, color, bold = true))
+            lines.forEachIndexed { i, l -> text(l, left + 12, y + 31 + i * 14f, body) }
+            y += height + 8
+        }
     }
 
     private fun hero(hero: ReportRow) {
