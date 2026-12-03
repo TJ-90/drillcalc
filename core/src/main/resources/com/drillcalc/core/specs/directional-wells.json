@@ -1,0 +1,107 @@
+{
+  "sheet": "DIRECTIONAL WELLS",
+  "id": "directional-wells",
+  "title": "Directional Wells",
+  "blurb": "Hole cleaning rules of thumb for the current hole",
+  "group": "Tools & reference",
+  "icon": "explore",
+  "tint": "indigo",
+  "hero": {
+    "cell": "B1",
+    "label": "Pipe hole area ratio",
+    "dp": 2
+  },
+  "sections": [
+    {
+      "title": "Hole size check",
+      "footer": "Uses the hole size, drill pipe OD and current flow rate from the input data.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "C1",
+          "label": "Rules that apply",
+          "dp": 2,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "B2",
+          "label": "Current annular velocity",
+          "unit": "ft/min",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "title": "Hole cleaning rules of thumb",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B6",
+          "label": "Ideal RPM",
+          "unit": "rpm",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B7",
+          "label": "Minimum RPM",
+          "unit": "rpm",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B8",
+          "label": "Ideal annular velocity",
+          "unit": "ft/min",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B9",
+          "label": "Minimum annular velocity",
+          "unit": "ft/min",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B10",
+          "label": "Barite sag and hole problems",
+          "unit": "ft/min",
+          "dp": 0,
+          "hint": "Annular velocity to stay above"
+        }
+      ]
+    },
+    {
+      "title": "High angle wells",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B11",
+          "label": "Minimum flow rate",
+          "unit": "gpm",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B12",
+          "label": "Maximum flow rate",
+          "unit": "gpm",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B13",
+          "label": "6 RPM reading",
+          "unit": "Fann",
+          "dp": 1
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Pipe hole area ratio above 3.25 means big hole rules apply; at or below, small hole rules apply.",
+    "For small holes the sheet advises focusing on ECD rather than hole cleaning."
+  ]
+}
