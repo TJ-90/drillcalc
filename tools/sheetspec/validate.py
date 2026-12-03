@@ -30,7 +30,11 @@ COLUMN_F = {'col': (str, 1), 'head': (str, 1), 'unit': (str, 0), 'dp': (int, 0),
 NOTE_F = {'type': (str, 0), 'text': (str, 1)}
 CHART_F = {'type': (str, 0), 'x': (str, 1), 'series': (list, 1), 'xLabel': (str, 0), 'yLabel': (str, 0)}
 SERIES_F = {'range': (str, 1), 'label': (str, 1)}
-ITEM_F = {'in': INPUT_F, 'out': OUTPUT_F, 'link': LINK_F, 'table': TABLE_F, 'note': NOTE_F, 'chart': CHART_F}
+CHECK_F = {'type': (str, 0), 'cell': (str, 1), 'level': (str, 0)}
+PICK_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'value': (str, 1), 'by': (list, 1)}
+BY_F = {'label': (str, 1), 'range': (str, 1), 'unit': (str, 0)}
+ITEM_F = {'in': INPUT_F, 'out': OUTPUT_F, 'link': LINK_F, 'table': TABLE_F, 'note': NOTE_F, 'chart': CHART_F,
+          'check': CHECK_F, 'pick': PICK_F}
 
 CAP = 40
 
@@ -434,6 +438,41 @@ def validate_spec(path, wb, strict, refidx):
         addrs = [addr_of(c, r) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)]
         return sh, addrs
 
+    def check_check(it, where):
+        """A warning: a formula that gives a sentence when something is wrong and nothing otherwise."""
+        if it.get('level', 'warn') not in ('warn', 'stop'):
+            rep.err(it.get('cell'), f'{where}: level "{it.get("level")}" must be "warn" or "stop"')
+        r = check_formula_cell(it, where, 'check')
+        if r and not isinstance(r[0].value(r[1]), (str, type(None))):
+            rep.err(it.get('cell'), f'{where}: a check cell must give text or nothing, saved value is {r[0].value(r[1])!r}')
+
+    def check_pick(it, where):
+        """An input chosen from a table: `value` holds what goes in the cell, each `by` column narrows the rows."""
+        cell = it.get('cell')
+        r = ctx.loc(cell, where)
+        if not r:
+            return
+        sh, a = r
+        rep.inputs += 1
+        mark(sh, a, 'in')
+        if sh.kind(a) == 'formula':
+            rep.err(cell, f'{where}: pick cell holds a formula; it must be a constant the choice can replace')
+        style_label(cell, it.get('label'))
+        values = check_range(it.get('value'), f'{where}.value')
+        if not it['by']:
+            rep.err(cell, f'{where}: "by" needs at least one column')
+        for i, by in enumerate(it['by']):
+            w = f'{where}.by[{i}]'
+            if not isinstance(by, dict) or not check_fields(rep, w, by, BY_F, cell):
+                continue
+            style_label(cell, by.get('label'))
+            style_unit(cell, by.get('unit'))
+            col = check_range(by.get('range'), w)
+            if col and values and len(col[1]) != len(values[1]):
+                rep.err(cell, f'{w}: range has {len(col[1])} cells, "value" has {len(values[1])}')
+        if values and sh.v.get(a) not in [values[0].v.get(x) for x in values[1]]:
+            rep.err(cell, f'{where}: the saved value {sh.v.get(a)!r} is not in the "value" range')
+
     def check_chart(it, where):
         xs = check_range(it.get('x'), where + '.x')
         series = it.get('series') if isinstance(it.get('series'), list) else []
@@ -501,6 +540,10 @@ def validate_spec(path, wb, strict, refidx):
                 check_table(it, w)
             elif t == 'chart':
                 check_chart(it, w)
+            elif t == 'check':
+                check_check(it, w)
+            elif t == 'pick':
+                check_pick(it, w)
             elif t == 'note':
                 if not it['text'].strip():
                     rep.err(None, f'{w}: note text is empty')

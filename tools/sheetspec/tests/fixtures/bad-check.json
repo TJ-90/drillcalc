@@ -1,0 +1,27 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-check",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "check",
+     "cell": "C5"
+    },
+    {
+     "type": "check",
+     "cell": "H18",
+     "level": "loud"
+    },
+    {
+     "type": "check",
+     "cell": "AA5"
+    }
+   ]
+  }
+ ]
+}

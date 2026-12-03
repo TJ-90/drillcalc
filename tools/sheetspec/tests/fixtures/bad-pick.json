@@ -1,0 +1,34 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-pick",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "pick",
+     "cell": "C5",
+     "label": "Mud",
+     "value": "Sheet1!A2:A66",
+     "by": [
+      {
+       "label": "Flange size",
+       "range": "Sheet1!X2:X60",
+       "unit": "in"
+      }
+     ]
+    },
+    {
+     "type": "pick",
+     "cell": "H18",
+     "label": "Result",
+     "value": "Sheet1!A2:A66",
+     "by": []
+    }
+   ]
+  }
+ ]
+}

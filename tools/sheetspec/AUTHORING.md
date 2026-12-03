@@ -35,6 +35,12 @@ Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`.
   `trim: true` = hide trailing rows whose cells are all empty (schedules whose formulas run out before the last row).
   `readOnly: true` = a reference table (constants shown as plain text, nothing editable). Column `kind: "text"` for text columns.
 - `note` {text}, `chart` {x, series[{range, label}], xLabel?, yLabel?} (x and series ranges the same length).
+- `check` {cell, level?} : a warning. The cell is a formula that gives a sentence when the inputs do not make sense
+  and `""` otherwise; the row shows only then. `level` is `warn` (default) or `stop`. Warning formulas live in the
+  workbook (column AA, added through `tools/workbook/fixes.py`), so Excel shows them too.
+- `pick` {cell, label, value, by[{label, range, unit?}]} : an input chosen from a table instead of typed. `value` is
+  the column whose entry goes in the cell; each `by` column is one picker, narrowing the rows left by the ones
+  before it. All ranges the same length; `Sheet!A2:A66` names another sheet.
 - `hero` is one `out` item, shown large at the top. It needs a numeric saved value. Omit `"type"` inside hero.
 - Cells are A1 addresses on `sheet`. `"Other Sheet!B7"` addresses another sheet.
 - `dp` = decimals shown. Take it from the sheet's number format (`[0.00]` in the dump = 2). Default 2.
