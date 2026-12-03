@@ -25,7 +25,7 @@ OUTPUT_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str,
             'strong': (bool, 0), 'hint': (str, 0)}
 LINK_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'dp': (int, 0)}
 TABLE_F = {'type': (str, 0), 'columns': (list, 1), 'firstRow': (int, 1), 'lastRow': (int, 1), 'layout': (str, 0),
-           'grow': (bool, 0), 'titleColumn': (str, 0), 'readOnly': (bool, 0)}
+           'grow': (bool, 0), 'titleColumn': (str, 0), 'readOnly': (bool, 0), 'trim': (bool, 0)}
 COLUMN_F = {'col': (str, 1), 'head': (str, 1), 'unit': (str, 0), 'dp': (int, 0), 'kind': (str, 0), 'choices': (list, 0)}
 NOTE_F = {'type': (str, 0), 'text': (str, 1)}
 CHART_F = {'type': (str, 0), 'x': (str, 1), 'series': (list, 1), 'xLabel': (str, 0), 'yLabel': (str, 0)}
@@ -361,8 +361,8 @@ def validate_spec(path, wb, strict, refidx):
                 rep.err(None, f'{cw}: column {cl} listed twice')
             seen.add(cl)
             letters.append(cl)
-            if col.get('kind', 'number') not in KINDS:
-                rep.err(None, f'{cw}: kind must be one of {KINDS}')
+            if col.get('kind', 'number') not in KINDS + type(KINDS)(['label']):
+                rep.err(None, f'{cw}: kind must be one of {KINDS} or label')
             check_dp(None, col)
             style_label(None, col.get('head'), 'head')
             style_unit(None, col.get('unit'))

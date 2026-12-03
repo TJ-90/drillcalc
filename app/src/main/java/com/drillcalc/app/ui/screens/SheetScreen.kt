@@ -314,6 +314,16 @@ private fun DateTimeRow(label: String, serial: Double?, onChange: (Double?) -> U
 /** The rows to show: all of them, or for a growing table those with data plus one empty row. */
 private fun visibleRows(table: Table, state: SheetState): List<Int> {
     val all = (table.firstRow..table.lastRow).toList()
+    if (table.trim && state.values.isNotEmpty()) {
+        fun empty(row: Int) = table.columns.all { col ->
+            when (val v = state.input(CellRef(state.spec.sheet, "${col.col}$row"))) {
+                null, CellValue.Blank -> true
+                is CellValue.Text -> v.s.isBlank()
+                else -> false
+            }
+        }
+        return all.dropLastWhile(::empty)
+    }
     if (!table.grow) return all
     val lastUsed = all.lastOrNull { row ->
         table.columns.any { col ->
@@ -371,7 +381,7 @@ private fun RowScope.GridCell(index: Int, wide: Boolean, content: @Composable ()
 private fun TableCell(col: SpecColumn, ref: CellRef, state: SheetState, readOnly: Boolean) {
     val c = Theme.colors
     if (state.formulas.isEmpty()) return
-    if (readOnly || state.isFormula(ref)) {
+    if (readOnly || col.kind == "label" || state.isFormula(ref)) {
         Text(state.values[ref].display(col.dp, col.kind), style = AppType.numberBody, color = c.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
         return
     }
@@ -433,7 +443,7 @@ private fun CardsTable(table: Table, rows: List<Int>, state: SheetState) {
 private fun GroupScope.cardRow(col: SpecColumn, ref: CellRef, state: SheetState, readOnly: Boolean) = row(ref.addr) {
     val c = Theme.colors
     if (state.formulas.isEmpty()) return@row
-    if (readOnly || state.isFormula(ref)) {
+    if (readOnly || col.kind == "label" || state.isFormula(ref)) {
         val v = state.values[ref]
         if (v is CellValue.Num && col.kind == "number") ValueRow(col.head, v.v, col.dp, col.unit)
         else TextRow(col.head, v.display(col.dp, col.kind), valueColor = c.label)

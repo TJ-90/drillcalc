@@ -30,6 +30,8 @@ Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`.
 - `out` {cell, label, unit?, dp?, strong?, hint?} : a formula cell.
 - `link` {cell, label, unit?, dp?} : a cell that is exactly `='Other Sheet'!D15`. Anything else is `out`.
 - `table` {columns[{col, head, unit?, dp?, kind?, choices?}], firstRow, lastRow, layout?, grow?, titleColumn?, readOnly?}
+  Column `kind: "label"` = that column's constants are row names (step numbers, item names): shown as text, not editable.
+  `trim: true` = hide trailing rows whose cells are all empty (schedules whose formulas run out before the last row).
   `readOnly: true` = a reference table (constants shown as plain text, nothing editable). Column `kind: "text"` for text columns.
 - `note` {text}, `chart` {x, series[{range, label}], xLabel?, yLabel?} (x and series ranges the same length).
 - `hero` is one `out` item, shown large at the top. It needs a numeric saved value. Omit `"type"` inside hero.

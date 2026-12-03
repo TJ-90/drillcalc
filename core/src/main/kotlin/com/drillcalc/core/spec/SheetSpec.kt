@@ -90,6 +90,7 @@ data class Link(
  * result when it holds a formula. layout: grid (columns side by side) | cards (one card per row, for
  * wide rows). grow = show rows only up to the last one with data, plus one empty row to add the next.
  * readOnly = a reference table: constants are shown as plain text, not as inputs.
+ * trim = hide trailing rows whose cells are all empty (a schedule whose formulas run out before the last row).
  */
 @Serializable
 @SerialName("table")
@@ -102,6 +103,7 @@ data class Table(
     /** For cards: the column whose value titles each card. */
     val titleColumn: String? = null,
     val readOnly: Boolean = false,
+    val trim: Boolean = false,
 ) : Item
 
 @Serializable
@@ -111,7 +113,7 @@ data class Column(
     val head: String,
     val unit: String? = null,
     val dp: Int = 2,
-    /** number | text | choice | datetime — how inputs in this column are edited. */
+    /** number | text | choice | datetime — how inputs in this column are edited; label = constants shown as plain text. */
     val kind: String = "number",
     val choices: List<String> = emptyList(),
 )
