@@ -1,0 +1,214 @@
+{
+  "sheet": "STAB-IN FC CMT",
+  "id": "stab-in-fc-cmt",
+  "title": "Stab-in Float Collar Cementing",
+  "blurb": "Casing cement through an inner string stabbed into the float collar",
+  "group": "Cementing",
+  "icon": "anchor",
+  "tint": "purple",
+  "hero": {"cell": "B62", "label": "Total cement required", "unit": "bbl", "dp": 1},
+  "sections": [
+    {
+      "title": "Job data",
+      "items": [
+        {"type": "in", "cell": "B5", "label": "Well and rig", "kind": "text"},
+        {"type": "in", "cell": "B6", "label": "Date", "kind": "datetime"},
+        {"type": "in", "cell": "G6", "label": "Slurry mode", "kind": "choice", "choices": ["LEAD + TAIL", "SINGLE"], "hint": "SINGLE: enter the slurry on the tail row"}
+      ]
+    },
+    {
+      "title": "Depths (MD)",
+      "items": [
+        {"type": "in", "cell": "B10", "label": "Hole TD", "unit": "ft", "hint": "Bottom of rat hole"},
+        {"type": "in", "cell": "B11", "label": "Casing shoe", "unit": "ft", "hint": "Float shoe"},
+        {"type": "in", "cell": "B12", "label": "Float collar and stab-in", "unit": "ft", "hint": "Seal bore the stinger stabs into"},
+        {"type": "in", "cell": "B13", "label": "Previous casing shoe", "unit": "ft", "hint": "Set 0 if there is no previous casing"},
+        {"type": "in", "cell": "B14", "label": "Top of cement", "unit": "ft", "hint": "0 = returns to surface"},
+        {"type": "in", "cell": "B15", "label": "Tail length above shoe", "unit": "ft", "hint": "Not used in SINGLE mode"},
+        {"type": "out", "cell": "B16", "label": "Top of tail", "unit": "ft", "dp": 0, "hint": "Kept between top of cement and shoe"},
+        {"type": "out", "cell": "B17", "label": "Shoe track length", "unit": "ft", "dp": 0, "hint": "Float collar to shoe"},
+        {"type": "out", "cell": "B18", "label": "Rat hole length", "unit": "ft", "dp": 0, "hint": "Shoe to TD"}
+      ]
+    },
+    {
+      "title": "Depths (TVD)",
+      "footer": "TVD equals MD if the section is vertical. Float collar, top of cement and top of tail TVD drive the pressures.",
+      "items": [
+        {"type": "in", "cell": "C10", "label": "Hole TD", "unit": "ft"},
+        {"type": "in", "cell": "C11", "label": "Casing shoe", "unit": "ft"},
+        {"type": "in", "cell": "C12", "label": "Float collar and stab-in", "unit": "ft"},
+        {"type": "in", "cell": "C13", "label": "Previous casing shoe", "unit": "ft"},
+        {"type": "in", "cell": "C14", "label": "Top of cement", "unit": "ft"},
+        {"type": "out", "cell": "C16", "label": "Top of tail", "unit": "ft", "dp": 0}
+      ]
+    },
+    {
+      "title": "Casing, hole and excess",
+      "items": [
+        {"type": "in", "cell": "B22", "label": "Casing OD", "unit": "in"},
+        {"type": "out", "cell": "C22", "label": "Casing ID", "unit": "in", "dp": 3},
+        {"type": "in", "cell": "B23", "label": "Previous casing OD", "unit": "in"},
+        {"type": "in", "cell": "C23", "label": "Previous casing ID", "unit": "in"},
+        {"type": "in", "cell": "C24", "label": "Open hole size", "unit": "in", "hint": "Bit size"},
+        {"type": "in", "cell": "B25", "label": "Lead open hole excess", "hint": "1.00 = 100%. Not used in SINGLE mode"},
+        {"type": "in", "cell": "B26", "label": "Tail open hole excess", "hint": "In SINGLE mode this is the only excess used"},
+        {"type": "in", "cell": "C26", "label": "Apply tail excess to rat hole", "kind": "choice", "choices": ["Y", "N"]}
+      ]
+    },
+    {
+      "title": "Casing collapse design",
+      "items": [
+        {"type": "in", "cell": "B27", "label": "Casing collapse rating", "unit": "psi", "hint": "From the casing tally"},
+        {"type": "in", "cell": "B28", "label": "Collapse design factor", "hint": "Fraction of rating"},
+        {"type": "out", "cell": "B29", "label": "Collapse design pressure", "unit": "psi", "dp": 0}
+      ]
+    },
+    {
+      "title": "Inner string",
+      "footer": "Surface to stab-in point. The top section length is calculated; set unused sections to length 0.",
+      "items": [
+        {"type": "table", "firstRow": 32, "lastRow": 34, "layout": "cards", "titleColumn": "A", "columns": [
+          {"col": "A", "head": "Section", "kind": "text"},
+          {"col": "B", "head": "OD", "unit": "in", "dp": 3},
+          {"col": "C", "head": "ID", "unit": "in", "dp": 3},
+          {"col": "D", "head": "Length", "unit": "ft", "dp": 0},
+          {"col": "E", "head": "Capacity", "unit": "bbl/ft", "dp": 4},
+          {"col": "F", "head": "Volume", "unit": "bbl", "dp": 2},
+          {"col": "G", "head": "Annular capacity vs casing", "unit": "bbl/ft", "dp": 4},
+          {"col": "H", "head": "Annular volume vs casing", "unit": "bbl", "dp": 2}
+        ]},
+        {"type": "out", "cell": "D35", "label": "Total inner string length", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "F35", "label": "Total inner string volume", "unit": "bbl", "strong": true},
+        {"type": "out", "cell": "H35", "label": "Total annular volume vs casing", "unit": "bbl"},
+        {"type": "out", "cell": "B36", "label": "String check"}
+      ]
+    },
+    {
+      "title": "Spacer, mud and displacement fluid",
+      "items": [
+        {"type": "in", "cell": "B40", "label": "Mud density", "unit": "ppg", "hint": "In hole, ahead of the job"},
+        {"type": "in", "cell": "B41", "label": "Spacer density", "unit": "ppg"},
+        {"type": "in", "cell": "C41", "label": "Spacer volume", "unit": "bbl", "hint": "Pre-flush ahead"},
+        {"type": "in", "cell": "B44", "label": "Displacement fluid density", "unit": "ppg"}
+      ]
+    },
+    {
+      "title": "Lead slurry",
+      "footer": "Not used in SINGLE mode.",
+      "items": [
+        {"type": "in", "cell": "B42", "label": "Lead density", "unit": "ppg"},
+        {"type": "in", "cell": "D42", "label": "Lead yield", "unit": "cuft/sk"},
+        {"type": "in", "cell": "E42", "label": "Lead mix water", "unit": "gal/sk"},
+        {"type": "in", "cell": "F42", "label": "Lead sack weight", "unit": "lb/sk"},
+        {"type": "out", "cell": "C42", "label": "Lead volume", "unit": "bbl"},
+        {"type": "out", "cell": "G42", "label": "Lead cement", "unit": "sacks", "dp": 0},
+        {"type": "out", "cell": "H42", "label": "Lead mix water volume", "unit": "bbl"},
+        {"type": "out", "cell": "B45", "label": "Lead cement mass", "unit": "tonnes"}
+      ]
+    },
+    {
+      "title": "Tail slurry",
+      "footer": "In SINGLE mode enter the whole slurry here.",
+      "items": [
+        {"type": "in", "cell": "B43", "label": "Tail density", "unit": "ppg"},
+        {"type": "in", "cell": "D43", "label": "Tail yield", "unit": "cuft/sk"},
+        {"type": "in", "cell": "E43", "label": "Tail mix water", "unit": "gal/sk"},
+        {"type": "in", "cell": "F43", "label": "Tail sack weight", "unit": "lb/sk"},
+        {"type": "out", "cell": "C43", "label": "Tail volume", "unit": "bbl"},
+        {"type": "out", "cell": "G43", "label": "Tail cement", "unit": "sacks", "dp": 0},
+        {"type": "out", "cell": "H43", "label": "Tail mix water volume", "unit": "bbl"},
+        {"type": "out", "cell": "C45", "label": "Tail cement mass", "unit": "tonnes"},
+        {"type": "out", "cell": "D45", "label": "Total cement mass", "unit": "tonnes", "strong": true}
+      ]
+    },
+    {
+      "title": "Capacities",
+      "items": [
+        {"type": "out", "cell": "B48", "label": "Casing capacity", "unit": "bbl/ft", "dp": 4, "hint": "Shoe track"},
+        {"type": "out", "cell": "B49", "label": "Open hole capacity", "unit": "bbl/ft", "dp": 4, "hint": "Rat hole"},
+        {"type": "out", "cell": "B50", "label": "Casing x open hole annulus", "unit": "bbl/ft", "dp": 4},
+        {"type": "out", "cell": "B51", "label": "Casing x previous casing annulus", "unit": "bbl/ft", "dp": 4}
+      ]
+    },
+    {
+      "title": "Cement volumes",
+      "items": [
+        {"type": "out", "cell": "B54", "label": "Lead, cased annulus", "unit": "bbl", "hint": "No excess"},
+        {"type": "out", "cell": "B55", "label": "Lead, open hole annulus", "unit": "bbl", "hint": "Includes excess"},
+        {"type": "out", "cell": "B56", "label": "Tail, cased annulus", "unit": "bbl", "hint": "Zero on a normal job"},
+        {"type": "out", "cell": "B57", "label": "Tail, open hole annulus", "unit": "bbl", "hint": "Includes excess"},
+        {"type": "out", "cell": "B58", "label": "Shoe track", "unit": "bbl", "hint": "Float collar to shoe"},
+        {"type": "out", "cell": "B59", "label": "Rat hole", "unit": "bbl", "hint": "Shoe to TD"},
+        {"type": "out", "cell": "B60", "label": "Total lead", "unit": "bbl"},
+        {"type": "out", "cell": "B61", "label": "Total tail", "unit": "bbl"},
+        {"type": "out", "cell": "B63", "label": "Annulus reconciliation"}
+      ]
+    },
+    {
+      "title": "Displacement",
+      "footer": "Inner string only. The casing bore above the collar is never displaced.",
+      "items": [
+        {"type": "out", "cell": "B66", "label": "Theoretical displacement", "unit": "bbl", "hint": "Inner string volume"},
+        {"type": "in", "cell": "B67", "label": "Planned under-displacement", "unit": "bbl", "hint": "Under-displace, never over-displace"},
+        {"type": "out", "cell": "B68", "label": "Planned displacement volume", "unit": "bbl", "strong": true},
+        {"type": "out", "cell": "B69", "label": "Cement left in stinger", "unit": "ft", "dp": 1, "hint": "Height above stab-in point"},
+        {"type": "out", "cell": "B70", "label": "Over-displacement sensitivity", "unit": "ft/bbl", "dp": 1, "hint": "Per bbl past plan"},
+        {"type": "out", "cell": "B71", "label": "Half shoe track volume", "unit": "bbl", "hint": "Float failure contingency"},
+        {"type": "out", "cell": "B72", "label": "Circulating system volume", "unit": "bbl", "hint": "Bottoms-up"}
+      ]
+    },
+    {
+      "title": "Pressures at end of displacement",
+      "footer": "Worst case.",
+      "items": [
+        {"type": "out", "cell": "B75", "label": "Annular hydrostatic at collar", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "B76", "label": "String hydrostatic at collar", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "B77", "label": "U-tube differential at collar", "unit": "psi", "dp": 0, "strong": true, "hint": "Positive: annulus tries to U-tube back"},
+        {"type": "in", "cell": "B78", "label": "Annular friction at max rate", "unit": "psi"},
+        {"type": "out", "cell": "B79", "label": "Casing collapse load at collar", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "B80", "label": "Allowable collapse", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "B81", "label": "Collapse verdict", "strong": true}
+      ]
+    },
+    {
+      "title": "Pump schedule",
+      "items": [
+        {"type": "table", "firstRow": 85, "lastRow": 92, "layout": "cards", "titleColumn": "A", "columns": [
+          {"col": "A", "head": "Stage", "kind": "text"},
+          {"col": "C", "head": "Volume", "unit": "bbl", "dp": 2},
+          {"col": "D", "head": "Rate", "unit": "bpm", "dp": 1},
+          {"col": "F", "head": "Fixed time", "unit": "min", "dp": 0},
+          {"col": "G", "head": "Stage time", "unit": "min", "dp": 1},
+          {"col": "H", "head": "Cumulative time", "unit": "min", "dp": 1}
+        ]},
+        {"type": "out", "cell": "C93", "label": "Total volume pumped", "unit": "bbl"},
+        {"type": "out", "cell": "E93", "label": "Total pumping time", "unit": "min", "dp": 1},
+        {"type": "out", "cell": "F93", "label": "Total fixed time", "unit": "min", "dp": 0},
+        {"type": "out", "cell": "G93", "label": "Total job time", "strong": true, "unit": "min", "dp": 1},
+        {"type": "out", "cell": "B94", "label": "Job time as hh:mm", "strong": true},
+        {"type": "out", "cell": "B95", "label": "Displacement check"}
+      ]
+    },
+    {
+      "title": "Thickening time check",
+      "items": [
+        {"type": "table", "firstRow": 99, "lastRow": 100, "layout": "cards", "titleColumn": "A", "columns": [
+          {"col": "A", "head": "Slurry", "kind": "text"},
+          {"col": "B", "head": "Thickening time", "unit": "hrs", "dp": 1},
+          {"col": "D", "head": "Mix lead-in", "unit": "min", "dp": 0},
+          {"col": "E", "head": "Exposure", "unit": "min", "dp": 1},
+          {"col": "F", "head": "Margin", "unit": "min", "dp": 1},
+          {"col": "G", "head": "Required margin", "unit": "min", "dp": 0},
+          {"col": "H", "head": "Verdict", "kind": "text"}
+        ]}
+      ]
+    }
+  ],
+  "notes": [
+    "Fill only the green input cells. Every other cell is a formula.",
+    "Works for any casing size and any inner-string size. The inner string stabs into the float collar seal bore and cement is displaced out of the string, not the casing.",
+    "No wiper plug: under-displace, never over-displace. If the floats leak, pump back the bled-back volume plus half the shoe track volume, then hold pressure.",
+    "Pump rate is the only lever on annular friction, and so on the collapse load.",
+    "Thickening time is checked to 40 Bc against exposure from the start of the slurry to the end of the job."
+  ]
+}
