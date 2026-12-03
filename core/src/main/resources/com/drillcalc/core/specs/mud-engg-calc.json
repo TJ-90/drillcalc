@@ -9,7 +9,7 @@
   "sections": [
     {
       "title": "Units and fluid defaults",
-      "footer": "Every calculator below reads densities in the density unit and volumes in the volume unit chosen here. The example densities saved in the workbook are on the SG scale: set the density unit to match the numbers you enter.",
+      "footer": "Every calculator below reads densities in the density unit and volumes in the volume unit chosen here. The workbook is saved with the density unit on ppg, but most of its example densities (all except the two cut mud weight calculators) are on the SG scale: set the density unit to match the numbers you enter.",
       "items": [
         {
           "type": "in",
