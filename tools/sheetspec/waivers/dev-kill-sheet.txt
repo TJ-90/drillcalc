@@ -1,0 +1,1 @@
+E38 segment 1 length sum (surface to break-point 1); equals the break-point 1 MD shown in the trajectory table

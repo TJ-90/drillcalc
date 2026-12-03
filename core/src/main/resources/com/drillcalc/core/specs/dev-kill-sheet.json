@@ -1,0 +1,550 @@
+{
+  "sheet": "Dev KILL SHEET",
+  "id": "dev-kill-sheet",
+  "title": "Kill Sheet — Deviated",
+  "blurb": "Kill pressures and break-point step-down for a deviated well",
+  "group": "Well control",
+  "icon": "explore",
+  "tint": "indigo",
+  "hero": {
+    "cell": "B55",
+    "label": "Kill mud weight",
+    "unit": "ppg",
+    "dp": 2
+  },
+  "sections": [
+    {
+      "title": "Formation strength",
+      "items": [
+        {
+          "type": "out",
+          "cell": "C3",
+          "label": "LOT / FIT value (EMW)",
+          "unit": "ppg",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "C5",
+          "label": "Mud weight during LOT / FIT",
+          "unit": "ppg",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "C6",
+          "label": "LOT / FIT test pressure",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "C7",
+          "label": "MAASP",
+          "unit": "psi",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Well data",
+      "footer": "Linked values come from INPUT DATA.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "I3",
+          "label": "Current mud weight",
+          "unit": "ppg",
+          "dp": 2
+        },
+        {
+          "type": "link",
+          "cell": "I5",
+          "label": "Last casing size",
+          "unit": "in",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "I7",
+          "label": "Casing shoe MD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "I9",
+          "label": "Casing shoe TVD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "I11",
+          "label": "Hole size",
+          "unit": "in",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "I12",
+          "label": "Hole MD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "I14",
+          "label": "Hole TVD",
+          "unit": "ft",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Pumps and kill rate",
+      "footer": "Linked values come from INPUT DATA.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "B9",
+          "label": "Pump 1 displacement",
+          "unit": "bbl/stk",
+          "dp": 4
+        },
+        {
+          "type": "link",
+          "cell": "B10",
+          "label": "Pump 2 displacement",
+          "unit": "bbl/stk",
+          "dp": 4
+        },
+        {
+          "type": "link",
+          "cell": "B11",
+          "label": "Pump 3 displacement",
+          "unit": "bbl/stk",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "B17",
+          "label": "Pump in use"
+        },
+        {
+          "type": "link",
+          "cell": "F27",
+          "label": "Displacement in use",
+          "unit": "bbl/stk",
+          "dp": 4
+        },
+        {
+          "type": "link",
+          "cell": "H27",
+          "label": "Kill rate (SCR)",
+          "unit": "spm",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "B53",
+          "label": "KRP at kill rate",
+          "unit": "psi",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "KRP chart",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 14,
+          "lastRow": 16,
+          "columns": [
+            {
+              "col": "A",
+              "head": "SCR",
+              "unit": "spm",
+              "dp": 0
+            },
+            {
+              "col": "B",
+              "head": "MP-1",
+              "unit": "psi",
+              "dp": 0
+            },
+            {
+              "col": "C",
+              "head": "MP-2",
+              "unit": "psi",
+              "dp": 0
+            },
+            {
+              "col": "D",
+              "head": "MP-3",
+              "unit": "psi",
+              "dp": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Trajectory",
+      "footer": "Set the well type and break-points in INPUT DATA.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "H17",
+          "label": "Well type"
+        },
+        {
+          "type": "out",
+          "cell": "I18",
+          "label": "Active break-points",
+          "dp": 0
+        },
+        {
+          "type": "table",
+          "firstRow": 20,
+          "lastRow": 24,
+          "readOnly": true,
+          "columns": [
+            {
+              "col": "F",
+              "head": "Break-point",
+              "kind": "text"
+            },
+            {
+              "col": "H",
+              "head": "MD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "I",
+              "head": "TVD",
+              "unit": "ft",
+              "dp": 0
+            }
+          ]
+        },
+        {
+          "type": "out",
+          "cell": "H25",
+          "label": "Depth check"
+        },
+        {
+          "type": "note",
+          "text": "If the depth check shows an error, enter MD as current MD − 1 and TVD as current TVD − 0.5 (or 1)."
+        }
+      ]
+    },
+    {
+      "title": "Drill string",
+      "footer": "Tubular depths come from the liner kill sheet annulus engine.",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 31,
+          "lastRow": 37,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Tubular",
+              "kind": "text"
+            },
+            {
+              "col": "J",
+              "head": "Length",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "D",
+              "head": "Capacity",
+              "unit": "bbl/ft",
+              "dp": 4
+            },
+            {
+              "col": "C",
+              "head": "Bottom MD",
+              "unit": "ft",
+              "dp": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Volumes, strokes and time",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B43",
+          "label": "Drill string volume",
+          "unit": "bbl",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "C43",
+          "label": "Surface to bit strokes",
+          "unit": "stk",
+          "dp": 0,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "D43",
+          "label": "Surface to bit time",
+          "unit": "min",
+          "dp": 1
+        },
+        {
+          "type": "link",
+          "cell": "B44",
+          "label": "Annulus volume",
+          "unit": "bbl",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "C44",
+          "label": "Bit to surface strokes",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "D44",
+          "label": "Bit to surface time",
+          "unit": "min",
+          "dp": 1
+        },
+        {
+          "type": "link",
+          "cell": "B45",
+          "label": "Total circulation volume",
+          "unit": "bbl",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "C45",
+          "label": "Total circulation strokes",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "D45",
+          "label": "Total circulation time",
+          "unit": "min",
+          "dp": 1
+        },
+        {
+          "type": "link",
+          "cell": "B46",
+          "label": "Annulus geometry check"
+        }
+      ]
+    },
+    {
+      "title": "Kick data",
+      "footer": "Linked values come from INPUT DATA.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "B52",
+          "label": "SIDPP",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "F52",
+          "label": "SICP",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "J52",
+          "label": "Pit gain",
+          "unit": "bbl",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "title": "Kill pressures",
+      "items": [
+        {
+          "type": "out",
+          "cell": "C55",
+          "label": "Kill mud weight",
+          "unit": "sg",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F55",
+          "label": "ICP",
+          "unit": "psi",
+          "dp": 0,
+          "strong": true,
+          "hint": "SIDPP + KRP"
+        },
+        {
+          "type": "out",
+          "cell": "J55",
+          "label": "FCP",
+          "unit": "psi",
+          "dp": 0,
+          "strong": true,
+          "hint": "KRP × kill mud weight / mud weight"
+        }
+      ]
+    },
+    {
+      "title": "Circulating pressure at break-points",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 59,
+          "lastRow": 64,
+          "readOnly": true,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Point",
+              "kind": "text"
+            },
+            {
+              "col": "B",
+              "head": "Pressure",
+              "unit": "psi",
+              "dp": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Segment strokes and pressure drop",
+      "footer": "Segment 1 runs from surface to break-point 1; segment 5 from break-point 4 to the bit.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "E40",
+          "label": "Strokes to break-point 1",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "F40",
+          "label": "Strokes to break-point 2",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "G40",
+          "label": "Strokes to break-point 3",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "H40",
+          "label": "Strokes to break-point 4",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "E65",
+          "label": "Segment 1 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "F65",
+          "label": "Segment 2 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "G65",
+          "label": "Segment 3 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "H65",
+          "label": "Segment 4 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "I65",
+          "label": "Segment 5 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "title": "Step-down schedule (wait and weight)",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 69,
+          "lastRow": 103,
+          "readOnly": true,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Strokes",
+              "unit": "stk",
+              "dp": 0
+            },
+            {
+              "col": "B",
+              "head": "DP pressure",
+              "unit": "psi",
+              "dp": 0
+            }
+          ],
+          "trim": true
+        },
+        {
+          "type": "chart",
+          "x": "A69:A103",
+          "series": [
+            {
+              "range": "B69:B103",
+              "label": "DP pressure"
+            }
+          ],
+          "xLabel": "Strokes",
+          "yLabel": "DP pressure, psi"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Wait and weight: bring the pump up to the kill rate on the choke, note ICP, then follow the strokes / drill pipe pressure schedule.",
+    "Drill pipe pressure steps from ICP through each break-point pressure to FCP. Each segment has its own slope because TVD is not linear with strokes. Hold FCP from bit to surface.",
+    "Well type in INPUT DATA sets the active break-points: KOP and EOB for build-hold and horizontal; SOD and EOD added for S-shaped; KOP1, EOB1, SOB2 and EOB2 for build-hold-build. Vertical gives one straight step-down.",
+    "TVD drives hydrostatics; MD drives lengths and strokes. Kill mud weight, ICP and FCP always use hole TVD.",
+    "Enter break-points from the directional survey."
+  ]
+}
