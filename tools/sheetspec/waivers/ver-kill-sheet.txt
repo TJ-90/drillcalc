@@ -1,0 +1,2 @@
+O32 scratch value (200) for the off-sheet LET formula in P35:R35, which also hard-codes 5480 ft and 93; not part of the kill sheet
+G53 cycle volume is #VALUE! because open hole volume G42 holds a blank space instead of a sum; cycle strokes and time (I53, K53) are shown

@@ -1,0 +1,489 @@
+{
+  "sheet": "Ver KILL SHEET",
+  "id": "ver-kill-sheet",
+  "title": "Kill Sheet — Vertical",
+  "blurb": "Kill mud weight, ICP, FCP and step-down for a vertical well",
+  "group": "Well control",
+  "icon": "height",
+  "tint": "orange",
+  "hero": {
+    "cell": "B61",
+    "label": "Kill mud weight",
+    "unit": "ppg",
+    "dp": 1
+  },
+  "sections": [
+    {
+      "title": "Formation strength",
+      "items": [
+        {
+          "type": "out",
+          "cell": "C3",
+          "label": "LOT / FIT value (EMW)",
+          "unit": "ppg",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "C5",
+          "label": "Mud weight during LOT / FIT",
+          "unit": "ppg",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "C6",
+          "label": "LOT / FIT test pressure",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "C7",
+          "label": "MAASP",
+          "unit": "psi",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Well data",
+      "footer": "Linked values come from INPUT DATA.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "I3",
+          "label": "Current mud weight",
+          "unit": "ppg",
+          "dp": 2
+        },
+        {
+          "type": "link",
+          "cell": "I5",
+          "label": "Last casing size",
+          "unit": "in",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "I7",
+          "label": "Casing shoe MD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "I9",
+          "label": "Casing shoe TVD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "I11",
+          "label": "Hole size",
+          "unit": "in",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "I13",
+          "label": "Hole MD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "I15",
+          "label": "Hole TVD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "I17",
+          "label": "Annulus geometry check"
+        }
+      ]
+    },
+    {
+      "title": "Pumps and kill rate",
+      "items": [
+        {
+          "type": "link",
+          "cell": "A10",
+          "label": "Pump 1 displacement",
+          "unit": "bbl/stk",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "A12",
+          "label": "Pump 2 displacement",
+          "unit": "bbl/stk",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "G20",
+          "label": "Kill pump"
+        },
+        {
+          "type": "link",
+          "cell": "E18",
+          "label": "Displacement in use",
+          "unit": "bbl/stk",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "G59",
+          "label": "KRP at kill rate",
+          "unit": "psi",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "KRP chart",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 15,
+          "lastRow": 17,
+          "readOnly": true,
+          "columns": [
+            {
+              "col": "A",
+              "head": "SCR",
+              "unit": "spm",
+              "dp": 0
+            },
+            {
+              "col": "B",
+              "head": "MP-1",
+              "unit": "psi",
+              "dp": 0
+            },
+            {
+              "col": "C",
+              "head": "MP-2",
+              "unit": "psi",
+              "dp": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Drill string volume",
+      "footer": "Lengths come from the liner kill sheet annulus engine.",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 23,
+          "lastRow": 29,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Tubular",
+              "kind": "text"
+            },
+            {
+              "col": "D",
+              "head": "Length",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "E",
+              "head": "Capacity",
+              "unit": "bbl/ft",
+              "dp": 4
+            },
+            {
+              "col": "G",
+              "head": "Volume",
+              "unit": "bbl",
+              "dp": 2
+            }
+          ]
+        },
+        {
+          "type": "out",
+          "cell": "G32",
+          "label": "Drill string volume",
+          "unit": "bbl",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "I32",
+          "label": "Surface to bit strokes",
+          "unit": "stk",
+          "dp": 0,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "K32",
+          "label": "Surface to bit time",
+          "unit": "min",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Open hole annulus",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 34,
+          "lastRow": 40,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Section",
+              "kind": "text"
+            },
+            {
+              "col": "D",
+              "head": "Length",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "E",
+              "head": "Capacity",
+              "unit": "bbl/ft",
+              "dp": 4
+            },
+            {
+              "col": "G",
+              "head": "Volume",
+              "unit": "bbl",
+              "dp": 0
+            }
+          ]
+        },
+        {
+          "type": "out",
+          "cell": "I42",
+          "label": "Open hole strokes",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "K42",
+          "label": "Open hole time",
+          "unit": "min",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Cased hole annulus",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 43,
+          "lastRow": 49,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Section",
+              "kind": "text"
+            },
+            {
+              "col": "D",
+              "head": "Length",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "E",
+              "head": "Capacity",
+              "unit": "bbl/ft",
+              "dp": 4
+            },
+            {
+              "col": "G",
+              "head": "Volume",
+              "unit": "bbl",
+              "dp": 0
+            }
+          ]
+        },
+        {
+          "type": "out",
+          "cell": "G51",
+          "label": "Cased hole annulus volume",
+          "unit": "bbl",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "I51",
+          "label": "Cased hole strokes",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "K51",
+          "label": "Cased hole time",
+          "unit": "min",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Lag and circulation",
+      "items": [
+        {
+          "type": "out",
+          "cell": "I52",
+          "label": "Bit to surface strokes",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "K52",
+          "label": "Bit to surface time",
+          "unit": "min",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "I53",
+          "label": "Total circulation strokes",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "K53",
+          "label": "Total circulation time",
+          "unit": "min",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Kick data",
+      "footer": "Linked values come from INPUT DATA.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "C57",
+          "label": "SIDPP",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "G57",
+          "label": "SICP",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "K57",
+          "label": "Pit gain",
+          "unit": "bbl",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "title": "Kill pressures",
+      "items": [
+        {
+          "type": "out",
+          "cell": "C61",
+          "label": "Kill mud weight",
+          "unit": "sg",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "G61",
+          "label": "ICP",
+          "unit": "psi",
+          "dp": 0,
+          "strong": true,
+          "hint": "SIDPP + KRP"
+        },
+        {
+          "type": "out",
+          "cell": "K61",
+          "label": "FCP",
+          "unit": "psi",
+          "dp": 0,
+          "strong": true,
+          "hint": "KRP × kill mud weight / mud weight"
+        },
+        {
+          "type": "out",
+          "cell": "D65",
+          "label": "ICP to FCP pressure drop",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "H65",
+          "label": "Pressure drop per 100 strokes",
+          "unit": "psi",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Step-down schedule (wait and weight)",
+      "footer": "Reset the stroke counter after pumping the surface line volume.",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 68,
+          "lastRow": 101,
+          "readOnly": true,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Strokes",
+              "unit": "stk",
+              "dp": 0
+            },
+            {
+              "col": "B",
+              "head": "DP pressure",
+              "unit": "psi",
+              "dp": 0
+            }
+          ],
+          "trim": true
+        },
+        {
+          "type": "chart",
+          "x": "A68:A101",
+          "series": [
+            {
+              "range": "B68:B101",
+              "label": "DP pressure"
+            }
+          ],
+          "xLabel": "Strokes",
+          "yLabel": "DP pressure, psi"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Wait and weight method: drill pipe pressure falls in a straight line from ICP to FCP while kill mud fills the string.",
+    "Kill mud weight, ICP and FCP use hole TVD; lengths and strokes use MD."
+  ]
+}
