@@ -10,7 +10,6 @@ import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.max
 
-@org.junit.Ignore("needs the engine; the ignore is removed when branch engine merges")
 class WellDataCellsTest {
 
     private val wb = Workbook.bundled()

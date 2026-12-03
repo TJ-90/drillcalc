@@ -9,6 +9,16 @@ Usage: python tools/workbook/export.py            (deterministic; rerun after th
 import datetime, json, os, re, warnings
 warnings.filterwarnings('ignore')
 import openpyxl
+import openpyxl.worksheet._reader
+
+
+class Serial(float):
+    """A date/time cell's number exactly as stored. openpyxl would turn it into a datetime rounded to the
+    millisecond, and converting that back gives a different double (A58 on Loss monitoring: stored
+    46227.131944444453, round trip 46227.131944444445), enough to move dependent formulas past 1e-9."""
+
+
+openpyxl.worksheet._reader.from_excel = lambda value, *args, **kwargs: Serial(value)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..')

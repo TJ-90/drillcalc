@@ -57,7 +57,28 @@ class WorkbookParityTest {
         }
     }
 
-    @org.junit.Ignore("red until the engine branch merges; the ignore is removed in that merge")
+    /**
+     * Wall time to evaluate every formula cell of a fresh Workbook (so it includes loading and parsing every
+     * sheet, whatever ran earlier in this JVM), then one small sheet with a fresh Calc, as after an input edit.
+     */
+    private fun time(): String {
+        var t = System.nanoTime()
+        val wb = Workbook { name -> resource("/com/drillcalc/core/workbook/$name") }
+        val calc = wb.calc()
+        var cells = 0
+        for (sheet in wb.sheetNames) for (addr in wb.formulaCells(sheet)) {
+            runCatching { calc.value(sheet, addr) }
+            cells++
+        }
+        val fullMs = (System.nanoTime() - t) / 1e6
+        val small = "Kick Tolerance"
+        t = System.nanoTime()
+        val fresh = wb.calc()
+        val smallCells = wb.formulaCells(small).onEach { runCatching { fresh.value(small, it) } }.size
+        val smallMs = (System.nanoTime() - t) / 1e6
+        return String.format("TIMING all %d formula cells from a fresh Workbook (load + parse + evaluate): %.0f ms; %s (%d cells) with a fresh Calc: %.2f ms", cells, fullMs, small, smallCells, smallMs)
+    }
+
     @Test
     fun everyFormulaCellMatchesExcel() {
         val json = Json
@@ -65,6 +86,7 @@ class WorkbookParityTest {
         val excused = json.parseToJsonElement(resource("/com/drillcalc/core/workbook-expected/parity-exceptions.json")).jsonObject
         val wb = Workbook.bundled()
         val calc = wb.calc()
+        val timing = time()
         val report = StringBuilder()
         var total = 0
         var bad = 0
@@ -102,6 +124,7 @@ class WorkbookParityTest {
         }
         println(report)
         println("TOTAL $total formula cells, $bad wrong, ${usedExcuses.size} excused")
+        println(timing)
         assertTrue("excused cells that now match (remove them from parity-exceptions.json): $stale", stale.isEmpty())
         val unknown = excused.keys - usedExcuses
         assertTrue("parity-exceptions.json names cells that are not formula cells: $unknown", unknown.isEmpty())
