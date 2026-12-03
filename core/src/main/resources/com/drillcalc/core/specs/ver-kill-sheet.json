@@ -444,7 +444,7 @@
     },
     {
       "title": "Step-down schedule (wait and weight)",
-      "footer": "Reset the stroke counter after pumping the surface line volume.",
+      "footer": "Reset the stroke counter after pumping the surface line volume. The workbook's schedule has a fixed number of rows; with a very long string it stops before the bit.",
       "items": [
         {
           "type": "table",
