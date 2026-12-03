@@ -13,6 +13,12 @@ import androidx.compose.ui.graphics.Shape
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
 val LocalNavAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
+/**
+ * Prefix for the shared keys of the calculator on screen. A calculator listed twice on Home (once in Favourites or
+ * Recent, once in its own place) gives each row its own prefix, so only the row that was tapped morphs.
+ */
+val LocalSharedKeyPrefix = compositionLocalOf { "" }
+
 private val CardBounds = BoundsTransform { _, _ -> spring(dampingRatio = 0.86f, stiffness = 340f) }
 private val ElementBounds = BoundsTransform { _, _ -> spring(dampingRatio = 0.8f, stiffness = 380f) }
 

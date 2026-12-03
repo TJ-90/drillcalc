@@ -156,29 +156,39 @@ private class SheetState(
     fun setChoice(ref: CellRef, s: String) = s.toDoubleOrNull()?.let { setNumber(ref, it) } ?: setText(ref, s)
 }
 
+/** What a sheet screen has loaded, tagged with its sheet so a screen switched to another sheet never reads the old one's. */
+private fun <T> Pair<SheetSpec, Map<CellRef, T>>.of(spec: SheetSpec): Map<CellRef, T> = if (first === spec) second else emptyMap()
+
+/**
+ * A sheet calculator. [entry] lends its title, icon and tint to the screen's chrome when one screen stands for
+ * several sheets, and [header] sits above the sheet's own content.
+ */
 @Composable
-fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit) {
+fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: ModuleSpec? = null, header: @Composable () -> Unit = {}) {
     val c = Theme.colors
     val module = remember(spec) { spec.asModule() }
     val tint = module.tintOf(c)
+    val chrome = entry ?: module
     val cells = remember(spec) { spec.cells() }
-    val formulas by produceState(emptyMap<CellRef, String?>(), spec) { value = vm.formulas(cells) }
-    val values by produceState(emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs) { value = vm.evaluate(cells) }
-    val state = SheetState(spec, vm, values, formulas)
+    val loadedFormulas by produceState(spec to emptyMap<CellRef, String?>(), spec) { value = spec to vm.formulas(cells) }
+    val loadedValues by produceState(spec to emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs) { value = spec to vm.evaluate(cells) }
+    val state = SheetState(spec, vm, loadedValues.of(spec), loadedFormulas.of(spec))
+    val values = state.values
     val haptics = rememberHaptics()
     val focus = LocalFocusManager.current
 
     ModuleScaffold(
-        id = spec.id,
-        title = spec.title,
-        icon = module.icon,
-        tint = tint,
+        id = chrome.id,
+        title = chrome.title,
+        icon = chrome.icon,
+        tint = chrome.tintOf(c),
         onBack = onBack,
         formulas = emptyList(),
         subtitle = spec.blurb,
         notes = spec.notes.ifEmpty { listOf("Sheet: ${spec.sheet}") },
         source = "the ${spec.sheet} sheet",
     ) {
+        header()
         spec.hero?.let { hero ->
             val v = values[spec.ref(hero.cell)]
             Card {

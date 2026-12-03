@@ -39,13 +39,19 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.drillcalc.app.data.AppViewModel
+import com.drillcalc.app.ui.components.Favourites
 import com.drillcalc.app.ui.components.Formula
+import com.drillcalc.app.ui.components.LocalFavourites
+import com.drillcalc.app.ui.components.LocalSharedKeyPrefix
 import com.drillcalc.app.ui.components.ModuleScaffold
 import com.drillcalc.app.ui.theme.AppColors
 import com.drillcalc.app.ui.theme.Theme
+import com.drillcalc.core.KillSheet
 import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.SheetSpecs
 
@@ -71,6 +77,9 @@ object Modules {
     val Loss = ModuleSpec("loss", "Loss Rate", "Coriolis flow in vs out", Icons.AutoMirrored.Rounded.TrendingDown) { it.mint }
     val Survey = ModuleSpec("survey", "TVD ⇄ MD", "Project from the last survey", Icons.Rounded.Explore) { it.yellow }
 
+    /** The home entry for the three kill sheets; it opens whichever one the well data calls for. */
+    val Kill = ModuleSpec(KillSheet.ENTRY_ID, "Kill sheet", "Kill mud, ICP, FCP and step-down", Icons.Rounded.Calculate) { it.orange }
+
     /** Grid order on the home screen (Well and Well Control have their own wide cards). */
     val grid = listOf(DrillString, Pumps, Krp, Circulation, Mud, Weights, Jar, Bsr, Loss, Survey)
     val all = listOf(Well, Control) + grid
@@ -78,7 +87,23 @@ object Modules {
     /** Calculators rendered from a sheet spec, in home-screen order. */
     val sheets: List<Pair<SheetSpec, ModuleSpec>> by lazy { SheetSpecs.all.map { it to it.asModule() } }
 
-    fun byId(id: String) = all.firstOrNull { it.id == id } ?: sheets.firstOrNull { it.first.id == id }?.second
+    /** The sheet calculators as the home list shows them: the three kill sheets are one entry, where the first stood. */
+    val homeSheets: List<Pair<String, ModuleSpec>> by lazy {
+        var killShown = false
+        sheets.mapNotNull { (spec, module) ->
+            when {
+                KillSheet.byId(spec.id) == null -> spec.group to module
+                killShown -> null
+                else -> {
+                    killShown = true
+                    spec.group to Kill
+                }
+            }
+        }
+    }
+
+    fun byId(id: String) =
+        all.firstOrNull { it.id == id } ?: Kill.takeIf { it.id == id } ?: sheets.firstOrNull { it.first.id == id }?.second
 }
 
 private val sheetIcons: Map<String, ImageVector> = mapOf(
@@ -141,6 +166,14 @@ fun ModuleScreen(spec: ModuleSpec, onBack: () -> Unit, formulas: List<Formula>, 
 
 @Composable
 fun ModuleHost(id: String, vm: AppViewModel, onBack: () -> Unit) {
+    val favourites = remember(vm) { Favourites(vm::isFavourite, vm::toggleFavourite) }
+    CompositionLocalProvider(LocalFavourites provides favourites, LocalSharedKeyPrefix provides vm.tappedFrom) {
+        Calculator(id, vm, onBack)
+    }
+}
+
+@Composable
+private fun Calculator(id: String, vm: AppViewModel, onBack: () -> Unit) {
     when (id) {
         Modules.Well.id -> WellScreen(vm, onBack)
         Modules.Control.id -> WellControlScreen(vm, onBack)
@@ -154,6 +187,10 @@ fun ModuleHost(id: String, vm: AppViewModel, onBack: () -> Unit) {
         Modules.Bsr.id -> BsrScreen(vm, onBack)
         Modules.Loss.id -> LossScreen(vm, onBack)
         Modules.Survey.id -> SurveyScreen(vm, onBack)
-        else -> SheetSpecs.byId(id)?.let { SheetScreen(it, vm, onBack) }
+        Modules.Kill.id -> KillSheetScreen(KillSheet.pick(vm.data), vm, onBack)
+        else -> {
+            val kill = KillSheet.byId(id)
+            if (kill != null) KillSheetScreen(kill, vm, onBack) else SheetSpecs.byId(id)?.let { SheetScreen(it, vm, onBack) }
+        }
     }
 }

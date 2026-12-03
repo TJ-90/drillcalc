@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -81,7 +82,10 @@ import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.app.ui.viz.WellboreSchematic
 import com.drillcalc.core.Defaults
+import com.drillcalc.core.KillSheet
+import com.drillcalc.core.WellData
 import com.drillcalc.core.spec.Groups
+import com.drillcalc.core.spec.SheetSpecs
 import kotlinx.coroutines.delay
 
 private data class TileSummary(
@@ -107,6 +111,11 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
     var confirmReset by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
     var query by rememberSaveable { mutableStateOf("") }
+    // A row in Favourites or Recent has the shared-element keys of its own [from] prefix; every other row uses the plain ones.
+    fun open(id: String, from: String = "") {
+        vm.tappedFrom = from
+        onOpen(id)
+    }
     val searching = query.isNotBlank()
     val scrolled by remember { derivedStateOf { grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 120 } }
 
@@ -201,23 +210,25 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
             }
             if (!searching) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "well") {
-                    Box(Modifier.entrance(0, playIntro)) { WellHeroCard(vm) { onOpen(Modules.Well.id) } }
+                    Box(Modifier.entrance(0, playIntro)) { WellHeroCard(vm) { open(Modules.Well.id) } }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "control") {
-                    Box(Modifier.entrance(1, playIntro)) { WellControlCard(vm) { onOpen(Modules.Control.id) } }
+                    Box(Modifier.entrance(1, playIntro)) { WellControlCard(vm) { open(Modules.Control.id) } }
                 }
             }
             if (searching) {
-                val hits = (Modules.all + Modules.sheets.map { it.second }).filter { m ->
-                    m.title.contains(query.trim(), ignoreCase = true) || m.blurb.contains(query.trim(), ignoreCase = true)
-                }
-                items(hits, key = { "hit-" + it.id }, span = { GridItemSpan(maxLineSpan) }) { m ->
-                    ModuleRow(m, RoundedCornerShape(Dimens.groupRadius)) { onOpen(m.id) }
+                val hits = searchHits(query, d)
+                items(hits, key = { "hit-" + it.module.id }, span = { GridItemSpan(maxLineSpan) }) { hit ->
+                    ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb) { open(hit.opens) }
                 }
                 if (hits.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "nohits") {
                     Text("No calculator matches “${query.trim()}”.", style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(8.dp))
                 }
             } else {
+                val favourites = vm.favourites.mapNotNull { Modules.byId(it) }
+                val recents = vm.recents.filter { it !in vm.favourites }.take(RECENTS_SHOWN).mapNotNull { Modules.byId(it) }
+                shortcutSection("Favourites", FAVOURITE_KEYS, favourites, d, playIntro) { id, from -> open(id, from) }
+                shortcutSection("Recent", RECENT_KEYS, recents, d, playIntro) { id, from -> open(id, from) }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "calcs") {
                     GroupHeader("Essentials")
                 }
@@ -225,18 +236,18 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                     val index = Modules.grid.indexOf(spec) + 2
                     val s = summaries.getValue(spec.id)
                     Box(Modifier.entrance(index, playIntro)) {
-                        ModuleTile(spec, s) { onOpen(spec.id) }
+                        ModuleTile(spec, s) { open(spec.id) }
                     }
                 }
                 Groups.all.forEach { group ->
-                    val members = Modules.sheets.filter { it.first.group == group }.map { it.second }
+                    val members = Modules.homeSheets.filter { it.first == group }.map { it.second }
                     if (members.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }, key = "group-$group") { GroupHeader(group) }
                         item(span = { GridItemSpan(maxLineSpan) }, key = "members-$group") {
                             Column(Modifier.clip(RoundedCornerShape(Dimens.tileRadius)).background(c.card)) {
                                 members.forEachIndexed { i, m ->
                                     if (i > 0) Hairline(Modifier.padding(start = 62.dp))
-                                    ModuleRow(m, RoundedCornerShape(0.dp)) { onOpen(m.id) }
+                                    ModuleRow(m, RoundedCornerShape(0.dp), blurbFor(m, d)) { open(opensFor(m, d)) }
                                 }
                             }
                         }
@@ -324,6 +335,31 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
     }
 }
 
+private const val RECENTS_SHOWN = 4
+private const val FAVOURITE_KEYS = "fav-"
+private const val RECENT_KEYS = "recent-"
+
+/** A header and one grouped list of rows, shown only when there is something in it. */
+private fun LazyGridScope.shortcutSection(
+    title: String,
+    keyPrefix: String,
+    entries: List<ModuleSpec>,
+    d: WellData,
+    playIntro: Boolean,
+    open: (String, String) -> Unit,
+) {
+    if (entries.isEmpty()) return
+    item(span = { GridItemSpan(maxLineSpan) }, key = "$title-header") { GroupHeader(title) }
+    item(span = { GridItemSpan(maxLineSpan) }, key = "$title-rows") {
+        Column(Modifier.entrance(2, playIntro).clip(RoundedCornerShape(Dimens.tileRadius)).background(Theme.colors.card)) {
+            entries.forEachIndexed { i, m ->
+                if (i > 0) Hairline(Modifier.padding(start = 62.dp))
+                ModuleRow(m, RoundedCornerShape(0.dp), blurbFor(m, d), keyPrefix) { open(opensFor(m, d), keyPrefix) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun GroupHeader(title: String) {
     Text(
@@ -359,25 +395,54 @@ private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Mod
     }
 }
 
+/** The calculator a home row opens: the kill sheet entry opens whichever kill sheet the well data calls for. */
+private fun opensFor(m: ModuleSpec, d: WellData): String = if (m.id == KillSheet.ENTRY_ID) KillSheet.pick(d).id else m.id
+
+private fun blurbFor(m: ModuleSpec, d: WellData): String = if (m.id == KillSheet.ENTRY_ID) killSheetReason(d) else m.blurb
+
+/** A search result: the row, the line under its title, and the calculator it opens. */
+private data class Hit(val module: ModuleSpec, val blurb: String, val opens: String)
+
+/**
+ * Calculators whose title and description between them hold every word typed. The three kill sheets share one
+ * row: "kill" finds it and opens the sheet the well calls for, while "deviated" or "liner kill" opens that sheet.
+ */
+private fun searchHits(query: String, d: WellData): List<Hit> {
+    val words = query.trim().split(Regex("\\s+"))
+    fun matches(title: String, blurb: String) = words.all { title.contains(it, ignoreCase = true) || blurb.contains(it, ignoreCase = true) }
+    val variants = KillSheet.entries.mapNotNull { k -> SheetSpecs.byId(k.id)?.takeIf { matches(it.title, it.blurb) }?.let { k to it } }
+    return (Modules.all + Modules.homeSheets.map { it.second }).mapNotNull { m ->
+        when {
+            m.id != KillSheet.ENTRY_ID -> Hit(m, m.blurb, m.id).takeIf { matches(m.title, m.blurb) }
+            matches(m.title, m.blurb) -> Hit(m, killSheetReason(d), KillSheet.pick(d).id)
+            variants.isEmpty() -> null
+            else -> {
+                val (kill, spec) = variants.firstOrNull { it.first == KillSheet.pick(d) } ?: variants.first()
+                Hit(m, spec.blurb, kill.id)
+            }
+        }
+    }
+}
+
 /** A calculator as a list row: icon, title and one line of description. */
 @Composable
-private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, onOpen: () -> Unit) {
+private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, blurb: String = m.blurb, keyPrefix: String = "", onOpen: () -> Unit) {
     val c = Theme.colors
     Row(
         Modifier
             .fillMaxWidth()
             .pressable(scaleDown = 0.985f, onClick = onOpen)
-            .sharedCard(m.id, shape)
+            .sharedCard(keyPrefix + m.id, shape)
             .clip(shape)
             .background(c.card)
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ModuleIcon(m.icon, m.tintOf(c), 34.dp, Modifier.sharedPiece("icon-${m.id}"))
+        ModuleIcon(m.icon, m.tintOf(c), 34.dp, Modifier.sharedPiece("icon-$keyPrefix${m.id}"))
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
-            Text(m.title, style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title-${m.id}"))
-            Text(m.blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1)
+            Text(m.title, style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title-$keyPrefix${m.id}"))
+            Text(blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
     }
