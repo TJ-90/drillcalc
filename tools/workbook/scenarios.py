@@ -264,7 +264,7 @@ SCENARIOS = {
         **at('LINER HYDRAULICING FORCE', B1=3, B26='NO'),
         **at('Pipe Stretch calculator', Q28=3, Q7=11.2, K18=600, L18=150, M18=8.25, N18=2.8125, K15=600, L15=57,
              M15=5.5, N15=3.25, K12=8800, L12=24.7, M12=5.5, N12=4.778, K21=10000),
-        **at('Fishing (Stringshot & backoff)', C1=12900, C7=40),
+        **at('Fishing (Stringshot & backoff)', C4=14.2, C6=420, C11=390, C12=310, C13=350, C3=38, C34=30, C18=8),
         **at('STUCK PIPE IDENTIFICATION', B3='YES', B4='NO', B11='NO', B15='NO', B17='NO'),
         **at('Whipstock', L11=28, B25=13690),
         **at('Whipstock Fishing', O44=6600, K20=20),
