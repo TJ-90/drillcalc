@@ -1,0 +1,4 @@
+# exit: 0
+WARN bad-style C5 .*ALL CAPS
+WARN bad-style C6 .*chars
+WARN bad-style H5 .*carries its unit

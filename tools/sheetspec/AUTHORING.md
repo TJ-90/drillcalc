@@ -1,0 +1,90 @@
+# Authoring a sheet spec
+
+A spec turns one workbook sheet into one calculator screen. The numbers come from the workbook's own formulas.
+You only choose which cells to show, in what order, and what to call them. Gold example:
+`core/src/main/resources/com/drillcalc/core/specs/kick-tolerance.json`. Schema (source of truth):
+`core/src/main/kotlin/com/drillcalc/core/spec/SheetSpec.kt`.
+
+Use `.venv/bin/python` from the repo root. Specs live in `core/src/main/resources/com/drillcalc/core/specs/<id>.json`.
+Write only your own spec (and optional waiver file). Never edit `index.json`, the workbook exports, or other specs.
+
+## Workflow
+
+1. `python tools/workbook/dump.py "Sheet Name"` : read the sheet row by row. Tags: `"text"` label, `#12.5` constant,
+   `=formula => value`. Note the layout, hidden rows/columns, merged headers, dropdowns.
+2. `python tools/sheetspec/draft.py "Sheet Name" --group "Well control" > <id>.json` : heuristic first draft.
+   Treat it as typing help only. Expect wrong sections, `Cell X9` labels, and stray helper cells.
+3. Edit the draft into the final spec. Set `id` = file name stem (kebab-case), `title`, `blurb`, `group`, `icon`, `tint`.
+4. `python tools/sheetspec/validate.py --strict <path>` : fix every line until exit 0.
+5. `python tools/sheetspec/preview.py <path>` : read the screen as the user will. Fix anything an engineer would
+   find odd (order, names, units, rounding, a value that is obviously wrong).
+
+Done = `validate.py --strict <spec>` exits 0 AND the preview reads right. Do not report done on a draft.
+
+## Schema in brief
+
+Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`. Unknown keys are errors.
+- `in` {cell, label, unit?, kind?, choices?, hint?} : user-typed. The cell must be a constant, blank, or a formula
+  with no cell references (`=(10*93)+(7*93)`). kind: number (default) | text | choice | datetime.
+  `choice` needs `choices`, and a text value in the workbook must be one of them. Use it where the sheet has a dropdown.
+- `out` {cell, label, unit?, dp?, strong?, hint?} : a formula cell.
+- `link` {cell, label, unit?, dp?} : a cell that is exactly `='Other Sheet'!D15`. Anything else is `out`.
+- `table` {columns[{col, head, unit?, dp?, kind?, choices?}], firstRow, lastRow, layout?, grow?, titleColumn?}
+- `note` {text}, `chart` {x, series[{range, label}], xLabel?, yLabel?} (x and series ranges the same length).
+- `hero` is one `out` item, shown large at the top. It needs a numeric saved value. Omit `"type"` inside hero.
+- Cells are A1 addresses on `sheet`. `"Other Sheet!B7"` addresses another sheet.
+- `dp` = decimals shown. Take it from the sheet's number format (`[0.00]` in the dump = 2). Default 2.
+- `group` is one of: Well control, Hydraulics & hole cleaning, Mud & losses, Cementing, Casing & liner,
+  Stuck pipe & fishing, Tools & reference. `tint`: red orange yellow green mint teal cyan blue indigo purple pink brown gray.
+- `notes` (top level): guidance text from the sheet, shown behind the info button.
+
+## Labels, units, names
+
+- Sentence case: "Current mud weight", not "CURRENT MUD WT" or "Current Mud Weight".
+- Oilfield acronyms stay upper: MD TVD OD ID DP DC HWDP BHA ECD MW PV YP SPM GPM KRP ICP FCP SIDPP SICP MAASP LOT FIT
+  TOC BOP OH CH PPF TFA HSI WOB RPM ROP LCM OBM WBM.
+- Units go in `unit`, never in the label: `{"label": "Hole TVD", "unit": "ft"}`, not "Hole TVD (ft)".
+  Short symbols: ft, in, ppg, psi, bbl, bbl/ft, psi/ft, gpm, klbs.
+- Labels at most 32 characters, plain words, no trailing colon, no abbreviations a rig hand would not use.
+  Spell out "csg" -> "casing", "pr" -> "pressure", "ht" -> "height". Put detail in `hint` (short).
+- The same quantity keeps the same name everywhere ("Mud weight", never "MW" on one screen and "Mud density" on another).
+- `blurb`: one line, at most 70 characters, says what question the screen answers.
+
+## Section design
+
+- Order follows how an engineer fills the sheet: inputs first, grouped by meaning (well data, fluid, pumps...),
+  then results, then tables and charts. Do not copy a sheet's side-by-side layout; read it left block, then right block.
+- One section = one idea, 3 to 12 rows. Title in sentence case, no "(INPUT)" or "CALCULATED VALUES" boilerplate.
+- The headline answer is the `hero` (not repeated as an `out`). Mark one or two key results `strong`.
+- `link` values (repeated from another sheet) go with the inputs they relate to, usually first, with a `footer`
+  saying where they come from.
+- `table`: a block of rows with the same formulas or the same kind of entry. Use `grid` (columns side by side) for
+  up to about 5 narrow columns, `cards` (one card per row, set `titleColumn`) for wide rows or rows with a name
+  column. Use `grow: true` for entry lists the user extends (survey stations, tubular joints): shows data rows plus one empty.
+  A table column with no non-blank cell in its row range is an error.
+- `chart`: only when the sheet has a chart or a table whose shape matters (curve vs depth). Ranges must be equal length.
+- Merge near-duplicate rows (same value in ft, in, m) into one row in the unit the engineer uses, unless the sheet
+  exists to convert units.
+
+## Coverage and waivers
+
+`validate.py` warns about every user-changeable constant that formulas use but you did not show ("unlisted input")
+and every labelled terminal result you did not show ("unlisted result"). `--strict` makes these errors.
+Show them. Only when a cell truly should not appear (a legacy duplicate, an unused scratch value, a result that is
+a pure intermediate) waive it: create `tools/sheetspec/waivers/<id>.txt`, lines `ADDR reason` (ADDR may be a range
+like `B30:F60`). A waiver needs a real reason. Hidden rows/columns and white-on-white helper cells are skipped automatically.
+
+## Do not
+
+- Invent cells, labels with no basis in the sheet, or numbers. Every `cell` must exist; every label comes from the sheet.
+- Show hidden helper columns, or cells the sheet marks as scratch.
+- Drop an input because it is awkward. Show it or waive it with a reason.
+- Change the workbook, other specs, `SheetSpec.kt`, `index.json`, or app code.
+- Put a formula with references under `in`, a constant under `out`, or a non-reference under `link`.
+- Write numbers into labels or hints that would go stale when inputs change.
+- Leave `TODO`, `Cell X9`, or draft placeholders.
+
+## Report back
+
+Spec path, `validate.py --strict` last line, waiver count with reasons, and anything odd in the sheet (formula that
+looks wrong, input no formula uses, saved value that looks off). Do not fix the workbook.

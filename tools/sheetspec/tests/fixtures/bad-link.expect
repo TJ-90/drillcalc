@@ -1,0 +1,4 @@
+# exit: 1
+ERROR bad-link H10 .*not a pure single-cell reference
+ERROR bad-link C15 .*not a pure single-cell reference
+! ERROR bad-link C10

@@ -1,0 +1,93 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-waiver",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Current mud weight",
+     "unit": "ppg"
+    },
+    {
+     "type": "in",
+     "cell": "C6",
+     "label": "LOT / FIT value",
+     "unit": "ppg"
+    },
+    {
+     "type": "in",
+     "cell": "C8",
+     "label": "Hole TVD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "C14",
+     "label": "Drill collar OD",
+     "unit": "in"
+    },
+    {
+     "type": "in",
+     "cell": "C16",
+     "label": "Gas gradient",
+     "unit": "psi/ft"
+    },
+    {
+     "type": "link",
+     "cell": "C10",
+     "label": "Shoe MD",
+     "unit": "ft",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "H5",
+     "label": "MAASP",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "H6",
+     "label": "LOT test pressure",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "H9",
+     "label": "Hydrostatic at TD",
+     "dp": 0
+    },
+    {
+     "type": "table",
+     "firstRow": 22,
+     "lastRow": 33,
+     "columns": [
+      {
+       "col": "B",
+       "head": "Depth"
+      },
+      {
+       "col": "C",
+       "head": "KT"
+      },
+      {
+       "col": "D",
+       "head": "KT"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "hero": {
+  "type": "out",
+  "cell": "H18",
+  "label": "Kick tolerance"
+ }
+}

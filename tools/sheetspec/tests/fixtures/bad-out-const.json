@@ -1,0 +1,24 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-out-const",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "out",
+     "cell": "C5",
+     "label": "Mud weight"
+    },
+    {
+     "type": "out",
+     "cell": "C99",
+     "label": "Nowhere"
+    }
+   ]
+  }
+ ]
+}

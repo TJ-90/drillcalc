@@ -1,0 +1,24 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-hero-text",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Mud weight"
+    }
+   ]
+  }
+ ],
+ "hero": {
+  "type": "out",
+  "cell": "CSG HYDRAULICING FORCE!C5",
+  "label": "Spec"
+ }
+}

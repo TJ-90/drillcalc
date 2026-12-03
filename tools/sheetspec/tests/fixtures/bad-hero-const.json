@@ -1,0 +1,23 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-hero-const",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Mud weight"
+    }
+   ]
+  }
+ ],
+ "hero": {
+  "cell": "C5",
+  "label": "Mud weight"
+ }
+}

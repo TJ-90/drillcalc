@@ -1,0 +1,676 @@
+#!/usr/bin/env python
+"""Strict checker for sheet specs (schema: core/.../spec/SheetSpec.kt).
+
+  validate.py [--strict] [--all] [--write-index] [spec.json ...]
+
+No spec args = every spec in core/src/main/resources/com/drillcalc/core/specs/.
+Output: one line per finding `LEVEL spec-id CELL message`, then per spec
+`spec-id: E errors, W warnings, inputs N, outputs N, coverage X% of terminal results (waived N)`.
+Exit 1 on any ERROR. --strict promotes every WARN to ERROR (the bar for "done").
+Coverage warnings are capped at 40 lines per kind unless --all; waive with tools/sheetspec/waivers/<id>.txt
+(lines `ADDR reason`, ADDR may be a range). --write-index writes specs/index.json when there are no errors.
+"""
+import glob, json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import *  # noqa
+
+# schema mirror of SheetSpec.kt: field -> (python types, required)
+SPEC_F = {'sheet': (str, 1), 'id': (str, 1), 'title': (str, 1), 'blurb': (str, 1), 'group': (str, 1),
+          'icon': (str, 0), 'tint': (str, 0), 'hero': (dict, 0), 'sections': (list, 1), 'notes': (list, 0)}
+SECTION_F = {'title': (str, 0), 'footer': (str, 0), 'items': (list, 1)}
+INPUT_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'kind': (str, 0),
+           'choices': (list, 0), 'hint': (str, 0)}
+OUTPUT_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'dp': (int, 0),
+            'strong': (bool, 0), 'hint': (str, 0)}
+LINK_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'dp': (int, 0)}
+TABLE_F = {'type': (str, 0), 'columns': (list, 1), 'firstRow': (int, 1), 'lastRow': (int, 1), 'layout': (str, 0),
+           'grow': (bool, 0), 'titleColumn': (str, 0)}
+COLUMN_F = {'col': (str, 1), 'head': (str, 1), 'unit': (str, 0), 'dp': (int, 0), 'kind': (str, 0), 'choices': (list, 0)}
+NOTE_F = {'type': (str, 0), 'text': (str, 1)}
+CHART_F = {'type': (str, 0), 'x': (str, 1), 'series': (list, 1), 'xLabel': (str, 0), 'yLabel': (str, 0)}
+SERIES_F = {'range': (str, 1), 'label': (str, 1)}
+ITEM_F = {'in': INPUT_F, 'out': OUTPUT_F, 'link': LINK_F, 'table': TABLE_F, 'note': NOTE_F, 'chart': CHART_F}
+
+CAP = 40
+
+
+class Report:
+    def __init__(self, sid, strict):
+        self.sid, self.strict = sid, strict
+        self.lines, self.errors, self.warnings = [], 0, 0
+        self.inputs = self.outputs = 0
+        self.cov_total = self.cov_shown = self.waived = 0
+        self._cap = {}
+
+    def err(self, cell, msg):
+        self.lines.append(('ERROR', cell, msg))
+        self.errors += 1
+
+    def warn(self, cell, msg, kind=None):
+        if kind:
+            self._cap[kind] = self._cap.get(kind, 0) + 1
+        self.lines.append(('ERROR' if self.strict else 'WARN', cell, msg, kind))
+        if self.strict:
+            self.errors += 1
+        else:
+            self.warnings += 1
+
+    def emit(self, show_all):
+        seen = {}
+        for ln in self.lines:
+            level, cell, msg = ln[:3]
+            kind = ln[3] if len(ln) > 3 else None
+            if kind and not show_all:
+                seen[kind] = seen.get(kind, 0) + 1
+                if seen[kind] > CAP:
+                    continue
+            print(f'{level} {self.sid} {cell or "-"} {msg}')
+        if not show_all:
+            for kind, n in self._cap.items():
+                if n > CAP:
+                    print(f'{"ERROR" if self.strict else "WARN"} {self.sid} - ... {n - CAP} more "{kind}" findings hidden (--all shows them)')
+        cov = 100 if self.cov_total == 0 else int(100 * self.cov_shown / self.cov_total)
+        print(f'{self.sid}: {self.errors} errors, {self.warnings} warnings, inputs {self.inputs}, outputs {self.outputs}, '
+              f'coverage {cov}% of terminal results (waived {self.waived})')
+
+
+def check_fields(rep, where, obj, schema, cell=None):
+    """Mirror kotlinx strictness: unknown key, missing required, wrong JSON type."""
+    if not isinstance(obj, dict):
+        rep.err(cell, f'{where}: must be an object')
+        return False
+    ok = True
+    for k, v in obj.items():
+        if k not in schema:
+            rep.err(cell, f'{where}: unknown key "{k}" (allowed: {", ".join(sorted(schema))})')
+            ok = False
+            continue
+        t = schema[k][0]
+        good = isinstance(v, t) and not (t is int and isinstance(v, bool))
+        if v is None and not schema[k][1]:
+            good = True                       # explicit null is fine for optional fields
+        if t is float and isinstance(v, int):
+            good = True
+        if not good:
+            rep.err(cell, f'{where}: "{k}" must be {t.__name__}, got {type(v).__name__}')
+            ok = False
+    for k, (t, req) in schema.items():
+        if req and k not in obj:
+            rep.err(cell, f'{where}: missing required key "{k}"')
+            ok = False
+    if 'choices' in schema and isinstance(obj.get('choices'), list):
+        if not all(isinstance(c, str) for c in obj['choices']):
+            rep.err(cell, f'{where}: choices must be strings')
+            ok = False
+    return ok
+
+
+class Ctx:
+    def __init__(self, wb, sheet, rep):
+        self.wb, self.sheet, self.rep = wb, sheet, rep
+
+    def loc(self, addr, where):
+        """'C5' or 'Other Sheet!C5' -> (Sheet, 'C5') or None (error reported)."""
+        sh, a = self.sheet, addr
+        if isinstance(addr, str) and '!' in addr:
+            nm, a = addr.rsplit('!', 1)
+            sh = self.wb.get(nm)
+            if sh is None:
+                self.rep.err(addr, f'{where}: sheet "{nm}" not in workbook')
+                return None
+        if not isinstance(a, str) or not split_addr(a):
+            self.rep.err(addr, f'{where}: "{addr}" is not a valid A1 address (upper-case, no $)')
+            return None
+        return sh, a
+
+
+def shown_key(sh, a, ctx):
+    return (sh.name, a)
+
+
+def validate_spec(path, wb, strict, refidx):
+    stem = os.path.splitext(os.path.basename(path))[0]
+    rep = Report(stem, strict)
+    try:
+        spec = load_json_strict(path)
+    except (ValueError, OSError) as e:
+        rep.err(None, f'JSON does not parse: {e}')
+        return rep
+    if not check_fields(rep, 'spec', spec, SPEC_F):
+        # still try to continue when it is only an unknown key
+        if not isinstance(spec, dict) or 'sections' not in spec or not isinstance(spec.get('sections'), list):
+            return rep
+    sid = spec.get('id')
+    if sid != stem:
+        rep.err(None, f'id "{sid}" must equal the file name stem "{stem}"')
+    if isinstance(sid, str) and not re.match(r'^[a-z0-9]+(-[a-z0-9]+)*$', sid):
+        rep.err(None, f'id "{sid}" must be kebab-case a-z0-9')
+    if spec.get('group') not in GROUPS:
+        rep.err(None, f'group "{spec.get("group")}" not in Groups: {GROUPS}')
+    if 'tint' in spec and spec['tint'] not in TINTS:
+        rep.err(None, f'tint "{spec["tint"]}" not allowed: {TINTS}')
+    for k in ('title', 'blurb'):
+        if isinstance(spec.get(k), str) and not spec[k].strip():
+            rep.err(None, f'{k} is empty')
+    if isinstance(spec.get('blurb'), str) and len(spec['blurb']) > 70:
+        rep.warn(None, f'blurb is {len(spec["blurb"])} chars; keep one short line (<= 70)')
+    if isinstance(spec.get('icon'), str) and not spec['icon'].strip():
+        rep.err(None, 'icon is empty')
+    for k in ('title', 'blurb'):
+        if isinstance(spec.get(k), str) and 'TODO' in spec[k]:
+            rep.warn(None, f'{k} is a draft placeholder')
+    notes = spec.get('notes')
+    if isinstance(notes, list):
+        for i, n in enumerate(notes):
+            if not isinstance(n, str) or not n.strip():
+                rep.err(None, f'notes[{i}] must be a non-empty string')
+
+    sheet = wb.get(spec.get('sheet')) if isinstance(spec.get('sheet'), str) else None
+    if sheet is None:
+        rep.err(None, f'sheet "{spec.get("sheet")}" not in workbook (names are exact, case-sensitive)')
+        return rep
+    if not sheet.visible:
+        rep.err(None, f'sheet "{sheet.name}" is hidden in the workbook')
+    ctx = Ctx(wb, sheet, rep)
+
+    shown = {}            # (sheet, addr) -> how
+    input_cells = {}      # (sheet, addr) -> where, for duplicate detection
+    rep_shown_nonresult = set()
+
+    def mark(sh, a, how):
+        shown.setdefault((sh.name, a), how)
+
+    def style_label(where_cell, label, what='label'):
+        if not isinstance(label, str):
+            return
+        if not label.strip():
+            rep.err(where_cell, f'{what} is empty')
+            return
+        if len(label) > 32:
+            rep.warn(where_cell, f'{what} "{label}" is {len(label)} chars (style: <= 32)')
+        letters = re.sub(r'[^A-Za-z]', '', label)
+        if len(letters) >= 4 and label.upper() == label and (len(label.split()) > 1 or len(letters) > 6):
+            rep.warn(where_cell, f'{what} "{label}" is ALL CAPS (style: sentence case, acronyms upper)')
+        if 'TODO' in label or re.match(r'^Cell [A-Z]{1,3}[0-9]+$', label):
+            rep.warn(where_cell, f'{what} "{label}" is a draft placeholder')
+        if label.rstrip().endswith(':'):
+            rep.warn(where_cell, f'{what} "{label}" ends with a colon')
+        m = re.search(r'\(([^()]{1,8})\)\s*$', label)
+        if m and m.group(1).strip().lower() in UNIT_WORDS:
+            rep.warn(where_cell, f'{what} "{label}" carries its unit; move "{m.group(1)}" to the unit field')
+
+    def style_unit(cell, unit):
+        if isinstance(unit, str) and len(unit) > 12:
+            rep.warn(cell, f'unit "{unit}" is long (style: short symbol)')
+
+    def check_dp(cell, it):
+        dp = it.get('dp')
+        if isinstance(dp, int) and not isinstance(dp, bool) and not (0 <= dp <= 8):
+            rep.err(cell, f'dp {dp} out of range 0..8')
+
+    def hidden_warn(sh, a):
+        if sh.hidden(a):
+            rep.warn(a, 'cell is in a hidden row/column of the workbook; do not show hidden helper cells')
+
+    def check_in(it, where):
+        cell = it.get('cell')
+        r = ctx.loc(cell, where)
+        if not r:
+            return
+        sh, a = r
+        rep.inputs += 1
+        mark(sh, a, 'in')
+        kind = it.get('kind', 'number')
+        if kind not in KINDS:
+            rep.err(cell, f'{where}: kind "{kind}" must be one of {KINDS}')
+        k = sh.kind(a)
+        if k == 'formula':
+            f = sh.f.get(a)
+            if f is None or has_refs(f, wb):
+                hint = ' (a pure cross-sheet reference: use type "link")' if pure_link(f or '') else ''
+                rep.err(cell, f'{where}: input cell holds formula "={f}" with cell references; inputs must be constants, blank, or reference-free formulas{hint}')
+        key = (sh.name, a)
+        if key in input_cells:
+            rep.err(cell, f'{where}: cell already shown as input at {input_cells[key]}')
+        input_cells[key] = where
+        val = sh.value(a)
+        if kind == 'number' and isinstance(val, str):
+            rep.err(cell, f'{where}: kind number but the cell holds text "{val}"')
+        if kind == 'datetime' and isinstance(val, str):
+            rep.err(cell, f'{where}: kind datetime but the cell holds text "{val}"')
+        if kind == 'text' and isinstance(val, (int, float)) and not isinstance(val, bool):
+            rep.warn(cell, f'{where}: kind text but the cell holds the number {val}')
+        choices = it.get('choices') or []
+        if kind == 'choice':
+            if not choices:
+                rep.err(cell, f'{where}: kind choice needs a non-empty choices list')
+            elif isinstance(val, str) and val.strip().lower() not in [c.strip().lower() for c in choices]:
+                rep.err(cell, f'{where}: workbook value "{val}" is not one of choices {choices}')
+        elif choices:
+            rep.warn(cell, f'{where}: choices given but kind is "{kind}"')
+        elif kind != 'choice' and dropdown_of(sh, a):
+            rep.warn(cell, f'{where}: workbook cell has a dropdown; use kind choice')
+        elif isinstance(val, bool):
+            rep.warn(cell, f'{where}: boolean value')
+        style_label(cell, it.get('label'))
+        style_unit(cell, it.get('unit'))
+        hidden_warn(sh, a)
+
+    _dd = {}
+
+    def dropdown_of(sh, a):
+        m = sh.meta()
+        if not m:
+            return None
+        if sh.name not in _dd:
+            _dd[sh.name] = validation_cells(m)
+        for cells, typ, f1 in _dd[sh.name]:
+            if typ == 'list' and a in cells:
+                return f1
+        return None
+
+    def check_formula_cell(it, where, what):
+        cell = it.get('cell')
+        r = ctx.loc(cell, where)
+        if not r:
+            return None
+        sh, a = r
+        if sh.kind(a) != 'formula':
+            rep.err(cell, f'{where}: {what} cell is a {"constant (" + repr(sh.v.get(a)) + ")" if sh.kind(a) == "const" else "blank cell"}, not a formula; use "in"')
+            return None
+        mark(sh, a, what)
+        val = sh.value(a)
+        if isinstance(val, dict):
+            rep.warn(cell, f'{where}: Excel saved an error value {val.get("e")} here')
+        hidden_warn(sh, a)
+        return sh, a
+
+    def check_out(it, where, hero=False):
+        r = check_formula_cell(it, where, 'out')
+        if not r:
+            return
+        sh, a = r
+        rep.outputs += 1
+        check_dp(it.get('cell'), it)
+        style_label(it.get('cell'), it.get('label'))
+        style_unit(it.get('cell'), it.get('unit'))
+        if hero:
+            v = sh.value(a)
+            if not (isinstance(v, (int, float)) and not isinstance(v, bool)):
+                rep.err(it.get('cell'), f'{where}: hero must have a numeric saved value, got {v!r}')
+        else:
+            key = (sh.name, a)
+            if key in shown_out:
+                rep.warn(it.get('cell'), f'{where}: cell already shown as result at {shown_out[key]}')
+            shown_out[key] = where
+
+    shown_out = {}
+
+    def check_link(it, where):
+        cell = it.get('cell')
+        r = ctx.loc(cell, where)
+        if not r:
+            return
+        sh, a = r
+        rep.outputs += 1
+        check_dp(cell, it)
+        style_label(cell, it.get('label'))
+        style_unit(cell, it.get('unit'))
+        if sh.kind(a) != 'formula':
+            rep.err(cell, f'{where}: link cell is not a formula')
+            return
+        mark(sh, a, 'link')
+        f = sh.f.get(a)
+        pl = pure_link(f or '')
+        if not pl:
+            rep.err(cell, f'{where}: link formula "={f}" is not a pure single-cell reference to another sheet (e.g. ='
+                          f'\'INPUT DATA\'!D15); use "out"' if f else f'{where}: link cell has no formula text')
+        elif pl[0] == sh.name:
+            rep.err(cell, f'{where}: link target is on the same sheet')
+        elif wb.get(pl[0]) is None:
+            rep.err(cell, f'{where}: link target sheet "{pl[0]}" not in workbook')
+        hidden_warn(sh, a)
+
+    def check_table(it, where):
+        cols = it.get('columns') if isinstance(it.get('columns'), list) else []
+        fr, lr = it.get('firstRow'), it.get('lastRow')
+        okrows = isinstance(fr, int) and isinstance(lr, int) and not isinstance(fr, bool) and not isinstance(lr, bool)
+        if okrows:
+            if fr < 1 or lr < 1:
+                rep.err(None, f'{where}: rows must be >= 1')
+                okrows = False
+            elif fr > lr:
+                rep.err(None, f'{where}: firstRow {fr} > lastRow {lr}')
+                okrows = False
+        if it.get('layout', 'grid') not in ('grid', 'cards'):
+            rep.err(None, f'{where}: layout must be grid or cards')
+        if not cols:
+            rep.err(None, f'{where}: table has no columns')
+        seen = set()
+        letters = []
+        for i, col in enumerate(cols):
+            cw = f'{where}.columns[{i}]'
+            if not check_fields(rep, cw, col, COLUMN_F):
+                continue
+            cl = col.get('col')
+            if not isinstance(cl, str) or not re.match(r'^[A-Z]{1,3}$', cl) or col_num(cl) > 16384:
+                rep.err(None, f'{cw}: col "{cl}" is not a column letter')
+                continue
+            if cl in seen:
+                rep.err(None, f'{cw}: column {cl} listed twice')
+            seen.add(cl)
+            letters.append(cl)
+            if col.get('kind', 'number') not in KINDS:
+                rep.err(None, f'{cw}: kind must be one of {KINDS}')
+            check_dp(None, col)
+            style_label(None, col.get('head'), 'head')
+            style_unit(None, col.get('unit'))
+            if col.get('kind') == 'choice' and not col.get('choices'):
+                rep.err(None, f'{cw}: kind choice needs choices')
+        tc = it.get('titleColumn')
+        if tc is not None and tc not in letters:
+            rep.err(None, f'{where}: titleColumn "{tc}" is not one of the table columns')
+        if tc is not None and it.get('layout') != 'cards':
+            rep.warn(None, f'{where}: titleColumn only matters for layout cards')
+        if not okrows:
+            return
+        if lr - fr + 1 > 500:
+            rep.warn(None, f'{where}: table has {lr - fr + 1} rows')
+        for i, col in enumerate(cols):
+            cl = col.get('col') if isinstance(col, dict) else None
+            if cl not in letters:
+                continue
+            nonblank = 0
+            bad_choice = None
+            for r in range(fr, lr + 1):
+                a = f'{cl}{r}'
+                k = sheet.kind(a)
+                mark(sheet, a, 'table')
+                if k != 'blank':
+                    nonblank += 1
+                if k == 'formula':
+                    rep.outputs += 1
+                else:
+                    rep.inputs += 1
+                    key = (sheet.name, a)
+                    if key in input_cells and 'table' not in input_cells[key]:
+                        rep.err(a, f'{where}: cell already shown as input at {input_cells[key]}')
+                    input_cells.setdefault(key, where)
+                if k == 'formula' and col.get('kind') in ('text', 'choice', 'datetime') and False:
+                    pass
+                v = sheet.value(a) if k == 'const' else None
+                if col.get('kind') == 'choice' and isinstance(v, str) and col.get('choices'):
+                    if v.strip().lower() not in [c.strip().lower() for c in col['choices']] and bad_choice is None:
+                        bad_choice = (a, v)
+                if col.get('kind', 'number') == 'number' and isinstance(v, str) and k == 'const':
+                    rep.err(a, f'{where}: column {cl} is kind number but {a} holds text "{v}"')
+                    break
+            if nonblank == 0:
+                rep.err(f'{cl}{fr}:{cl}{lr}', f'{where}: column {cl} has no non-blank cell in rows {fr}-{lr}')
+            if bad_choice:
+                rep.err(bad_choice[0], f'{where}: workbook value "{bad_choice[1]}" not in column {cl} choices')
+
+    def check_range(text, where):
+        """'B15:B45' (optionally 'Sheet!B15:B45') -> (sheet, [addrs]) or None."""
+        sh, t = sheet, text
+        if isinstance(text, str) and '!' in text:
+            nm, t = text.rsplit('!', 1)
+            sh = wb.get(nm)
+            if sh is None:
+                rep.err(text, f'{where}: sheet "{nm}" not in workbook')
+                return None
+        rg = split_range(t) if isinstance(t, str) else None
+        if not rg:
+            rep.err(text, f'{where}: "{text}" is not a valid range like B15:B45')
+            return None
+        c1, r1, c2, r2 = rg
+        if c1 != c2 and r1 != r2:
+            rep.err(text, f'{where}: range must be a single column or single row')
+            return None
+        addrs = [addr_of(c, r) for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)]
+        return sh, addrs
+
+    def check_chart(it, where):
+        xs = check_range(it.get('x'), where + '.x')
+        series = it.get('series') if isinstance(it.get('series'), list) else []
+        if not series:
+            rep.err(None, f'{where}: chart needs at least one series')
+        rs = []
+        for i, s in enumerate(series):
+            sw = f'{where}.series[{i}]'
+            if not check_fields(rep, sw, s, SERIES_F):
+                continue
+            style_label(None, s.get('label'))
+            r = check_range(s.get('range'), sw + '.range')
+            if r:
+                rs.append((sw, s['range'], r))
+        allr = ([(where + '.x', it.get('x'), xs)] if xs else []) + rs
+        for w, txt, (sh, addrs) in allr:
+            if not any(sh.kind(a) != 'blank' for a in addrs):
+                rep.err(txt, f'{w}: range has no non-blank cell')
+            for a in addrs:
+                mark(sh, a, 'chart')
+        if xs:
+            for sw, txt, (sh, addrs) in rs:
+                if len(addrs) != len(xs[1]):
+                    rep.err(txt, f'{sw}: series has {len(addrs)} points but x has {len(xs[1])}')
+
+    # ---- hero
+    hero = spec.get('hero')
+    if hero is not None:
+        if isinstance(hero, dict) and hero.get('type', 'out') != 'out':
+            rep.err(hero.get('cell'), f'hero: type must be "out", got "{hero.get("type")}"')
+        if check_fields(rep, 'hero', hero, OUTPUT_F):
+            check_out(hero, 'hero', hero=True)
+
+    # ---- sections
+    secs = spec.get('sections') if isinstance(spec.get('sections'), list) else []
+    if not secs:
+        rep.err(None, 'sections: at least one section required')
+    for si, sec in enumerate(secs):
+        sw = f'sections[{si}]'
+        if not check_fields(rep, sw, sec, SECTION_F):
+            continue
+        if not sec['items']:
+            rep.err(None, f'{sw}: section has no items')
+        for ii, it in enumerate(sec['items']):
+            w = f'{sw}.items[{ii}]'
+            if not isinstance(it, dict):
+                rep.err(None, f'{w}: must be an object')
+                continue
+            t = it.get('type')
+            if t not in ITEM_F:
+                rep.err(it.get('cell'), f'{w}: type "{t}" must be one of {sorted(ITEM_F)}')
+                continue
+            if not check_fields(rep, w, it, ITEM_F[t], it.get('cell')):
+                continue
+            if t == 'in':
+                check_in(it, w)
+            elif t == 'out':
+                check_out(it, w)
+            elif t == 'link':
+                check_link(it, w)
+            elif t == 'table':
+                check_table(it, w)
+            elif t == 'chart':
+                check_chart(it, w)
+            elif t == 'note':
+                if not it['text'].strip():
+                    rep.err(None, f'{w}: note text is empty')
+
+    coverage(rep, wb, sheet, shown, stem, refidx)
+    return rep
+
+
+# ---------------------------------------------------------------- coverage
+def parse_waivers(rep, sid, sheet):
+    cells, ranges = {}, []
+    p = os.path.join(WAIVERS, sid + '.txt')
+    if not os.path.exists(p):
+        return cells
+    with open(p, encoding='utf-8') as fh:
+        for n, line in enumerate(fh, 1):
+            line = line.strip()
+            if not line or line.startswith('#'):
+                continue
+            parts = line.split(None, 1)
+            if len(parts) < 2 or not parts[1].strip():
+                rep.err(f'waivers:{n}', 'waiver needs a reason: "ADDR reason"')
+                continue
+            rg = split_range(parts[0])
+            if not rg:
+                rep.err(f'waivers:{n}', f'bad waiver address "{parts[0]}"')
+                continue
+            c1, r1, c2, r2 = rg
+            if (c2 - c1 + 1) * (r2 - r1 + 1) > 20000:
+                rep.err(f'waivers:{n}', 'waiver range too large')
+                continue
+            for r in range(r1, r2 + 1):
+                for c in range(c1, c2 + 1):
+                    cells.setdefault(addr_of(c, r), [parts[1].strip(), 0])
+    return cells
+
+
+def label_left(sheet, addr):
+    """Nearest non-blank cell to the left (<= 6 cols) if it is a text constant, else None."""
+    c, r = split_addr(addr)
+    for k in range(1, 7):
+        if c - k < 1:
+            return None
+        a = addr_of(c - k, r)
+        kd = sheet.kind(a)
+        if kd == 'blank':
+            continue
+        v = sheet.v.get(a)
+        return v if kd == 'const' and isinstance(v, str) and v.strip() else None
+    return None
+
+
+def coverage(rep, wb, sheet, shown, sid, refidx):
+    waivers = parse_waivers(rep, sid, sheet)
+    meta = sheet.meta()
+    if not meta:
+        rep.warn(None, 'no style cache (openpyxl/xlsx missing): hidden rows/columns not skipped in coverage')
+    shown_here = {a for (s, a) in shown if s == sheet.name}
+    green = INPUT_FILLS
+    val_cells = set()
+    if meta:
+        for cells, typ, f1 in validation_cells(meta):
+            if typ == 'list':
+                val_cells |= cells
+
+    helper = lambda a: is_helper(sheet, a)
+
+    def waive(a):
+        if a in waivers:
+            waivers[a][1] += 1
+            return True
+        return False
+
+    unl_in, unl_res = [], []
+    term_total = term_shown = 0
+    # (a) unlisted inputs
+    for a, v in sheet.v.items():
+        if a in shown_here or isinstance(v, dict) or isinstance(v, bool):
+            continue
+        if not refidx.referenced(sheet.name, a, direct=True):
+            continue
+        if helper(a):
+            continue
+        if isinstance(v, str):
+            st = sheet.style(a)
+            inputish = a in val_cells or (st and st[0] in green)
+            if not inputish:
+                continue                    # a label, not an input
+        if waive(a):
+            rep.waived += 1
+            continue
+        unl_in.append(a)
+    # (b) unlisted terminal results
+    for a, f in sheet.f.items():
+        if helper(a):
+            continue
+        if refidx.referenced(sheet.name, a):
+            continue
+        if label_left(sheet, a) is None:
+            continue
+        term_total += 1
+        if a in shown_here:
+            term_shown += 1
+        elif waive(a):
+            term_shown += 1
+            rep.waived += 1
+        else:
+            unl_res.append(a)
+    rep.cov_total, rep.cov_shown = term_total, term_shown
+    key = lambda a: (split_addr(a)[1], split_addr(a)[0])
+    for a in sorted(unl_in, key=key):
+        rep.warn(a, f'unlisted input: constant {sheet.v[a]!r} is used by formulas but not shown (label "{label_left(sheet, a) or ""}")', 'unlisted input')
+    for a in sorted(unl_res, key=key):
+        rep.warn(a, f'unlisted result: "{label_left(sheet, a)}" = {fmt_plain(sheet.value(a)) if not isinstance(sheet.value(a), dict) else "error"} is not shown', 'unlisted result')
+    # waivers that waive nothing
+    for a, (reason, used) in sorted(waivers.items(), key=lambda kv: key(kv[0])):
+        pass
+    unused = [a for a, (r, u) in waivers.items() if not u]
+    if unused and len(unused) == len(waivers):
+        rep.warn('waivers', f'waiver file silences nothing ({len(unused)} addresses are not unlisted inputs/results)')
+
+
+# ---------------------------------------------------------------- main
+def write_index(wb, paths):
+    items = []
+    for p in paths:
+        d = load_json_strict(p)
+        gi = GROUPS.index(d['group']) if d['group'] in GROUPS else 99
+        items.append((gi, d['title'].lower(), d['id']))
+    ids = [i for _, _, i in sorted(items)]
+    with open(os.path.join(SPECDIR, 'index.json'), 'w', encoding='utf-8') as fh:
+        json.dump(ids, fh, indent=2)
+        fh.write('\n')
+    return ids
+
+
+def main(argv):
+    args = [a for a in argv if not a.startswith('--')]
+    flags = {a for a in argv if a.startswith('--')}
+    unknown = flags - {'--strict', '--all', '--write-index'}
+    if unknown:
+        print(f'unknown flag {sorted(unknown)}', file=sys.stderr)
+        return 2
+    if '--write-index' in flags and args:
+        print('--write-index works on the whole specs/ folder; give no spec paths', file=sys.stderr)
+        return 2
+    paths = args or sorted(p for p in glob.glob(os.path.join(SPECDIR, '*.json')) if os.path.basename(p) != 'index.json')
+    wb = Workbook()
+    refidx = wb.refs()
+    reps = []
+    for p in paths:
+        rep = validate_spec(p, wb, '--strict' in flags, refidx)
+        rep.emit('--all' in flags)
+        reps.append(rep)
+    errs = sum(r.errors for r in reps)
+    # duplicate ids / sheets across specs
+    if len(paths) > 1 or '--write-index' in flags:
+        sheets = {}
+        for p in paths:
+            try:
+                d = load_json_strict(p)
+                sheets.setdefault(d.get('sheet'), []).append(os.path.basename(p))
+            except (ValueError, OSError):
+                pass
+        for s, fl in sheets.items():
+            if len(fl) > 1:
+                print(f'ERROR - - sheet "{s}" has several specs: {fl}')
+                errs += 1
+    if '--write-index' in flags:
+        if errs == 0:
+            ids = write_index(wb, paths)
+            print(f'wrote specs/index.json ({len(ids)} specs)')
+        else:
+            print('index.json not written: fix the errors first')
+    return 1 if errs else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

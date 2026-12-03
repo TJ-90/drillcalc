@@ -1,0 +1,2 @@
+# exit: 1
+ERROR bad-hero-const C5 .*hero: out cell is a constant

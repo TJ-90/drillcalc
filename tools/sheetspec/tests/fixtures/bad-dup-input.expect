@@ -1,0 +1,3 @@
+# exit: 1
+ERROR bad-dup-input C5 .*already shown as input
+ERROR bad-dup-input C5 .*already shown as input at sections\[0\].items\[1\]

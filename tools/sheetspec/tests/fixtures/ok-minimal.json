@@ -1,0 +1,33 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "ok-minimal",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Current mud weight",
+     "unit": "ppg"
+    },
+    {
+     "type": "in",
+     "cell": "C6",
+     "label": "LOT / FIT value",
+     "unit": "ppg"
+    },
+    {
+     "type": "out",
+     "cell": "H5",
+     "label": "MAASP",
+     "unit": "psi",
+     "dp": 0
+    }
+   ]
+  }
+ ]
+}

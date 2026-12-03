@@ -1,0 +1,3 @@
+# waivers for the ok-waived fixture
+H16 shown by the DC variant screen
+H21 derived from H20

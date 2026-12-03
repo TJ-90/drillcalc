@@ -1,0 +1,19 @@
+{
+ "sheet": "Kick Tolerence",
+ "id": "bad-sheet",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Mud weight"
+    }
+   ]
+  }
+ ]
+}

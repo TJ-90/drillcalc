@@ -1,0 +1,27 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-unknown-key",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Mud weight",
+     "colour": "red"
+    },
+    {
+     "type": "out",
+     "cell": "H5",
+     "label": "MAASP",
+     "dp": "2"
+    }
+   ]
+  }
+ ],
+ "colour": "x"
+}

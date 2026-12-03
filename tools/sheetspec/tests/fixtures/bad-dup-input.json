@@ -1,0 +1,35 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-dup-input",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Mud weight"
+    },
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Mud weight again"
+    },
+    {
+     "type": "table",
+     "firstRow": 5,
+     "lastRow": 6,
+     "columns": [
+      {
+       "col": "C",
+       "head": "C"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

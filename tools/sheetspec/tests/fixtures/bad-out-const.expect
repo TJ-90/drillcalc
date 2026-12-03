@@ -1,0 +1,3 @@
+# exit: 1
+ERROR bad-out-const C5 .*constant.*not a formula
+ERROR bad-out-const C99 .*blank cell, not a formula

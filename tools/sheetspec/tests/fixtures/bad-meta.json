@@ -1,0 +1,20 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "other-id",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Nope",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Mud weight"
+    }
+   ]
+  }
+ ],
+ "tint": "magenta"
+}

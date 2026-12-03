@@ -1,0 +1,29 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-in-formula",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "H5",
+     "label": "MAASP"
+    },
+    {
+     "type": "in",
+     "cell": "C7",
+     "label": "Mud weight in LOT"
+    },
+    {
+     "type": "in",
+     "cell": "C15",
+     "label": "DC length"
+    }
+   ]
+  }
+ ]
+}

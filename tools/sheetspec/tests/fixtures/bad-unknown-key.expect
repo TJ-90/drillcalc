@@ -1,0 +1,4 @@
+# exit: 1
+ERROR bad-unknown-key C5 .*unknown key "colour"
+ERROR bad-unknown-key - spec: unknown key "colour"
+ERROR bad-unknown-key H5 .*"dp" must be int

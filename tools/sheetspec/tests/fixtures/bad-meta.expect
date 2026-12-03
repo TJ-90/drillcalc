@@ -1,0 +1,4 @@
+# exit: 1
+ERROR bad-meta - id "other-id" must equal the file name stem "bad-meta"
+ERROR bad-meta - group "Nope" not in Groups
+ERROR bad-meta - tint "magenta" not allowed

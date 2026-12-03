@@ -1,0 +1,4 @@
+# args: --strict
+# exit: 1
+ERROR ok-minimal-strict C6 unlisted input
+ERROR ok-minimal-strict H6 unlisted result

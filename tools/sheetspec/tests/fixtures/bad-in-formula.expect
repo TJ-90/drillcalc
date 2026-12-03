@@ -1,0 +1,4 @@
+# exit: 1
+ERROR bad-in-formula H5 .*cell references
+ERROR bad-in-formula C7 .*use type "link"
+! ERROR bad-in-formula C15

@@ -1,0 +1,31 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-link",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "link",
+     "cell": "H10",
+     "label": "Annulus"
+    },
+    {
+     "type": "link",
+     "cell": "C15",
+     "label": "DC length"
+    },
+    {
+     "type": "link",
+     "cell": "C10",
+     "label": "Shoe MD",
+     "unit": "ft",
+     "dp": 0
+    }
+   ]
+  }
+ ]
+}

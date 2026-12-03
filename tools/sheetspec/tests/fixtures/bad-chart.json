@@ -1,0 +1,32 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-chart",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "chart",
+     "x": "B22:B33",
+     "series": [
+      {
+       "range": "C22:C32",
+       "label": "KT"
+      },
+      {
+       "range": "C22:D33",
+       "label": "2D"
+      },
+      {
+       "range": "F22:F33",
+       "label": "Empty"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

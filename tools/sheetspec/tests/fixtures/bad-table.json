@@ -1,0 +1,40 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-table",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "table",
+     "firstRow": 22,
+     "lastRow": 33,
+     "columns": [
+      {
+       "col": "B",
+       "head": "Depth"
+      },
+      {
+       "col": "F",
+       "head": "Empty"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "firstRow": 30,
+     "lastRow": 22,
+     "columns": [
+      {
+       "col": "c",
+       "head": "Bad"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-choice",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Mud weight",
+     "kind": "choice"
+    },
+    {
+     "type": "in",
+     "cell": "B5",
+     "label": "Label cell",
+     "kind": "choice",
+     "choices": [
+      "x",
+      "y"
+     ]
+    },
+    {
+     "type": "in",
+     "cell": "C6",
+     "label": "LOT",
+     "kind": "nope"
+    }
+   ]
+  }
+ ]
+}

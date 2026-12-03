@@ -1,0 +1,27 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "ok-minimal-strict",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "Current mud weight",
+     "unit": "ppg"
+    },
+    {
+     "type": "out",
+     "cell": "H5",
+     "label": "MAASP",
+     "unit": "psi",
+     "dp": 0
+    }
+   ]
+  }
+ ]
+}

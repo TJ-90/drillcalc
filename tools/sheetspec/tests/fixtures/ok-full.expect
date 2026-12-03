@@ -1,0 +1,3 @@
+# args: --strict
+# exit: 0
+ok-full: 0 errors, 0 warnings, inputs 5, outputs 43, coverage 100% of terminal results \(waived 0\)

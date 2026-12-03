@@ -6,7 +6,7 @@
   "group": "Well control",
   "icon": "shield",
   "tint": "red",
-  "hero": {"type": "out", "cell": "H18", "label": "Kick tolerance", "unit": "bbl", "dp": 1},
+  "hero": {"cell": "H18", "label": "Kick tolerance", "unit": "bbl", "dp": 1},
   "sections": [
     {
       "title": "Well data",

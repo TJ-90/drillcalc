@@ -1,0 +1,31 @@
+{
+ "sheet": "Kick Tolerance",
+ "id": "bad-style",
+ "title": "Kick Tolerance",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C5",
+     "label": "CURRENT MUD WEIGHT"
+    },
+    {
+     "type": "in",
+     "cell": "C6",
+     "label": "Mud weight in the well at the time of the test (ppg)"
+    },
+    {
+     "type": "out",
+     "cell": "H5",
+     "label": "Pressure (psi)",
+     "unit": "psi",
+     "dp": 0
+    }
+   ]
+  }
+ ]
+}

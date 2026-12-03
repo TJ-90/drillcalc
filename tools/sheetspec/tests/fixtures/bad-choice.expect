@@ -1,0 +1,4 @@
+# exit: 1
+ERROR bad-choice C5 .*kind choice needs a non-empty choices
+ERROR bad-choice B5 .*not one of choices
+ERROR bad-choice C6 .*kind "nope" must be one of
