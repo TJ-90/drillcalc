@@ -27,18 +27,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drillcalc.app.data.AppViewModel
+import com.drillcalc.app.share.ReportPdf
 import com.drillcalc.app.ui.components.Card
 import com.drillcalc.app.ui.components.DASH
 import com.drillcalc.app.ui.components.GroupScope
@@ -56,6 +59,7 @@ import com.drillcalc.app.ui.components.TextRow
 import com.drillcalc.app.ui.components.ValueRow
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.components.fmtInput
+import com.drillcalc.app.ui.components.fmtInputGrouped
 import com.drillcalc.app.ui.components.inputBox
 import com.drillcalc.app.ui.components.pressable
 import com.drillcalc.app.ui.components.rememberHaptics
@@ -78,10 +82,16 @@ import com.drillcalc.core.spec.Output
 import com.drillcalc.core.spec.Section
 import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.Table
+import com.drillcalc.core.spec.ReportSource
+import com.drillcalc.core.spec.Reports
 import com.drillcalc.core.spec.cells
 import com.drillcalc.core.spec.linkTarget
 import com.drillcalc.core.spec.range
 import com.drillcalc.core.spec.ref
+import com.drillcalc.core.spec.visibleRows
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToLong
@@ -91,7 +101,7 @@ import kotlin.math.roundToLong
 private val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 private val EXCEL_EPOCH: LocalDateTime = LocalDateTime.of(1899, 12, 30, 0, 0)
 
-private fun serialToText(serial: Double): String =
+internal fun serialToText(serial: Double): String =
     runCatching { EXCEL_EPOCH.plusSeconds((serial * 86400).roundToLong()).format(DATE_TIME) }.getOrDefault(DASH)
 
 private fun textToSerial(text: String): Double? = runCatching {
@@ -102,7 +112,7 @@ private fun textToSerial(text: String): Double? = runCatching {
 private fun CellValue?.number(): Double? = (this as? CellValue.Num)?.v
 
 /** A result as text: numbers to [dp] decimals, text as is, an error as its Excel code, an empty cell as a dash. */
-private fun CellValue?.display(dp: Int, kind: String = "number"): String = when (this) {
+internal fun CellValue?.display(dp: Int, kind: String = "number"): String = when (this) {
     is CellValue.Num -> if (kind == "datetime") serialToText(v) else fmt(v, dp)
     is CellValue.Text -> s.ifBlank { DASH }
     is CellValue.Bool -> if (b) "Yes" else "No"
@@ -111,11 +121,18 @@ private fun CellValue?.display(dp: Int, kind: String = "number"): String = when 
 }
 
 /** A cell's value as the option text it would match in a choice list. */
-private fun CellValue?.choiceText(): String = when (this) {
+internal fun CellValue?.choiceText(): String = when (this) {
     is CellValue.Text -> s
     is CellValue.Num -> fmtInput(v)
     is CellValue.Bool -> if (b) "TRUE" else "FALSE"
     else -> ""
+}
+
+/** A value as the input box of its [kind] shows it at rest, so a report reads as the screen does. */
+internal fun CellValue?.inputText(kind: String): String = when (kind) {
+    "number" -> number()?.let { fmtInputGrouped(it) } ?: ""
+    "datetime" -> number()?.let { serialToText(it) } ?: ""
+    else -> choiceText()
 }
 
 private fun tintOf(name: String, c: com.drillcalc.app.ui.theme.AppColors): Color = when (name) {
@@ -148,6 +165,14 @@ private class SheetState(
     /** What an input shows: what the user typed if anything, else the workbook's value. */
     fun input(ref: CellRef): CellValue? = vm.sheetInputs[ref] ?: values[ref]
     fun isFormula(ref: CellRef): Boolean = formulas[ref] != null
+
+    /** What a PDF of this screen needs: the same values, formulas and number formats the rows above use. */
+    fun reportSource() = ReportSource(
+        values, vm.sheetInputs, formulas,
+        linkEditable = { WellDataCells.isEditable(vm.data, it) },
+        showResult = { v, dp, kind -> v.display(dp, kind) },
+        showInput = { v, kind -> v.inputText(kind) },
+    )
     fun set(ref: CellRef, value: CellValue) = vm.setCell(ref, value)
     fun setNumber(ref: CellRef, v: Double?) = set(ref, v?.let { CellValue.Num(it) } ?: CellValue.Blank)
     fun setText(ref: CellRef, s: String) = set(ref, if (s.isEmpty()) CellValue.Blank else CellValue.Text(s))
@@ -176,6 +201,8 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val values = state.values
     val haptics = rememberHaptics()
     val focus = LocalFocusManager.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     ModuleScaffold(
         id = chrome.id,
@@ -197,6 +224,18 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         }
         spec.sections.forEach { section -> SectionView(section, state, tint) }
         InsetGroup {
+            row {
+                TextRow("Share as PDF", "Report ›", valueColor = c.accent, onClick = {
+                    // Nothing to print until the sheet has been evaluated.
+                    if (values.isNotEmpty()) {
+                        val report = Reports.build(spec, state.reportSource(), spec.title, vm.wellName, LocalDateTime.now().format(DATE_TIME))
+                        scope.launch {
+                            val file = withContext(Dispatchers.IO) { ReportPdf.write(context.cacheDir, report) }
+                            ReportPdf.share(context, file, report)
+                        }
+                    }
+                })
+            }
             row {
                 TextRow("Reset this calculator", "Workbook values", valueColor = c.red, onClick = {
                     haptics.heavy()
@@ -362,28 +401,8 @@ private fun DateTimeRow(label: String, serial: Double?, onChange: (Double?) -> U
 
 // ------------------------------------------------------------------ tables
 
-/** The rows to show: all of them, or for a growing table those with data plus one empty row. */
-private fun visibleRows(table: Table, state: SheetState): List<Int> {
-    val all = (table.firstRow..table.lastRow).toList()
-    if (table.trim && state.values.isNotEmpty()) {
-        fun empty(row: Int) = table.columns.all { col ->
-            when (val v = state.input(CellRef(state.spec.sheet, "${col.col}$row"))) {
-                null, CellValue.Blank -> true
-                is CellValue.Text -> v.s.isBlank()
-                else -> false
-            }
-        }
-        return all.dropLastWhile(::empty)
-    }
-    if (!table.grow) return all
-    val lastUsed = all.lastOrNull { row ->
-        table.columns.any { col ->
-            val ref = CellRef(state.spec.sheet, "${col.col}$row")
-            !state.isFormula(ref) && state.input(ref).let { it != null && it != CellValue.Blank }
-        }
-    } ?: (table.firstRow - 1)
-    return all.filter { it <= lastUsed + 1 }
-}
+private fun visibleRows(table: Table, state: SheetState): List<Int> =
+    table.visibleRows(state.spec.sheet, state.values.isNotEmpty(), state::input, state::isFormula)
 
 @Composable
 private fun TableView(table: Table, state: SheetState) {
