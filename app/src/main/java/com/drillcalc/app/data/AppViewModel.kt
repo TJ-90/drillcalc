@@ -55,7 +55,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** What the user has typed into sheet calculators; shared well inputs live in [data] instead. */
     var sheetInputs: Map<CellRef, CellValue> by mutableStateOf(
-        prefs.getString(KEY_SHEETS, null)?.let { SheetInputs.decode(it) } ?: emptyMap(),
+        // A cell that has since become a shared well input is owned by [data]; a stale copy here would mask it.
+        prefs.getString(KEY_SHEETS, null)?.let { SheetInputs.decode(it) }?.filterKeys { !WellDataCells.isShared(it) } ?: emptyMap(),
     )
         private set
 
@@ -77,9 +78,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Evaluates cells with the current inputs, off the main thread. A cell that fails reads as an error. */
     suspend fun evaluate(cells: Collection<CellRef>): Map<CellRef, CellValue> {
-        val inputs = WellDataCells.toCells(data) + sheetInputs
+        val shared = WellDataCells.toCells(data)
+        val typed = sheetInputs
         return withContext(engine) {
-            val calc = runCatching { workbook.calc(inputs) }.getOrNull() ?: return@withContext emptyMap()
+            // Saved inputs that no longer name a cell (a sheet renamed in a later workbook) must not blank every calculator.
+            val calc = runCatching { workbook.calc(shared + typed) }.recoverCatching { workbook.calc(shared) }.getOrNull()
+                ?: return@withContext emptyMap()
             cells.associateWith { ref -> runCatching { calc.value(ref) }.getOrElse { CellValue.Err("#ERROR") } }
         }
     }

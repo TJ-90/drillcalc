@@ -249,7 +249,7 @@ private fun RowItem(item: Item, state: SheetState) {
             val ref = spec.ref(item.cell)
             val target = linkTarget(state.formulas[ref])
             val v = state.values[ref]
-            if (target != null && WellDataCells.isShared(target) && v is CellValue.Num) {
+            if (target != null && WellDataCells.isEditable(target) && v is CellValue.Num) {
                 InputRow(item.label, item.unit, null, "number", emptyList(), target, state, linked = true)
             } else {
                 LinkedValueRow(item.label, v.display(item.dp), item.unit)

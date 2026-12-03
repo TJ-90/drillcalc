@@ -43,6 +43,16 @@ class WellDataCellsTest {
         assertNull(WellDataCells.set(d, CellRef("Kick Tolerance", "C5"), CellValue.Num(1.0)))
     }
 
+    /** Typing a kill rate that is not in the KRP chart must not be accepted and then ignored. */
+    @Test
+    fun selectionCellsAreNotEditableThroughLinks() {
+        val killScr = CellRef(WellDataCells.INPUT, "D38")
+        assertTrue(WellDataCells.isShared(killScr))
+        assertTrue(!WellDataCells.isEditable(killScr))
+        assertTrue(WellDataCells.isEditable(CellRef(WellDataCells.INPUT, "D3")))
+        assertTrue(!WellDataCells.isEditable(CellRef("Kick Tolerance", "C5")))
+    }
+
     /** The hand-built screens and the workbook formulas must agree on INPUT DATA when inputs change. */
     @Test
     fun handBuiltEngineAgreesWithTheWorkbookFormulas() {

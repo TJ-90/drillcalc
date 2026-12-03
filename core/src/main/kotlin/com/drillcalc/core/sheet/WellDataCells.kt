@@ -190,6 +190,16 @@ object WellDataCells {
 
     fun isShared(ref: CellRef): Boolean = ref in shared
 
+    /**
+     * Cells that pick among fixed options (kill pump, kill SCR, jar present). A sheet that links to one shows it
+     * read-only: a free-typed value such as an SCR that is not in the KRP chart has no place in [WellData], and
+     * dropping it silently would leave the sheet showing results for a different rate than the one typed.
+     */
+    private val selections = setOf("D37", "D38", "H33", "R44").map { CellRef(INPUT, it) }.toSet()
+
+    /** Whether a value linked from [ref] can be edited where it is shown. */
+    fun isEditable(ref: CellRef): Boolean = ref in shared && ref !in selections
+
     /** Every shared input as a cell value, ready to pass to [Workbook.calc]. */
     fun toCells(d: WellData): Map<CellRef, CellValue> = shared.mapValues { it.value.get(d) }
 
