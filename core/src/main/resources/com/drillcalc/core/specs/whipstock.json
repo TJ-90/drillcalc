@@ -1,0 +1,424 @@
+{
+  "sheet": "Whipstock",
+  "id": "whipstock",
+  "title": "Whipstock",
+  "blurb": "Whipstock window depths, step-out from fish, milling AV",
+  "group": "Stuck pipe & fishing",
+  "icon": "explore",
+  "tint": "cyan",
+  "hero": {
+    "cell": "I6",
+    "label": "Top of window",
+    "unit": "ft",
+    "dp": 1
+  },
+  "sections": [
+    {
+      "title": "Whipstock assembly",
+      "footer": "Lengths from the Odfjell whipstock assembly (pre-strap).",
+      "items": [
+        {
+          "type": "in",
+          "cell": "L11",
+          "label": "Full assembly length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L14",
+          "label": "Whipstock length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L12",
+          "label": "Anchor length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L13",
+          "label": "Bull nose length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L8",
+          "label": "Anchor to packer",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L15",
+          "label": "Window from top of whipstock",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "L16",
+          "label": "Bi-mill length",
+          "unit": "ft"
+        }
+      ]
+    },
+    {
+      "title": "Setting depths",
+      "footer": "Depths are MD. Anchor bottom is the bull nose depth minus the bull nose length.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B25",
+          "label": "Bull nose depth",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B23",
+          "label": "Bull nose length",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B28",
+          "label": "Pipe stretch from gauge run",
+          "unit": "ft",
+          "hint": "With stack weight"
+        },
+        {
+          "type": "in",
+          "cell": "B21",
+          "label": "Driller SOW depth",
+          "unit": "ft",
+          "hint": "Limit 5 ft above the EZSV tag"
+        },
+        {
+          "type": "out",
+          "cell": "B20",
+          "label": "Anchor bottom",
+          "dp": 1,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B17",
+          "label": "Anchor top",
+          "dp": 1,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B18",
+          "label": "Driller PUW (less stretch)",
+          "dp": 1,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B19",
+          "label": "Driller PUW (prior correlation)",
+          "dp": 1,
+          "unit": "ft"
+        }
+      ]
+    },
+    {
+      "title": "Window",
+      "items": [
+        {
+          "type": "out",
+          "cell": "I17",
+          "label": "Bottom of window",
+          "dp": 1,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "I5",
+          "label": "Gap, window top to 2nd collar",
+          "dp": 1,
+          "unit": "ft",
+          "hint": "Positive means the window top is below the collar top"
+        },
+        {
+          "type": "out",
+          "cell": "K19",
+          "label": "Top of window to TOF",
+          "dp": 1,
+          "unit": "ft",
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Reference depths",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B4",
+          "label": "2nd collar top",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B24",
+          "label": "1st collar top",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "I22",
+          "label": "Rathole",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B26",
+          "label": "TOF",
+          "unit": "ft",
+          "hint": "Second TOF entry beside the bull nose"
+        },
+        {
+          "type": "in",
+          "cell": "B27",
+          "label": "EZSV tag (actual)",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B30",
+          "label": "EZSV top",
+          "dp": 1,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B31",
+          "label": "EZSV bottom",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B36",
+          "label": "Float collar top",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B41",
+          "label": "Shoe track collar",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B46",
+          "label": "Float shoe bottom",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "I43",
+          "label": "Hith top",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B49",
+          "label": "Top of fish (TOF)",
+          "unit": "ft"
+        }
+      ]
+    },
+    {
+      "title": "Step-out from fish",
+      "footer": "Step-out distance = (TOF - survey MD) x tan(angle of step-out).",
+      "items": [
+        {
+          "type": "in",
+          "cell": "T9",
+          "label": "Survey MD",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "T10",
+          "label": "Inclination, previous survey",
+          "unit": "deg"
+        },
+        {
+          "type": "in",
+          "cell": "T11",
+          "label": "Inclination, end of KOP",
+          "unit": "deg"
+        },
+        {
+          "type": "out",
+          "cell": "T12",
+          "label": "Angle of step-out",
+          "dp": 2,
+          "unit": "deg"
+        },
+        {
+          "type": "out",
+          "cell": "T14",
+          "label": "Tan of step-out angle",
+          "dp": 4
+        },
+        {
+          "type": "in",
+          "cell": "T16",
+          "label": "TOF",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "T17",
+          "label": "Step-out distance",
+          "dp": 1,
+          "unit": "ft",
+          "strong": true
+        },
+        {
+          "type": "in",
+          "cell": "E50",
+          "label": "Separation from fish (noted)",
+          "kind": "text",
+          "hint": "Typed on the sheet; the calculation is the step-out distance"
+        }
+      ]
+    },
+    {
+      "title": "TVD at a deeper MD",
+      "footer": "TVD = MD x cos(inclination) added to the closest previous survey.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "T25",
+          "label": "Closest survey MD",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "T26",
+          "label": "Closest survey inclination",
+          "dp": 2,
+          "unit": "deg"
+        },
+        {
+          "type": "in",
+          "cell": "T27",
+          "label": "Closest survey TVD",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "T28",
+          "label": "Cosine of inclination",
+          "dp": 4
+        },
+        {
+          "type": "in",
+          "cell": "T31",
+          "label": "MD to calculate TVD for",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "T32",
+          "label": "MD additional",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "T33",
+          "label": "TVD additional",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "T34",
+          "label": "TVD at that MD",
+          "dp": 2,
+          "unit": "ft",
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Milling flowrate",
+      "footer": "Annular velocity of at least 120 ft/min while milling.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "L41",
+          "label": "Casing ID",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "L42",
+          "label": "Drill pipe OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "L43",
+          "label": "Flow rate",
+          "unit": "gpm"
+        },
+        {
+          "type": "out",
+          "cell": "L44",
+          "label": "Annular velocity",
+          "dp": 0,
+          "unit": "ft/min",
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Drag check",
+      "items": [
+        {
+          "type": "table",
+          "layout": "cards",
+          "titleColumn": "P",
+          "firstRow": 49,
+          "lastRow": 50,
+          "readOnly": false,
+          "columns": [
+            {
+              "col": "P",
+              "head": "Run",
+              "kind": "text"
+            },
+            {
+              "col": "Q",
+              "head": "PUW",
+              "unit": "klbs",
+              "dp": 0
+            },
+            {
+              "col": "R",
+              "head": "SOW",
+              "unit": "klbs",
+              "dp": 0
+            },
+            {
+              "col": "S",
+              "head": "Drag",
+              "unit": "klbs",
+              "dp": 0
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Whipstock on the 2nd joint above the float collar. Use the final whipstock schematic for the assembly lengths (window, anchor and so on).",
+    "Per the directional plan, a higher KOP is needed to give separation from the fish (about 50 to 60 ft).",
+    "Running at 130° (60° left of 190°) - HUD WH area to bi-mill. Re-orientate at 20° (170° left of 190°) - pass through WH - to check at depth."
+  ]
+}
