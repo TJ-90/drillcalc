@@ -68,8 +68,8 @@ Checks, all run by CI before the APK is built:
   build-hold and deep horizontal wells, liner in casing, liner in liner, pills with several and with eight string
   components, water-based-mud hydraulics, guard edge cases, fields left blank mid-edit, and a few inputs on every
   other calculator) and compares 2,007 to 4,007 formula cells per set with the workbook recalculated by LibreOffice.
-  A cell counts only where LibreOffice reproduces the value Excel saved with the saved inputs (12,879 of 12,889
-  cells); where LibreOffice and Excel are known to differ, `workbook-scenarios/exceptions.json` says why (it is
+  Across the sets that is 5,318 distinct formula cells on the sheets the app shows. A cell counts only
+  where LibreOffice reproduces the value Excel saved with the saved inputs (all but 10 of the workbook's cells); where LibreOffice and Excel are known to differ, `workbook-scenarios/exceptions.json` says why (it is
   empty today). The sets do not reach every branch of every formula: FIT pumping-record entries, for example, stay
   at their saved values. `python tools/workbook/scenarios.py` regenerates the values (it needs `soffice` locally or
   on `$LO_HOST`).
@@ -100,7 +100,7 @@ The numbers are the workbook's. The differences are in what is shown and how:
 | Jar presence is a YES/NO cell and "below the jar" is rows 49–50 | the Essentials screens take it from where the **Jar** component sits in the drill string; sheets that read INPUT DATA still see the workbook's seven-row table |
 | Drill string table has seven rows | the app allows at most seven components |
 | Hole Cleaning caliper size holds a link to the bit size and is meant to be typed over | follows the bit size until a caliper size is typed; clearing the box follows it again |
-| A cell in error shows `#DIV/0!`, `#VALUE!`, `#N/A` | the same code is shown in place of the number |
+| A cell in error shows `#DIV/0!`, `#VALUE!`, `#N/A` | sheet calculators show the same code in place of the number; the Essentials screens show "—". A circular reference, which Excel reports with a warning, shows `#CIRC!` |
 | Results that are broken or mislabelled in the workbook itself: Ver KILL SHEET cycle volume (`G53`, always `#VALUE!`), eight Flange-Slide rule part rows that read the wrong columns, the Gotnia base row that can never fill | not shown; each is listed with its reason in `tools/sheetspec/waivers/` |
 | Duplicates, unlabelled side calculations and schematic drawings | not shown; listed in `tools/sheetspec/waivers/` |
 | Unit labels that switch with a setting (Mud Engineering) | rows carry no unit |
