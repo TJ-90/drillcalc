@@ -137,4 +137,5 @@ def main():
     print(f'{len(index)} sheets, {total_f} formula cells, {size/1024:.0f} KB of resources')
 
 
-main()
+if __name__ == '__main__':
+    main()

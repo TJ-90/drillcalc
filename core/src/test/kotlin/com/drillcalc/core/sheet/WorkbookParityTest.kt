@@ -1,19 +1,12 @@
 package com.drillcalc.core.sheet
 
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
-import kotlin.math.abs
-import kotlin.math.max
 
 /**
  * The engine must reproduce the value Excel saved for every formula cell of every sheet
@@ -26,36 +19,6 @@ class WorkbookParityTest {
 
     private fun resource(path: String): String =
         requireNotNull(javaClass.getResourceAsStream(path)) { "missing test resource $path" }.bufferedReader().use { it.readText() }
-
-    private fun describe(v: CellValue): String = when (v) {
-        is CellValue.Num -> v.v.toString()
-        is CellValue.Text -> "\"${v.s}\""
-        is CellValue.Bool -> v.b.toString().uppercase()
-        is CellValue.Err -> v.code
-        CellValue.Blank -> "(blank)"
-    }
-
-    /** null = match, otherwise a description of what Excel saved. */
-    private fun mismatch(expected: kotlinx.serialization.json.JsonElement, actual: CellValue): String? {
-        when {
-            expected is JsonNull ->                       // Excel saved nothing: the formula returned ""
-                return if (actual == CellValue.Blank || actual == CellValue.Text("")) null else "(empty)"
-            expected is JsonObject -> {
-                val code = expected.getValue("e").jsonPrimitive.content
-                return if (actual == CellValue.Err(code)) null else code
-            }
-            expected is JsonPrimitive && expected.isString ->
-                return if (actual == CellValue.Text(expected.content)) null else "\"${expected.content}\""
-            expected is JsonPrimitive && expected.booleanOrNull != null ->
-                return if (actual == CellValue.Bool(expected.booleanOrNull!!)) null else expected.content.uppercase()
-            expected is JsonPrimitive -> {
-                val e = expected.doubleOrNull ?: return "unreadable ${expected.content}"
-                val a = (actual as? CellValue.Num)?.v ?: return e.toString()
-                return if (abs(a - e) <= max(1e-9, abs(e) * 1e-9)) null else e.toString()
-            }
-            else -> return "unreadable $expected"
-        }
-    }
 
     /**
      * Wall time to evaluate every formula cell of a fresh Workbook (so it includes loading and parsing every
@@ -102,12 +65,8 @@ class WorkbookParityTest {
             for ((addr, want) in cells) {
                 total++
                 val key = "$sheet!$addr"
-                val got = try {
-                    calc.value(sheet, addr)
-                } catch (t: Throwable) {
-                    CellValue.Err("threw ${t.javaClass.simpleName}: ${t.message}")
-                }
-                val diff = mismatch(want, got)
+                val got = ExcelMatch.evaluate(calc, sheet, addr)
+                val diff = ExcelMatch.mismatch(want, got)
                 if (key in excused) {
                     usedExcuses += key
                     if (diff == null) stale += key
@@ -115,7 +74,7 @@ class WorkbookParityTest {
                 }
                 if (diff != null) {
                     sheetBad++
-                    if (lines.size < 12) lines += "    $addr  excel=$diff  engine=${describe(got)}  =${wb.formula(CellRef(sheet, addr))?.take(160)}"
+                    if (lines.size < 12) lines += "    $addr  excel=$diff  engine=${ExcelMatch.describe(got)}  =${wb.formula(CellRef(sheet, addr))?.take(160)}"
                 }
             }
             bad += sheetBad
