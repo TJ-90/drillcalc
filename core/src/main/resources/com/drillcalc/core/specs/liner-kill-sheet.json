@@ -647,7 +647,7 @@
           "yLabel": "DP pressure, psi"
         }
       ],
-      "footer": "The workbook's schedule has a fixed number of rows. If the strokes in its last row are fewer than the surface to bit strokes, it stops before the bit."
+      "footer": "The workbook's schedule has a fixed number of rows. If its last row is more than one stroke short of the surface to bit strokes, it stops before the bit."
     }
   ],
   "notes": [
