@@ -81,7 +81,10 @@ import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.app.ui.viz.WellboreSchematic
 import com.drillcalc.core.Defaults
+import com.drillcalc.core.KillSheet
+import com.drillcalc.core.WellData
 import com.drillcalc.core.spec.Groups
+import com.drillcalc.core.spec.SheetSpecs
 import kotlinx.coroutines.delay
 
 private data class TileSummary(
@@ -208,11 +211,9 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                 }
             }
             if (searching) {
-                val hits = (Modules.all + Modules.sheets.map { it.second }).filter { m ->
-                    m.title.contains(query.trim(), ignoreCase = true) || m.blurb.contains(query.trim(), ignoreCase = true)
-                }
-                items(hits, key = { "hit-" + it.id }, span = { GridItemSpan(maxLineSpan) }) { m ->
-                    ModuleRow(m, RoundedCornerShape(Dimens.groupRadius)) { onOpen(m.id) }
+                val hits = searchHits(query, d)
+                items(hits, key = { "hit-" + it.module.id }, span = { GridItemSpan(maxLineSpan) }) { hit ->
+                    ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb) { onOpen(hit.opens) }
                 }
                 if (hits.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "nohits") {
                     Text("No calculator matches “${query.trim()}”.", style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(8.dp))
@@ -229,14 +230,14 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                     }
                 }
                 Groups.all.forEach { group ->
-                    val members = Modules.sheets.filter { it.first.group == group }.map { it.second }
+                    val members = Modules.homeSheets.filter { it.first == group }.map { it.second }
                     if (members.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }, key = "group-$group") { GroupHeader(group) }
                         item(span = { GridItemSpan(maxLineSpan) }, key = "members-$group") {
                             Column(Modifier.clip(RoundedCornerShape(Dimens.tileRadius)).background(c.card)) {
                                 members.forEachIndexed { i, m ->
                                     if (i > 0) Hairline(Modifier.padding(start = 62.dp))
-                                    ModuleRow(m, RoundedCornerShape(0.dp)) { onOpen(m.id) }
+                                    ModuleRow(m, RoundedCornerShape(0.dp), blurbFor(m, d)) { onOpen(opensFor(m, d)) }
                                 }
                             }
                         }
@@ -359,9 +360,38 @@ private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Mod
     }
 }
 
+/** The calculator a home row opens: the kill sheet entry opens whichever kill sheet the well data calls for. */
+private fun opensFor(m: ModuleSpec, d: WellData): String = if (m.id == KillSheet.ENTRY_ID) KillSheet.pick(d).id else m.id
+
+private fun blurbFor(m: ModuleSpec, d: WellData): String = if (m.id == KillSheet.ENTRY_ID) killSheetReason(d) else m.blurb
+
+/** A search result: the row, the line under its title, and the calculator it opens. */
+private data class Hit(val module: ModuleSpec, val blurb: String, val opens: String)
+
+/**
+ * Calculators whose title and description between them hold every word typed. The three kill sheets share one
+ * row: "kill" finds it and opens the sheet the well calls for, while "deviated" or "liner kill" opens that sheet.
+ */
+private fun searchHits(query: String, d: WellData): List<Hit> {
+    val words = query.trim().split(Regex("\\s+"))
+    fun matches(title: String, blurb: String) = words.all { title.contains(it, ignoreCase = true) || blurb.contains(it, ignoreCase = true) }
+    val variants = KillSheet.entries.mapNotNull { k -> SheetSpecs.byId(k.id)?.takeIf { matches(it.title, it.blurb) }?.let { k to it } }
+    return (Modules.all + Modules.homeSheets.map { it.second }).mapNotNull { m ->
+        when {
+            m.id != KillSheet.ENTRY_ID -> Hit(m, m.blurb, m.id).takeIf { matches(m.title, m.blurb) }
+            matches(m.title, m.blurb) -> Hit(m, killSheetReason(d), KillSheet.pick(d).id)
+            variants.isEmpty() -> null
+            else -> {
+                val (kill, spec) = variants.firstOrNull { it.first == KillSheet.pick(d) } ?: variants.first()
+                Hit(m, spec.blurb, kill.id)
+            }
+        }
+    }
+}
+
 /** A calculator as a list row: icon, title and one line of description. */
 @Composable
-private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, onOpen: () -> Unit) {
+private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, blurb: String = m.blurb, onOpen: () -> Unit) {
     val c = Theme.colors
     Row(
         Modifier
@@ -377,7 +407,7 @@ private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, 
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(m.title, style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title-${m.id}"))
-            Text(m.blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1)
+            Text(blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
     }
