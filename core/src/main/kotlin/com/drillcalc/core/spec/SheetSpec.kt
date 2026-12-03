@@ -74,7 +74,8 @@ data class Output(
 
 /**
  * A cell that only repeats a cell of another sheet (="INPUT DATA"!D15). Shown with a link mark;
- * editable when the source is one of the shared well inputs.
+ * editable when the source is one of the shared well inputs. override = the sheet means this cell to be
+ * typed over (a measured value in place of the nominal one): it follows the source until a value is typed.
  */
 @Serializable
 @SerialName("link")
@@ -83,6 +84,7 @@ data class Link(
     val label: String,
     val unit: String? = null,
     val dp: Int = 2,
+    val override: Boolean = false,
 ) : Item
 
 /**

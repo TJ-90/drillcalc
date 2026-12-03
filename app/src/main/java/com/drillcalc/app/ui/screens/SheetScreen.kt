@@ -101,12 +101,13 @@ private fun textToSerial(text: String): Double? = runCatching {
 
 private fun CellValue?.number(): Double? = (this as? CellValue.Num)?.v
 
-/** A result as text: numbers to [dp] decimals, text as is, errors and empty cells as a dash. */
+/** A result as text: numbers to [dp] decimals, text as is, an error as its Excel code, an empty cell as a dash. */
 private fun CellValue?.display(dp: Int, kind: String = "number"): String = when (this) {
     is CellValue.Num -> if (kind == "datetime") serialToText(v) else fmt(v, dp)
     is CellValue.Text -> s.ifBlank { DASH }
     is CellValue.Bool -> if (b) "Yes" else "No"
-    is CellValue.Err, CellValue.Blank, null -> DASH
+    is CellValue.Err -> code            // "#DIV/0!" tells the engineer why there is no number; a dash would not
+    CellValue.Blank, null -> DASH
 }
 
 /** A cell's value as the option text it would match in a choice list. */
@@ -255,7 +256,14 @@ private fun RowItem(item: Item, state: SheetState) {
             val ref = spec.ref(item.cell)
             val target = linkTarget(state.formulas[ref])
             val v = state.values[ref]
-            if (target != null && WellDataCells.isEditable(state.vm.data, target) && v is CellValue.Num) {
+            if (item.override) {
+                // Follows its source until a value is typed here; clearing the box goes back to following it.
+                OptionalNumberRow(
+                    item.label, state.input(ref).number(),
+                    { typed -> if (typed == null) state.vm.setCell(ref, null) else state.setNumber(ref, typed) },
+                    item.unit, sub = if (ref in state.vm.sheetInputs) "Typed here" else "Follows the linked value",
+                )
+            } else if (target != null && WellDataCells.isEditable(state.vm.data, target) && v is CellValue.Num) {
                 InputRow(item.label, item.unit, null, "number", emptyList(), target, state, linked = true)
             } else {
                 LinkedValueRow(item.label, v.display(item.dp), item.unit)

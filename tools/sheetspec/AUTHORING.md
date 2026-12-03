@@ -28,7 +28,8 @@ Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`.
   with no cell references (`=(10*93)+(7*93)`). kind: number (default) | text | choice | datetime.
   `choice` needs `choices`, and a text value in the workbook must be one of them. Use it where the sheet has a dropdown.
 - `out` {cell, label, unit?, dp?, strong?, hint?} : a formula cell.
-- `link` {cell, label, unit?, dp?} : a cell that is exactly `='Other Sheet'!D15`. Anything else is `out`.
+- `link` {cell, label, unit?, dp?, override?} : a cell that is exactly `='Other Sheet'!D15`. Anything else is `out`.
+  `override: true` when the sheet means the cell to be typed over (a measured value replacing the nominal one).
 - `table` {columns[{col, head, unit?, dp?, kind?, choices?}], firstRow, lastRow, layout?, grow?, titleColumn?, readOnly?}
   Column `kind: "label"` = that column's constants are row names (step numbers, item names): shown as text, not editable.
   `trim: true` = hide trailing rows whose cells are all empty (schedules whose formulas run out before the last row).
