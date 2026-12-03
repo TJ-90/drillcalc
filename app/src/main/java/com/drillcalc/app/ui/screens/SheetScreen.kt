@@ -322,9 +322,11 @@ private fun LinkedValueRow(label: String, value: String, unit: String?) {
         Modifier.fillMaxWidth().heightIn(min = Dimens.rowMinHeight).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, style = AppType.body, color = c.label, modifier = Modifier.weight(1f, fill = false))
-        Icon(Icons.Rounded.Link, "From another sheet", tint = c.tertiaryLabel, modifier = Modifier.padding(start = 5.dp).size(15.dp))
-        Spacer(Modifier.weight(1f))
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = AppType.body, color = c.label, modifier = Modifier.weight(1f, fill = false))
+            Icon(Icons.Rounded.Link, "From another sheet", tint = c.tertiaryLabel, modifier = Modifier.padding(start = 5.dp).size(15.dp))
+        }
+        Spacer(Modifier.width(10.dp))
         Text(value, style = AppType.numberBody, color = c.label)
         if (unit != null && value != DASH) Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
     }
