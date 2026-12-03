@@ -1,0 +1,692 @@
+{
+  "sheet": "Mud Engg Calc",
+  "id": "mud-engg-calc",
+  "title": "Mud Engineering",
+  "blurb": "Weight up, dilute, mix and adjust mud volumes and densities",
+  "group": "Mud & losses",
+  "icon": "science",
+  "tint": "teal",
+  "sections": [
+    {
+      "title": "Units and fluid defaults",
+      "footer": "Every calculator below reads densities in the density unit and volumes in the volume unit chosen here.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B2",
+          "label": "Density unit",
+          "kind": "choice",
+          "choices": [
+            "ppg",
+            "SG"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B3",
+          "label": "Volume unit",
+          "kind": "choice",
+          "choices": [
+            "bbls",
+            "m3"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B7",
+          "label": "Water SG",
+          "unit": "SG",
+          "hint": "Diluting fluid default"
+        },
+        {
+          "type": "in",
+          "cell": "B8",
+          "label": "Barite SG default",
+          "unit": "SG"
+        },
+        {
+          "type": "in",
+          "cell": "B9",
+          "label": "Base fluid SG default",
+          "unit": "SG"
+        }
+      ]
+    },
+    {
+      "title": "Weight up: volume increase",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B14",
+          "label": "Initial mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B15",
+          "label": "Desired mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B16",
+          "label": "Starting mud volume"
+        },
+        {
+          "type": "in",
+          "cell": "B17",
+          "label": "Weighting agent SG",
+          "unit": "SG"
+        },
+        {
+          "type": "out",
+          "cell": "F14",
+          "label": "Barite required",
+          "unit": "MT",
+          "dp": 2,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F15",
+          "label": "Volume increase",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F16",
+          "label": "Final volume",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Weight up: constant volume",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B22",
+          "label": "Initial mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B23",
+          "label": "Desired mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B24",
+          "label": "Starting mud volume"
+        },
+        {
+          "type": "in",
+          "cell": "B25",
+          "label": "Weighting agent SG",
+          "unit": "SG"
+        },
+        {
+          "type": "out",
+          "cell": "F22",
+          "label": "Barite required",
+          "unit": "MT",
+          "dp": 2,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F23",
+          "label": "Volume to jet out",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F24",
+          "label": "Final volume",
+          "dp": 2
+        },
+        {
+          "type": "note",
+          "text": "Constant-volume cases use equal-volume jet/add replacement."
+        }
+      ]
+    },
+    {
+      "title": "Cut mud weight: volume increase",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B31",
+          "label": "Initial mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B32",
+          "label": "Desired mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B33",
+          "label": "Starting mud volume"
+        },
+        {
+          "type": "in",
+          "cell": "B34",
+          "label": "Diluting fluid density"
+        },
+        {
+          "type": "out",
+          "cell": "F31",
+          "label": "Dilution fluid required",
+          "dp": 2,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F32",
+          "label": "Final volume",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Cut mud weight: constant volume",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B39",
+          "label": "Initial mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B40",
+          "label": "Desired mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B41",
+          "label": "Starting mud volume"
+        },
+        {
+          "type": "in",
+          "cell": "B42",
+          "label": "Diluting fluid density"
+        },
+        {
+          "type": "out",
+          "cell": "F39",
+          "label": "Volume to jet and add",
+          "dp": 2,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F40",
+          "label": "Final volume",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Mix two or three muds",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B47",
+          "label": "Density of first fluid"
+        },
+        {
+          "type": "in",
+          "cell": "B48",
+          "label": "Volume of first fluid"
+        },
+        {
+          "type": "in",
+          "cell": "B49",
+          "label": "Density of second fluid"
+        },
+        {
+          "type": "in",
+          "cell": "B50",
+          "label": "Volume of second fluid"
+        },
+        {
+          "type": "in",
+          "cell": "B51",
+          "label": "Density of third fluid",
+          "hint": "0 if unused"
+        },
+        {
+          "type": "in",
+          "cell": "B52",
+          "label": "Volume of third fluid",
+          "hint": "0 if unused"
+        },
+        {
+          "type": "out",
+          "cell": "F47",
+          "label": "Density of mixture",
+          "dp": 3,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F48",
+          "label": "Volume of mixture",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Adjust OWR with base fluid",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B57",
+          "label": "Starting OWR",
+          "unit": "% oil"
+        },
+        {
+          "type": "in",
+          "cell": "B58",
+          "label": "Desired OWR",
+          "unit": "% oil"
+        },
+        {
+          "type": "in",
+          "cell": "B59",
+          "label": "Initial mud volume"
+        },
+        {
+          "type": "in",
+          "cell": "B60",
+          "label": "Current oil percent",
+          "unit": "% of mud",
+          "hint": "Oil volume as a percent of total mud volume"
+        },
+        {
+          "type": "in",
+          "cell": "B61",
+          "label": "Base fluid SG",
+          "unit": "SG"
+        },
+        {
+          "type": "in",
+          "cell": "B62",
+          "label": "Mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B63",
+          "label": "Weighting agent SG",
+          "unit": "SG"
+        },
+        {
+          "type": "out",
+          "cell": "F57",
+          "label": "Oil required",
+          "dp": 2,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F58",
+          "label": "Barite to hold mud weight",
+          "unit": "MT",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F59",
+          "label": "Volume increase from barite",
+          "dp": 2
+        },
+        {
+          "type": "note",
+          "text": "OWR and Oil Percent use the app wording. Oil Percent is treated as oil volume percent of total mud volume."
+        }
+      ]
+    },
+    {
+      "title": "Add a known weight of barite",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B69",
+          "label": "Barite to add",
+          "unit": "MT"
+        },
+        {
+          "type": "in",
+          "cell": "B70",
+          "label": "Initial mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B71",
+          "label": "Initial mud volume"
+        },
+        {
+          "type": "in",
+          "cell": "B72",
+          "label": "Barite SG",
+          "unit": "SG"
+        },
+        {
+          "type": "out",
+          "cell": "F69",
+          "label": "Mud density after barite",
+          "dp": 3,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F70",
+          "label": "Volume increase",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F71",
+          "label": "Final volume",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Add water to oil mud",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B77",
+          "label": "Water volume"
+        },
+        {
+          "type": "in",
+          "cell": "B78",
+          "label": "Initial mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B79",
+          "label": "Initial mud volume"
+        },
+        {
+          "type": "in",
+          "cell": "B80",
+          "label": "Initial OWR",
+          "unit": "% oil"
+        },
+        {
+          "type": "in",
+          "cell": "B81",
+          "label": "Initial oil percent",
+          "unit": "% of mud"
+        },
+        {
+          "type": "out",
+          "cell": "F77",
+          "label": "Mud density after water",
+          "dp": 3,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F78",
+          "label": "OWR after water",
+          "unit": "% oil",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F79",
+          "label": "Final volume",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Add base fluid to oil mud",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B86",
+          "label": "Base fluid volume"
+        },
+        {
+          "type": "in",
+          "cell": "B87",
+          "label": "Base fluid SG",
+          "unit": "SG"
+        },
+        {
+          "type": "in",
+          "cell": "B88",
+          "label": "Initial mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B89",
+          "label": "Initial mud volume"
+        },
+        {
+          "type": "in",
+          "cell": "B90",
+          "label": "Initial OWR",
+          "unit": "% oil"
+        },
+        {
+          "type": "in",
+          "cell": "B91",
+          "label": "Initial oil percent",
+          "unit": "% of mud"
+        },
+        {
+          "type": "out",
+          "cell": "F86",
+          "label": "Mud density after base fluid",
+          "dp": 3,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F87",
+          "label": "OWR after base fluid",
+          "unit": "% oil",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F88",
+          "label": "Final volume",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Water contamination of oil mud",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B96",
+          "label": "Initial mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B97",
+          "label": "Contaminated mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B98",
+          "label": "Initial OWR",
+          "unit": "% oil"
+        },
+        {
+          "type": "in",
+          "cell": "B99",
+          "label": "Initial oil percent",
+          "unit": "% of mud"
+        },
+        {
+          "type": "in",
+          "cell": "B100",
+          "label": "Initial mud volume"
+        },
+        {
+          "type": "out",
+          "cell": "F96",
+          "label": "Volume of water contamination",
+          "dp": 2,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "F97",
+          "label": "OWR after contamination",
+          "unit": "% oil",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Mix water based mud",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B105",
+          "label": "Volume of mud"
+        },
+        {
+          "type": "in",
+          "cell": "B106",
+          "label": "Mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B107",
+          "label": "Weight material SG",
+          "unit": "SG"
+        },
+        {
+          "type": "out",
+          "cell": "F105",
+          "label": "Volume of water",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F106",
+          "label": "Volume of barite",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F107",
+          "label": "Weight of barite",
+          "unit": "MT",
+          "dp": 2,
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Mix oil based mud",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B112",
+          "label": "Mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B113",
+          "label": "Volume of mud"
+        },
+        {
+          "type": "in",
+          "cell": "B114",
+          "label": "OWR",
+          "unit": "% oil"
+        },
+        {
+          "type": "in",
+          "cell": "B115",
+          "label": "Oil percent",
+          "unit": "% of mud"
+        },
+        {
+          "type": "in",
+          "cell": "B116",
+          "label": "Weight material SG",
+          "unit": "SG"
+        },
+        {
+          "type": "in",
+          "cell": "B117",
+          "label": "Base oil SG",
+          "unit": "SG"
+        },
+        {
+          "type": "out",
+          "cell": "F112",
+          "label": "Volume of water",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F113",
+          "label": "Volume of oil",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F114",
+          "label": "Volume of barite",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "F115",
+          "label": "Weight of barite",
+          "unit": "MT",
+          "dp": 2,
+          "strong": true
+        },
+        {
+          "type": "note",
+          "text": "Oil Percent follows the executable label and is treated as oil volume percent of total mud volume."
+        }
+      ]
+    },
+    {
+      "title": "Flow back from a slug",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B123",
+          "label": "Mud density"
+        },
+        {
+          "type": "in",
+          "cell": "B124",
+          "label": "Slug density"
+        },
+        {
+          "type": "in",
+          "cell": "B125",
+          "label": "Slug volume"
+        },
+        {
+          "type": "out",
+          "cell": "F123",
+          "label": "Flowback volume of mud",
+          "dp": 2,
+          "strong": true
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Density and volume units follow the choices in Units and fluid defaults; results are in the same units.",
+    "Barite weights are in metric tonnes (MT).",
+    "Constant-volume cases use equal-volume jet/add replacement."
+  ]
+}

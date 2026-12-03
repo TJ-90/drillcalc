@@ -1,0 +1,4 @@
+B4 Fixed unit-conversion constant (SG to ppg); changing it would break every calculator, not a field input.
+B5 Fixed unit-conversion constant (bbl to m3); changing it would break every calculator, not a field input.
+B6 Fixed metric-tonnes-per-SG-bbl conversion constant; not a field input.
+B10 Pure intermediate (volume of one tonne of barite) already used inside the barite results.
