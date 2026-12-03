@@ -1,1 +1,4 @@
-{}
+{
+  "Liner cementation!Q1": "=NOW(). Excel saved the time of its last recalculation (46357.2041662037 = 2026-12-01 04:54 local); the engine reads Calc's clock instead. No formula reads Q1. WorkbookEngineTest.nowReadsTheInjectedClock pins the behaviour.",
+  "Wiper plug Cementation!Q1": "=NOW(). Excel saved the time of its last recalculation (46357.2041662037 = 2026-12-01 04:54 local); the engine reads Calc's clock instead. No formula reads Q1. WorkbookEngineTest.nowReadsTheInjectedClock pins the behaviour."
+}
