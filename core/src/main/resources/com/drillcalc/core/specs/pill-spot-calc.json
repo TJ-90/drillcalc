@@ -1,0 +1,137 @@
+{
+  "sheet": "Pill Spot Calc",
+  "id": "pill-spot-calc",
+  "title": "Pill Spot Calc",
+  "blurb": "Where a pill and its spacers sit, and how much to displace",
+  "group": "Mud & losses",
+  "icon": "layers",
+  "tint": "purple",
+  "hero": {"cell": "H15", "label": "Displacement after spacer behind", "unit": "bbl", "dp": 1},
+  "sections": [
+    {
+      "title": "Fluids to spot",
+      "footer": "Pump order: lead spacer, pill, spacer behind, then displace.",
+      "items": [
+        {"type": "in", "cell": "C8", "label": "Lead spacer volume", "unit": "bbl"},
+        {"type": "in", "cell": "C7", "label": "Pill volume", "unit": "bbl"},
+        {"type": "in", "cell": "C6", "label": "Spacer behind volume", "unit": "bbl"},
+        {"type": "in", "cell": "C5", "label": "Reference depth", "unit": "ft", "hint": "Bottom of the spacer behind (MD)"},
+        {"type": "in", "cell": "C9", "label": "Open-hole excess", "hint": "Fraction, 0.10 = 10 %. Open-hole sections only"},
+        {"type": "in", "cell": "C10", "label": "Surface line volume", "unit": "bbl", "hint": "Pump to rotary"},
+        {"type": "in", "cell": "C11", "label": "Pump output", "unit": "bbl/stk"}
+      ]
+    },
+    {
+      "title": "Pipe position",
+      "items": [
+        {"type": "in", "cell": "C12", "label": "Pipe state", "kind": "choice", "choices": ["IN", "OUT"], "hint": "IN = string at bit depth, OUT = stands pulled"},
+        {"type": "in", "cell": "C13", "label": "Stands pulled", "unit": "stands", "hint": "Used when pipe state is OUT"},
+        {"type": "in", "cell": "C14", "label": "Average stand length", "unit": "ft"},
+        {"type": "in", "cell": "C17", "label": "Pull type", "kind": "choice", "choices": ["DRY", "WET"], "hint": "DRY = open-end metal disp., WET = closed-end"},
+        {"type": "out", "cell": "C15", "label": "Pull distance", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "C16", "label": "Bit depth after pull", "unit": "ft", "dp": 0}
+      ]
+    },
+    {
+      "title": "Results",
+      "items": [
+        {"type": "out", "cell": "H17", "label": "Status / checks", "strong": true},
+        {"type": "out", "cell": "H16", "label": "Displacement strokes", "unit": "stk", "dp": 0, "strong": true},
+        {"type": "out", "cell": "H14", "label": "String volume, surface to bit", "unit": "bbl", "dp": 2},
+        {"type": "out", "cell": "H13", "label": "Annular volume above reference", "unit": "bbl", "dp": 2},
+        {"type": "out", "cell": "H10", "label": "Bit depth (string length)", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "H11", "label": "Reference depth used", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "H12", "label": "Casing shoe (deepest cased)", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "F9", "label": "Basis for fluid tops"}
+      ]
+    },
+    {
+      "title": "Fluid positions",
+      "items": [
+        {"type": "table", "firstRow": 6, "lastRow": 8, "layout": "cards", "titleColumn": "F", "readOnly": true, "columns": [
+          {"col": "F", "head": "Fluid", "kind": "text"},
+          {"col": "I", "head": "Top", "unit": "ft", "dp": 0},
+          {"col": "H", "head": "Bottom", "unit": "ft", "dp": 0},
+          {"col": "J", "head": "Column length", "unit": "ft", "dp": 0},
+          {"col": "K", "head": "Length in cased hole", "unit": "ft", "dp": 0},
+          {"col": "L", "head": "Length in open hole", "unit": "ft", "dp": 0},
+          {"col": "M", "head": "Volume placed", "unit": "bbl", "dp": 2},
+          {"col": "N", "head": "Top of fluid sits across", "kind": "text"},
+          {"col": "O", "head": "Bore mud joined (DRY)", "unit": "bbl", "dp": 2},
+          {"col": "P", "head": "Top with pipe IN", "unit": "ft", "dp": 0},
+          {"col": "Q", "head": "Change vs pipe IN", "unit": "ft", "dp": 0}
+        ]}
+      ]
+    },
+    {
+      "title": "Pumping events",
+      "items": [
+        {"type": "table", "firstRow": 6, "lastRow": 8, "layout": "cards", "titleColumn": "R", "readOnly": true, "columns": [
+          {"col": "R", "head": "Event", "kind": "text"},
+          {"col": "S", "head": "Pumped from start", "unit": "bbl", "dp": 1},
+          {"col": "T", "head": "Strokes", "unit": "stk", "dp": 0},
+          {"col": "U", "head": "Pumping at the time", "kind": "text"}
+        ]}
+      ]
+    },
+    {
+      "title": "Pull detail",
+      "footer": "Applies when pipe state is OUT.",
+      "items": [
+        {"type": "out", "cell": "N11", "label": "Steel out of hole (DP pulled)", "unit": "bbl", "dp": 2},
+        {"type": "out", "cell": "N12", "label": "Bore mud joining fluids (DRY)", "unit": "bbl", "dp": 2},
+        {"type": "out", "cell": "N13", "label": "Pipe beside fluids after pull"},
+        {"type": "out", "cell": "N14", "label": "Hole fill to keep hole full", "unit": "bbl", "dp": 2}
+      ]
+    },
+    {
+      "title": "Pumping schedule",
+      "items": [
+        {"type": "in", "cell": "Q11", "label": "Lead spacer pump rate", "unit": "bbl/min"},
+        {"type": "in", "cell": "Q12", "label": "Pill pump rate", "unit": "bbl/min"},
+        {"type": "in", "cell": "Q13", "label": "Spacer behind pump rate", "unit": "bbl/min"},
+        {"type": "in", "cell": "Q14", "label": "Displacement pump rate", "unit": "bbl/min"},
+        {"type": "in", "cell": "S15", "label": "POOH time", "unit": "min"},
+        {"type": "in", "cell": "S16", "label": "Safety margin", "unit": "min"},
+        {"type": "out", "cell": "S11", "label": "Lead spacer time", "unit": "min", "dp": 0},
+        {"type": "out", "cell": "S12", "label": "Pill time", "unit": "min", "dp": 0},
+        {"type": "out", "cell": "S13", "label": "Spacer behind time", "unit": "min", "dp": 0},
+        {"type": "out", "cell": "S14", "label": "Displacement time", "unit": "min", "dp": 0},
+        {"type": "out", "cell": "S17", "label": "Total job time", "strong": true}
+      ]
+    },
+    {
+      "title": "Drill string",
+      "footer": "Top-down from surface. DP? = Y marks pipe that can be pulled as stands. Metal displacement blank = PPF / 2747.",
+      "items": [
+        {"type": "table", "firstRow": 22, "lastRow": 36, "grow": true, "columns": [
+          {"col": "A", "head": "Tubular", "kind": "text"},
+          {"col": "B", "head": "OD", "unit": "in", "dp": 3},
+          {"col": "C", "head": "PPF", "unit": "lb/ft", "dp": 2},
+          {"col": "D", "head": "Length", "unit": "ft", "dp": 0},
+          {"col": "E", "head": "Capacity", "unit": "bbl/ft", "dp": 4},
+          {"col": "K", "head": "Metal disp.", "unit": "bbl/ft", "dp": 5},
+          {"col": "L", "head": "DP?", "kind": "choice", "choices": ["Y", "N"]}
+        ]},
+        {"type": "out", "cell": "D37", "label": "Total string length", "unit": "ft", "dp": 0}
+      ]
+    },
+    {
+      "title": "Hole and casing",
+      "footer": "Top-down, one row per ID change: casing, liner (liner ID from liner top down, parent casing ID above it), each open-hole size. A liner is Cased.",
+      "items": [
+        {"type": "table", "firstRow": 22, "lastRow": 29, "grow": true, "columns": [
+          {"col": "M", "head": "Section", "kind": "text"},
+          {"col": "N", "head": "ID", "unit": "in", "dp": 3},
+          {"col": "O", "head": "Bottom depth", "unit": "ft", "dp": 0},
+          {"col": "P", "head": "Type", "kind": "choice", "choices": ["Cased", "Open Hole"]}
+        ]}
+      ]
+    }
+  ],
+  "notes": [
+    "Pump order: lead spacer, pill, spacer behind, then displace. The reference depth is the bottom of the spacer behind (the deepest point); the fluids stack upward from it.",
+    "Annular sections, capacities and all fluid positions are calculated from the drill string and hole/casing tables. Units: ft MD, in, bbl, bbl/ft.",
+    "With pipe state OUT, fluid tops are shown after pulling the stands. A DRY pull uses open-end metal displacement; a WET pull uses closed-end displacement."
+  ]
+}
