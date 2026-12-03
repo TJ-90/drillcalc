@@ -1,0 +1,68 @@
+{
+  "sheet": "Casing landing calc",
+  "id": "casing-landing-calc",
+  "title": "Casing Landing",
+  "blurb": "Casing stickup, stinger stab-in height and slip setting",
+  "group": "Casing & liner",
+  "icon": "foundation",
+  "tint": "brown",
+  "sections": [
+    {
+      "title": "Casing stickup above rig floor",
+      "footer": "Minimum stickup is the larger of the tally stickup (box intact) or the slips, coupling, stretch and beam height stack.",
+      "items": [
+        {"type": "in", "cell": "C21", "label": "Cut casing or land box intact", "kind": "choice", "choices": ["Cut casing", "Box intact"]},
+        {"type": "in", "cell": "C14", "label": "Stickup height from tally", "unit": "ft"},
+        {"type": "in", "cell": "C15", "label": "Slips and C-plate height", "unit": "ft", "hint": "Height of slips and C-plate"},
+        {"type": "in", "cell": "C16", "label": "Casing coupling height", "unit": "ft"},
+        {"type": "in", "cell": "C17", "label": "Drill string stretch", "unit": "ft"},
+        {"type": "in", "cell": "C18", "label": "Casing stretch", "unit": "ft"},
+        {"type": "in", "cell": "C19", "label": "Net stretch", "unit": "ft", "hint": "Enter the stretch that applies when landing"},
+        {"type": "in", "cell": "C20", "label": "Beams below elevator or slips", "unit": "ft"},
+        {"type": "out", "cell": "C22", "label": "Minimum casing stickup required", "unit": "ft", "dp": 2, "strong": true}
+      ]
+    },
+    {
+      "title": "Stinger stab-in height",
+      "footer": "Casing stickup comes from the section above.",
+      "items": [
+        {"type": "in", "cell": "C3", "label": "DP tally length", "unit": "ft"},
+        {"type": "in", "cell": "C4", "label": "Float collar depth", "unit": "ft"},
+        {"type": "out", "cell": "C5", "label": "Balance", "unit": "ft", "dp": 2},
+        {"type": "out", "cell": "C6", "label": "Casing stickup above rig floor", "unit": "ft", "dp": 2},
+        {"type": "in", "cell": "C7", "label": "Extra height for slack-off", "unit": "ft", "hint": "Slack-off into the float collar"},
+        {"type": "out", "cell": "C8", "label": "Minimum SES nipple height", "unit": "ft", "dp": 2, "hint": "Above rig floor"},
+        {"type": "out", "cell": "C9", "label": "Minimum SES assembly height", "unit": "ft", "dp": 2, "strong": true, "hint": "From DP top to SES"},
+        {"type": "in", "cell": "C10", "label": "Pup joint planned below SES", "unit": "ft"},
+        {"type": "out", "cell": "C11", "label": "SES height above casing top", "unit": "ft", "dp": 2, "strong": true}
+      ]
+    },
+    {
+      "title": "Landing joint and wellhead",
+      "items": [
+        {"type": "in", "cell": "C29", "label": "Casing stickup above rotary", "unit": "ft"},
+        {"type": "in", "cell": "C32", "label": "Length of last joint", "unit": "ft"},
+        {"type": "out", "cell": "C34", "label": "Landing joint below rotary", "unit": "ft", "dp": 1},
+        {"type": "in", "cell": "F40", "label": "Length of 2nd last joint", "unit": "ft"},
+        {"type": "in", "cell": "G44", "label": "Current wellhead below rotary", "unit": "ft"},
+        {"type": "in", "cell": "C44", "label": "Rotary to cellar pit bottom", "unit": "ft"},
+        {"type": "out", "cell": "C45", "label": "Wellhead to cellar bottom", "unit": "ft", "dp": 1}
+      ]
+    },
+    {
+      "title": "Casing slip setting",
+      "footer": "Keep the cut at least 10 to 15 ft away from any casing collar.",
+      "items": [
+        {"type": "out", "cell": "C40", "label": "2nd last joint top over wellhead", "unit": "ft", "dp": 1},
+        {"type": "out", "cell": "C47", "label": "Wellhead to 2nd joint bottom", "unit": "ft", "dp": 2, "hint": "Positive is below the wellhead, negative above"},
+        {"type": "out", "cell": "C25", "label": "Nearest connection from wellhead", "unit": "ft", "dp": 2, "strong": true},
+        {"type": "out", "cell": "D25", "label": "Cutting position check", "strong": true, "hint": "Safe when the nearest connection is over 10 ft away"}
+      ]
+    }
+  ],
+  "notes": [
+    "Minimum casing stickup = max (casing stickup height from tally, height of elevator or spider slips required + height of casing coupling + net stretch + beams below).",
+    "Cutting area must be 10 to 15 ft away from any casing collar.",
+    "Enter values in the input cells only."
+  ]
+}
