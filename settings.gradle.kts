@@ -25,4 +25,5 @@ rootProject.name = "DrillCalc"
 // :core  – pure-Kotlin calculation engine (formulas from the INPUT DATA sheet), unit-tested on the JVM
 // :app   – the Android (Jetpack Compose) application
 include(":core")
-include(":app")
+// -PcoreOnly runs the engine tests on a machine without the Android SDK: ./gradlew -PcoreOnly :core:test
+if (providers.gradleProperty("coreOnly").orNull == null) include(":app")

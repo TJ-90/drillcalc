@@ -24,7 +24,7 @@ dependencies {
 tasks.test {
     testLogging {
         events("passed", "failed")
-        showStandardStreams = false
+        showStandardStreams = providers.gradleProperty("showOutput").isPresent
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }
