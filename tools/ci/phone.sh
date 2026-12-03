@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Wait for the GitHub Actions build of HEAD, then install its APK on the phone attached to the build host.
-#   tools/ci/phone.sh            wait + install
+#   tools/ci/phone.sh [ref]      wait + install (ref defaults to HEAD)
 #   PHONE_HOST=user@host tools/ci/phone.sh
 # On a failed build it prints the compiler / Gradle errors instead.
 set -euo pipefail
 HOST="${PHONE_HOST:-100.126.128.15}"
-SHA=$(git rev-parse HEAD)
+SHA=$(git rev-parse "${1:-HEAD}")
 RID=""
 for _ in $(seq 1 30); do
   RID=$(gh run list --commit "$SHA" --workflow "Build APK" --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
