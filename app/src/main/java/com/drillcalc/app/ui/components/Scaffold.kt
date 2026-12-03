@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.drillcalc.app.ui.theme.AppType
@@ -142,14 +143,18 @@ fun ModuleScaffold(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, "Back", tint = c.accent, modifier = Modifier.size(20.dp))
-                    Text("DrillCalc", style = AppType.body, color = c.accent)
+                    // A long title needs the room once it moves into the bar; the chevron alone still reads as Back.
+                    if (title.length <= 14 || progress < 0.5f) {
+                        Text("DrillCalc", style = AppType.body, color = c.accent, modifier = Modifier.graphicsLayer { alpha = if (title.length <= 14) 1f else 1f - progress * 2 })
+                    }
                 }
                 Text(
                     title,
                     style = AppType.headline,
                     color = c.label,
                     maxLines = 1,
-                    modifier = Modifier.align(Alignment.Center).graphicsLayer { alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f) },
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 52.dp).graphicsLayer { alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f) },
                 )
                 if (formulas.isNotEmpty() || notes.isNotEmpty()) {
                     Box(

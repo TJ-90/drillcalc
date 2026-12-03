@@ -52,6 +52,7 @@ import com.drillcalc.app.ui.components.TextFieldRow
 import com.drillcalc.app.ui.components.TextRow
 import com.drillcalc.app.ui.components.ValueRow
 import com.drillcalc.app.ui.components.fmt
+import com.drillcalc.app.ui.components.fmtInput
 import com.drillcalc.app.ui.components.inputBox
 import com.drillcalc.app.ui.components.pressable
 import com.drillcalc.app.ui.components.rememberHaptics
@@ -105,6 +106,14 @@ private fun CellValue?.display(dp: Int, kind: String = "number"): String = when 
     is CellValue.Err, CellValue.Blank, null -> DASH
 }
 
+/** A cell's value as the option text it would match in a choice list. */
+private fun CellValue?.choiceText(): String = when (this) {
+    is CellValue.Text -> s
+    is CellValue.Num -> fmtInput(v)
+    is CellValue.Bool -> if (b) "TRUE" else "FALSE"
+    else -> ""
+}
+
 private fun tintOf(name: String, c: com.drillcalc.app.ui.theme.AppColors): Color = when (name) {
     "red" -> c.red
     "orange" -> c.orange
@@ -138,6 +147,9 @@ private class SheetState(
     fun set(ref: CellRef, value: CellValue) = vm.setCell(ref, value)
     fun setNumber(ref: CellRef, v: Double?) = set(ref, v?.let { CellValue.Num(it) } ?: CellValue.Blank)
     fun setText(ref: CellRef, s: String) = set(ref, if (s.isEmpty()) CellValue.Blank else CellValue.Text(s))
+
+    /** A picked option: numbers are written as numbers, so a "1 / 2 / 3" drop-down still compares equal to 2. */
+    fun setChoice(ref: CellRef, s: String) = s.toDoubleOrNull()?.let { setNumber(ref, it) } ?: setText(ref, s)
 }
 
 @Composable
@@ -253,12 +265,12 @@ private fun InputRow(label: String, unit: String?, hint: String?, kind: String, 
     val current = if (linked) state.values[ref] ?: WellDataCells.get(state.vm.data, ref) else state.input(ref)
     when (kind) {
         "choice" -> {
-            val text = (current as? CellValue.Text)?.s ?: current.display(0)
+            val text = current.choiceText()
             val selected = choices.indexOfFirst { it.equals(text, ignoreCase = true) }
             if (choices.size in 2..3 && choices.all { it.length <= 12 }) {
-                SegmentRow(label, choices, selected.coerceAtLeast(0), { state.setText(ref, choices[it]) }, sub = hint, linked = linked)
+                SegmentRow(label, choices, selected.coerceAtLeast(0), { state.setChoice(ref, choices[it]) }, sub = hint, linked = linked)
             } else {
-                MenuRow(label, choices, choices.getOrNull(selected) ?: text, { it }, { state.setText(ref, it) }, sub = hint)
+                MenuRow(label, choices, choices.getOrNull(selected) ?: text, { it }, { state.setChoice(ref, it) }, sub = hint)
             }
         }
         "text" -> TextFieldRow(label, (current as? CellValue.Text)?.s ?: current.display(4).takeIf { it != DASH } ?: "", { state.setText(ref, it) }, maxLength = 40)
@@ -388,7 +400,7 @@ private fun TableCell(col: SpecColumn, ref: CellRef, state: SheetState, readOnly
     val current = state.input(ref)
     when (col.kind) {
         "number" -> OptionalNumberField(current.number(), { state.setNumber(ref, it) }, signed = true)
-        "choice" -> ChoiceCell(col.choices, (current as? CellValue.Text)?.s ?: "") { state.setText(ref, it) }
+        "choice" -> ChoiceCell(col.choices, current.choiceText()) { state.setChoice(ref, it) }
         else -> Text(
             current.display(col.dp, col.kind), style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.inputBox(false),
