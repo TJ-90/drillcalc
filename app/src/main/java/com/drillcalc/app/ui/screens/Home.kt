@@ -196,14 +196,16 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                     }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }, key = "well") {
-                Box(Modifier.entrance(0, playIntro)) { WellHeroCard(vm) { onOpen(Modules.Well.id) } }
-            }
-            item(span = { GridItemSpan(maxLineSpan) }, key = "control") {
-                Box(Modifier.entrance(1, playIntro)) { WellControlCard(vm) { onOpen(Modules.Control.id) } }
-            }
             item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
                 SearchField(query, { query = it }, Modifier.padding(top = 6.dp))
+            }
+            if (!searching) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "well") {
+                    Box(Modifier.entrance(0, playIntro)) { WellHeroCard(vm) { onOpen(Modules.Well.id) } }
+                }
+                item(span = { GridItemSpan(maxLineSpan) }, key = "control") {
+                    Box(Modifier.entrance(1, playIntro)) { WellControlCard(vm) { onOpen(Modules.Control.id) } }
+                }
             }
             if (searching) {
                 val hits = (Modules.all + Modules.sheets.map { it.second }).filter { m ->

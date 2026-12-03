@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.theme.Theme
@@ -483,8 +484,8 @@ fun LineChart(series: List<ChartSeries>, modifier: Modifier = Modifier) {
             if (s.points.size < 2) return@forEach
             val path = Path()
             s.points.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(px(x), py(y)) else path.lineTo(px(x), py(y)) }
-            drawPath(path, s.color, style = Stroke(3.5f, cap = StrokeCap.Round))
-            s.points.forEach { (x, y) -> drawCircle(s.color, 4f, Offset(px(x), py(y))) }
+            drawPath(path, s.color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+            if (s.points.size <= 40) s.points.forEach { (x, y) -> drawCircle(s.color, 3.dp.toPx(), Offset(px(x), py(y))) }
         }
     }
 }

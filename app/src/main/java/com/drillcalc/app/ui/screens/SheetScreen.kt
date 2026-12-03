@@ -384,7 +384,7 @@ private fun GridTable(table: Table, rows: List<Int>, state: SheetState) {
 @Composable
 private fun RowScope.GridCell(index: Int, wide: Boolean, content: @Composable () -> Unit) {
     val align = if (index == 0) Alignment.CenterStart else Alignment.CenterEnd
-    val width = if (wide) Modifier.width(if (index == 0) 112.dp else 104.dp) else Modifier.weight(if (index == 0) 1.15f else 1f)
+    val width = if (wide) Modifier.width(if (index == 0) 124.dp else 104.dp) else Modifier.weight(if (index == 0) 1.6f else 1f)
     Box(width.padding(horizontal = if (wide) 6.dp else 4.dp), contentAlignment = align) { content() }
 }
 
@@ -394,7 +394,10 @@ private fun TableCell(col: SpecColumn, ref: CellRef, state: SheetState, readOnly
     val c = Theme.colors
     if (state.formulas.isEmpty()) return
     if (readOnly || col.kind == "label" || state.isFormula(ref)) {
-        Text(state.values[ref].display(col.dp, col.kind), style = AppType.numberBody, color = c.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        val v = state.values[ref]
+        // Names and status text wrap in a smaller size; numbers stay on one line.
+        if (v is CellValue.Text) Text(v.display(col.dp, col.kind), style = AppType.subhead, color = c.label, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        else Text(v.display(col.dp, col.kind), style = AppType.numberBody, color = c.label, maxLines = 1)
         return
     }
     val current = state.input(ref)
