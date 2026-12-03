@@ -537,7 +537,8 @@
           "xLabel": "Strokes",
           "yLabel": "DP pressure, psi"
         }
-      ]
+      ],
+      "footer": "The workbook's schedule has a fixed number of rows; with a very long string it stops before the bit."
     }
   ],
   "notes": [
