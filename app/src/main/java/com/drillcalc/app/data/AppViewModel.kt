@@ -14,10 +14,10 @@ import com.drillcalc.core.DrillCalc
 import com.drillcalc.core.HomeEntries
 import com.drillcalc.core.Results
 import com.drillcalc.core.WellData
-import com.drillcalc.core.WellDataJson
+import com.drillcalc.core.Wells
+import com.drillcalc.core.WellsJson
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
-import com.drillcalc.core.sheet.SheetInputs
 import com.drillcalc.core.sheet.WellDataCells
 import com.drillcalc.core.sheet.Workbook
 import kotlinx.coroutines.Dispatchers
@@ -28,14 +28,26 @@ import kotlinx.coroutines.withContext
 
 /**
  * Single source of truth, like the workbook: one [WellData] that every screen reads and edits,
- * and one [Results] recomputed whenever any input changes.
+ * and one [Results] recomputed whenever any input changes. The user can keep several wells; [data] and
+ * [sheetInputs] are always those of the open one, so no screen knows there is more than one.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val prefs = app.getSharedPreferences("drillcalc", Context.MODE_PRIVATE)
 
-    var data: WellData by mutableStateOf(load())
+    private val opening: Wells = WellsJson.load(
+        prefs.getString(KEY_WELLS, null), prefs.getString(KEY, null), prefs.getString(KEY_SHEETS, null),
+    )
+
+    /**
+     * Every saved well. The open well's entry is only as fresh as the last switch; read its live state from
+     * [data] and [sheetInputs], and use [snapshot] when the whole list is needed.
+     */
+    var wells: Wells by mutableStateOf(opening)
+        private set
+
+    var data: WellData by mutableStateOf(opening.active.data)
         private set
 
     val results: Results by derivedStateOf { DrillCalc.compute(data) }
@@ -86,10 +98,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val workbook: Workbook by lazy { Workbook.bundled() }
 
     /** What the user has typed into sheet calculators; shared well inputs live in [data] instead. */
-    var sheetInputs: Map<CellRef, CellValue> by mutableStateOf(
-        // A cell that has since become a shared well input is owned by [data]; a stale copy here would mask it.
-        prefs.getString(KEY_SHEETS, null)?.let { SheetInputs.decode(it) }?.filterKeys { !WellDataCells.isShared(it) } ?: emptyMap(),
-    )
+    var sheetInputs: Map<CellRef, CellValue> by mutableStateOf(opening.active.inputs)
         private set
 
     /** Writes an input cell. Shared well inputs go to [data]; null restores the workbook's value. */
@@ -129,7 +138,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Writes pending edits now. Called when the app goes to the background. */
     fun flush() {
         saveJob?.cancel()
-        prefs.edit().putString(KEY, WellDataJson.encode(data)).putString(KEY_SHEETS, SheetInputs.encode(sheetInputs)).apply()
+        prefs.edit().putString(KEY_WELLS, WellsJson.encode(snapshot())).apply()
     }
 
     /** Whether the home screen's entrance animation has already played this session. */
@@ -145,31 +154,64 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Restores the workbook's values for the open well only. */
     fun resetToWorkbook() {
         data = WellData()
         sheetInputs = emptyMap()
         scheduleSave(immediate = true)
     }
 
-    fun nextTubularId(): Long = (data.string.maxOfOrNull { it.id } ?: 0L) + 1
+    // ---- Wells ----
 
-    private fun load(): WellData =
-        prefs.getString(KEY, null)?.let { WellDataJson.decode(it) } ?: WellData()
+    val wellName: String get() = wells.active.name
+    val activeWellId: String get() = wells.activeId
+
+    /** The wells with the open one's live data and inputs written back. */
+    private fun snapshot(): Wells = wells.withActive(data, sheetInputs)
+
+    /** Makes [next] the saved list and loads its open well into [data] and [sheetInputs] in one step. */
+    private fun adopt(next: Wells) {
+        wells = next
+        data = next.active.data
+        sheetInputs = next.active.inputs
+        scheduleSave(immediate = true)
+    }
+
+    fun selectWell(id: String) {
+        if (id != wells.activeId) adopt(snapshot().select(id))
+    }
+
+    /** A new well, opened: the workbook's values, or a copy of the open well. */
+    fun addWell(name: String, copyOpen: Boolean) {
+        val current = snapshot()
+        adopt(current.add(name, copyOf = if (copyOpen) current.activeId else null))
+    }
+
+    fun renameWell(id: String, name: String) {
+        wells = snapshot().rename(id, name)
+        scheduleSave(immediate = true)
+    }
+
+    fun deleteWell(id: String) = adopt(snapshot().delete(id))
+
+    fun nextTubularId(): Long = (data.string.maxOfOrNull { it.id } ?: 0L) + 1
 
     private fun scheduleSave(immediate: Boolean = false) {
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
             if (!immediate) delay(350)
-            val json = WellDataJson.encode(data)
-            val sheets = SheetInputs.encode(sheetInputs)
-            withContext(Dispatchers.IO) { prefs.edit().putString(KEY, json).putString(KEY_SHEETS, sheets).apply() }
+            val json = WellsJson.encode(snapshot())
+            withContext(Dispatchers.IO) { prefs.edit().putString(KEY_WELLS, json).apply() }
         }
     }
 
     private companion object {
+        // The two keys older versions saved the single well under. They are read once to make "Well 1" and left in
+        // place, never written again, so a user who goes back to an old version finds the well as it was.
         const val KEY = "well_data_v1"
-        const val KEY_THEME = "theme_mode"
         const val KEY_SHEETS = "sheet_inputs_v1"
+        const val KEY_WELLS = "wells_v1"
+        const val KEY_THEME = "theme_mode"
         const val KEY_FAVOURITES = "favourites_v1"
         const val KEY_RECENTS = "recents_v1"
 

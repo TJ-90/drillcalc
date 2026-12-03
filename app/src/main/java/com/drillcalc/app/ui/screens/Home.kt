@@ -109,6 +109,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
     }
     var menu by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
+    var wellsOpen by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
     var query by rememberSaveable { mutableStateOf("") }
     // A row in Favourites or Recent has the shared-element keys of its own [from] prefix; every other row uses the plain ones.
@@ -188,6 +189,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("DrillCalc", style = AppType.largeTitle, color = c.label)
+                        Row { WellSwitcher(vm.wellName) { wellsOpen = true } }
                         Text(
                             "${fmtInches(d.holeSize)} hole · ${fmt(d.holeMd, 0)} ft MD · ${fmt(d.mudWeight, 1)} ppg ${d.mudType.label}",
                             style = AppType.subhead, color = c.secondaryLabel,
@@ -310,17 +312,18 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Reset to workbook values", style = AppType.body, color = c.red)
-                        Text("Restore every input saved in the Excel file", style = AppType.footnote, color = c.secondaryLabel)
+                        Text("Restore every input of ${vm.wellName} to the Excel file", style = AppType.footnote, color = c.secondaryLabel)
                     }
                 }
             }
         }
     }
+    if (wellsOpen) WellsSheet(vm) { wellsOpen = false }
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             title = { Text("Reset all inputs?", style = AppType.headline) },
-            text = { Text("Your current well data will be replaced with the values from the workbook.", style = AppType.subhead) },
+            text = { Text("The inputs of ${vm.wellName} will be replaced with the values from the workbook. Your other wells are not changed.", style = AppType.subhead) },
             confirmButton = {
                 TextButton(onClick = {
                     haptics.heavy()
