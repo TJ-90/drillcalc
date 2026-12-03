@@ -28,9 +28,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -43,14 +47,17 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.ui.components.AnimatedNumber
@@ -74,6 +81,7 @@ import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.app.ui.viz.WellboreSchematic
 import com.drillcalc.core.Defaults
+import com.drillcalc.core.spec.Groups
 import kotlinx.coroutines.delay
 
 private data class TileSummary(
@@ -98,6 +106,8 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
     var menu by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
+    var query by rememberSaveable { mutableStateOf("") }
+    val searching = query.isNotBlank()
     val scrolled by remember { derivedStateOf { grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 120 } }
 
     val summaries: Map<String, TileSummary> = run {
@@ -192,23 +202,49 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
             item(span = { GridItemSpan(maxLineSpan) }, key = "control") {
                 Box(Modifier.entrance(1, playIntro)) { WellControlCard(vm) { onOpen(Modules.Control.id) } }
             }
-            item(span = { GridItemSpan(maxLineSpan) }, key = "calcs") {
-                Text(
-                    "CALCULATORS", style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold),
-                    color = c.secondaryLabel, modifier = Modifier.padding(start = 4.dp, top = 10.dp),
-                )
+            item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
+                SearchField(query, { query = it }, Modifier.padding(top = 6.dp))
             }
-            items(Modules.grid, key = { it.id }) { spec ->
-                val index = Modules.grid.indexOf(spec) + 2
-                val s = summaries.getValue(spec.id)
-                Box(Modifier.entrance(index, playIntro)) {
-                    ModuleTile(spec, s) { onOpen(spec.id) }
+            if (searching) {
+                val hits = (Modules.all + Modules.sheets.map { it.second }).filter { m ->
+                    m.title.contains(query.trim(), ignoreCase = true) || m.blurb.contains(query.trim(), ignoreCase = true)
+                }
+                items(hits, key = { "hit-" + it.id }, span = { GridItemSpan(maxLineSpan) }) { m ->
+                    ModuleRow(m, RoundedCornerShape(Dimens.groupRadius)) { onOpen(m.id) }
+                }
+                if (hits.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "nohits") {
+                    Text("No calculator matches “${query.trim()}”.", style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(8.dp))
+                }
+            } else {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "calcs") {
+                    GroupHeader("Essentials")
+                }
+                items(Modules.grid, key = { it.id }) { spec ->
+                    val index = Modules.grid.indexOf(spec) + 2
+                    val s = summaries.getValue(spec.id)
+                    Box(Modifier.entrance(index, playIntro)) {
+                        ModuleTile(spec, s) { onOpen(spec.id) }
+                    }
+                }
+                Groups.all.forEach { group ->
+                    val members = Modules.sheets.filter { it.first.group == group }.map { it.second }
+                    if (members.isNotEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "group-$group") { GroupHeader(group) }
+                        item(span = { GridItemSpan(maxLineSpan) }, key = "members-$group") {
+                            Column(Modifier.clip(RoundedCornerShape(Dimens.tileRadius)).background(c.card)) {
+                                members.forEachIndexed { i, m ->
+                                    if (i > 0) Hairline(Modifier.padding(start = 62.dp))
+                                    ModuleRow(m, RoundedCornerShape(0.dp)) { onOpen(m.id) }
+                                }
+                            }
+                        }
+                    }
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }, key = "footer") {
                 Text(
-                    "Every result is recalculated live from your inputs using the formulas of the INPUT DATA sheet " +
-                        "(ALL_IN_1_KILL_SHEET.xlsx). Tap ⓘ on any calculator to see them.",
+                    "Every result is recalculated live from your inputs by the workbook's own formulas " +
+                        "(ALL_IN_1_KILL_SHEET.xlsx). Blue boxes are inputs; tap ⓘ on any calculator for details.",
                     style = AppType.footnote, color = c.tertiaryLabel,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
                 )
@@ -230,8 +266,8 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 36.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("DrillCalc", style = AppType.title2, color = c.label)
                 Text(
-                    "A pocket version of the INPUT DATA sheet: well data, pump output, kill rate, lag & cycle, mud, string weight, " +
-                        "jarring, bending stiffness, losses, survey projection and a well-control snapshot. Inputs are saved on this device.",
+                    "A pocket version of the ALL IN 1 KILL SHEET workbook. Every sheet is a calculator that runs the workbook's " +
+                        "own formulas. Inputs are saved on this device.",
                     style = AppType.subhead, color = c.secondaryLabel,
                 )
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card).padding(16.dp)) {
@@ -246,7 +282,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("12.7", style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent, modifier = Modifier.inputBox(false))
-                    Text("  Blue boxes are inputs — tap to edit. Everything else is calculated.", style = AppType.footnote, color = c.secondaryLabel)
+                    Text("Blue boxes are inputs — tap to edit. Everything else is calculated.", style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 12.dp).weight(1f))
                 }
                 Row(
                     Modifier
@@ -283,6 +319,65 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel", color = c.accent) } },
             containerColor = c.card,
         )
+    }
+}
+
+@Composable
+private fun GroupHeader(title: String) {
+    Text(
+        title.uppercase(), style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold),
+        color = Theme.colors.secondaryLabel, modifier = Modifier.padding(start = 4.dp, top = 10.dp),
+    )
+}
+
+@Composable
+private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val c = Theme.colors
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(c.fill).padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(6.dp))
+        Box(Modifier.weight(1f)) {
+            if (query.isEmpty()) Text("Search calculators", style = AppType.body, color = c.secondaryLabel)
+            BasicTextField(
+                value = query,
+                onValueChange = { onChange(it.take(40)) },
+                singleLine = true,
+                textStyle = AppType.body.copy(color = c.label),
+                cursorBrush = SolidColor(c.accent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (query.isNotEmpty()) {
+            Icon(Icons.Rounded.Cancel, "Clear", tint = c.secondaryLabel, modifier = Modifier.size(20.dp).pressable(scaleDown = 0.85f) { onChange("") })
+        }
+    }
+}
+
+/** A calculator as a list row: icon, title and one line of description. */
+@Composable
+private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, onOpen: () -> Unit) {
+    val c = Theme.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .pressable(scaleDown = 0.985f, onClick = onOpen)
+            .sharedCard(m.id, shape)
+            .clip(shape)
+            .background(c.card)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ModuleIcon(m.icon, m.tintOf(c), 34.dp, Modifier.sharedPiece("icon-${m.id}"))
+        Spacer(Modifier.width(13.dp))
+        Column(Modifier.weight(1f)) {
+            Text(m.title, style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title-${m.id}"))
+            Text(m.blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1)
+        }
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
     }
 }
 

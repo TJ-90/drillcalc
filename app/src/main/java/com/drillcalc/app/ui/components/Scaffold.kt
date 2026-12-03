@@ -79,6 +79,8 @@ fun ModuleScaffold(
     onBack: () -> Unit,
     formulas: List<Formula>,
     subtitle: String? = null,
+    notes: List<String> = emptyList(),
+    source: String = "the INPUT DATA sheet",
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Theme.colors
@@ -149,7 +151,7 @@ fun ModuleScaffold(
                     maxLines = 1,
                     modifier = Modifier.align(Alignment.Center).graphicsLayer { alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f) },
                 )
-                if (formulas.isNotEmpty()) {
+                if (formulas.isNotEmpty() || notes.isNotEmpty()) {
                     Box(
                         Modifier
                             .align(Alignment.CenterEnd)
@@ -165,11 +167,11 @@ fun ModuleScaffold(
         }
     }
 
-    if (showInfo) FormulaSheet(title, tint, formulas) { showInfo = false }
+    if (showInfo) FormulaSheet(title, tint, formulas, notes, source) { showInfo = false }
 }
 
 @Composable
-fun FormulaSheet(title: String, tint: Color, formulas: List<Formula>, onDismiss: () -> Unit) {
+fun FormulaSheet(title: String, tint: Color, formulas: List<Formula>, notes: List<String> = emptyList(), source: String = "the INPUT DATA sheet", onDismiss: () -> Unit) {
     val c = Theme.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -184,11 +186,16 @@ fun FormulaSheet(title: String, tint: Color, formulas: List<Formula>, onDismiss:
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text("How it's calculated", style = AppType.title2, color = c.label)
+            Text(if (formulas.isEmpty()) "About this calculator" else "How it's calculated", style = AppType.title2, color = c.label)
             Text(
-                "$title uses the same formulas as the INPUT DATA sheet of the workbook.",
+                if (formulas.isEmpty()) "$title runs the formulas of $source exactly as they are in the workbook."
+                else "$title uses the same formulas as $source of the workbook.",
                 style = AppType.subhead, color = c.secondaryLabel,
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("12.7", style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent, modifier = Modifier.inputBox(false))
+                Text("Blue boxes are inputs. Everything else is calculated.", style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 12.dp).weight(1f))
+            }
             formulas.forEach { f ->
                 Column(
                     Modifier
@@ -208,6 +215,15 @@ fun FormulaSheet(title: String, tint: Color, formulas: List<Formula>, onDismiss:
                         Spacer(Modifier.height(6.dp))
                         Text(f.note, style = AppType.footnote, color = c.secondaryLabel)
                     }
+                }
+            }
+            if (notes.isNotEmpty()) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text("Notes from the sheet", style = AppType.headline, color = c.label)
+                    notes.forEach { n -> Text(n, style = AppType.subhead, color = c.secondaryLabel) }
                 }
             }
         }

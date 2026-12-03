@@ -17,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -73,9 +72,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -241,15 +242,16 @@ private fun RowLabel(label: String, sub: String?, linked: Boolean, modifier: Mod
 
 // ------------------------------------------------------------------ number entry
 
-private fun sanitize(raw: String, integer: Boolean): String {
+private fun sanitize(raw: String, integer: Boolean, signed: Boolean = false): String {
     val sb = StringBuilder()
     var dot = false
-    for (ch in raw.replace(',', '.')) {
+    for (ch in raw.replace(',', '.').replace('\u2212', '-')) {
         when {
             ch.isDigit() -> sb.append(ch)
             ch == '.' && !integer && !dot -> { dot = true; sb.append(ch) }
+            ch == '-' && signed && sb.isEmpty() -> sb.append(ch)
         }
-        if (sb.length >= 12) break
+        if (sb.length >= 14) break
     }
     return sb.toString()
 }
@@ -267,6 +269,15 @@ fun Modifier.inputBox(focused: Boolean): Modifier {
         .padding(horizontal = 10.dp, vertical = 6.dp)
 }
 
+/** Width of an input box that hugs its text: the text as measured, room for the caret, and the box padding. */
+@Composable
+fun inputWidth(text: String, style: TextStyle, max: Dp = 180.dp): Dp {
+    val measurer = rememberTextMeasurer()
+    val px = remember(text, style) { measurer.measure(text.ifEmpty { "0" }, style, maxLines = 1).size.width }
+    val dp = with(LocalDensity.current) { px.toDp() }
+    return (dp.coerceAtLeast(22.dp) + 26.dp).coerceAtMost(max)
+}
+
 /**
  * A numeric input. Shows the value with thousands separators; on focus it switches to the raw
  * number with everything selected, so typing replaces it. Lets the user type freely ("12.", "").
@@ -280,32 +291,54 @@ fun NumberField(
     integer: Boolean = false,
     textAlign: TextAlign = TextAlign.End,
     focusRequester: FocusRequester = remember { FocusRequester() },
+) = OptionalNumberField(value, { v -> if (v != null) onValueChange(v) }, modifier, style, integer, textAlign, focusRequester, clearable = false)
+
+/**
+ * [NumberField] for a cell that may be empty: null shows an empty box, and clearing the text reports
+ * null when [clearable]. [signed] allows a leading minus.
+ */
+@Composable
+fun OptionalNumberField(
+    value: Double?,
+    onValueChange: (Double?) -> Unit,
+    modifier: Modifier = Modifier,
+    style: TextStyle = AppType.numberBody,
+    integer: Boolean = false,
+    textAlign: TextAlign = TextAlign.End,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+    clearable: Boolean = true,
+    signed: Boolean = false,
 ) {
     val c = Theme.colors
     var focused by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf(TextFieldValue(fmtInput(value))) }
+    var editing by remember { mutableStateOf(TextFieldValue("")) }
     val focusManager = LocalFocusManager.current
     LaunchedEffect(focused) {
         if (focused) {
-            val raw = fmtInput(value)
+            val raw = value?.let { fmtInput(it) } ?: ""
             editing = TextFieldValue(raw, TextRange(0, raw.length))
         }
     }
-    val shown = if (focused) editing else TextFieldValue(fmtInputGrouped(value))
+    val shown = if (focused) editing else TextFieldValue(value?.let { fmtInputGrouped(it) } ?: "")
+    val textStyle = style.copy(color = c.accent, textAlign = textAlign, fontWeight = FontWeight.Medium)
     BasicTextField(
         value = shown,
         onValueChange = { next ->
             if (focused) {
-                val t = sanitize(next.text, integer)
+                val t = sanitize(next.text, integer, signed)
+                val changed = t != editing.text
                 editing = if (t == next.text) next else TextFieldValue(t, TextRange(t.length))
-                if (t != shown.text) t.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(onValueChange)
+                if (changed) {
+                    val number = t.toDoubleOrNull()?.takeIf { it.isFinite() }
+                    if (number != null) onValueChange(number) else if (t.isEmpty() && clearable) onValueChange(null)
+                }
             }
         },
         modifier = modifier
-            .width(IntrinsicSize.Min)
+            .width(inputWidth(shown.text, textStyle))
             .focusRequester(focusRequester)
             .onFocusChanged { focused = it.isFocused },
-        textStyle = style.copy(color = c.accent, textAlign = textAlign, fontWeight = FontWeight.Medium),
+        textStyle = textStyle,
         singleLine = true,
         cursorBrush = SolidColor(c.accent),
         keyboardOptions = KeyboardOptions(
@@ -314,7 +347,7 @@ fun NumberField(
         ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         decorationBox = { inner ->
-            Box(Modifier.inputBox(focused).widthIn(min = 40.dp), contentAlignment = if (textAlign == TextAlign.Start) Alignment.CenterStart else Alignment.CenterEnd) { inner() }
+            Box(Modifier.fillMaxWidth().inputBox(focused), contentAlignment = if (textAlign == TextAlign.Start) Alignment.CenterStart else Alignment.CenterEnd) { inner() }
         },
     )
 }
@@ -342,7 +375,36 @@ fun NumberRow(
     ) {
         RowLabel(label, sub, linked, Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
-        NumberField(value, onValueChange, Modifier.widthIn(max = 170.dp), integer = integer, focusRequester = fr)
+        NumberField(value, onValueChange, integer = integer, focusRequester = fr)
+        if (unit != null) {
+            Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
+        }
+    }
+}
+
+/** [NumberRow] for a cell that may be empty or negative. */
+@Composable
+fun OptionalNumberRow(
+    label: String,
+    value: Double?,
+    onValueChange: (Double?) -> Unit,
+    unit: String? = null,
+    sub: String? = null,
+    linked: Boolean = false,
+) {
+    val c = Theme.colors
+    val fr = remember { FocusRequester() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Dimens.rowMinHeight)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fr.requestFocus() }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RowLabel(label, sub, linked, Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        OptionalNumberField(value, onValueChange, focusRequester = fr, signed = true)
         if (unit != null) {
             Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
         }
@@ -404,11 +466,12 @@ fun TextRow(label: String, value: String, sub: String? = null, valueColor: Color
 
 /** Free-text entry row (e.g. casing grade). */
 @Composable
-fun TextFieldRow(label: String, value: String, onValueChange: (String) -> Unit) {
+fun TextFieldRow(label: String, value: String, onValueChange: (String) -> Unit, maxLength: Int = 16) {
     val c = Theme.colors
     val fr = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
+    val fieldStyle = AppType.body.copy(color = c.accent, textAlign = TextAlign.End, fontWeight = FontWeight.Medium)
     Row(
         Modifier
             .fillMaxWidth()
@@ -420,14 +483,14 @@ fun TextFieldRow(label: String, value: String, onValueChange: (String) -> Unit) 
         Text(label, style = AppType.body, color = c.label, modifier = Modifier.weight(1f))
         BasicTextField(
             value = value,
-            onValueChange = { onValueChange(it.take(16)) },
-            modifier = Modifier.widthIn(max = 170.dp).width(IntrinsicSize.Min).focusRequester(fr).onFocusChanged { focused = it.isFocused },
-            textStyle = AppType.body.copy(color = c.accent, textAlign = TextAlign.End, fontWeight = FontWeight.Medium),
+            onValueChange = { onValueChange(it.take(maxLength)) },
+            modifier = Modifier.width(inputWidth(value, fieldStyle)).focusRequester(fr).onFocusChanged { focused = it.isFocused },
+            textStyle = fieldStyle,
             singleLine = true,
             cursorBrush = SolidColor(c.accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            decorationBox = { inner -> Box(Modifier.inputBox(focused).widthIn(min = 40.dp), contentAlignment = Alignment.CenterEnd) { inner() } },
+            decorationBox = { inner -> Box(Modifier.fillMaxWidth().inputBox(focused), contentAlignment = Alignment.CenterEnd) { inner() } },
         )
     }
 }

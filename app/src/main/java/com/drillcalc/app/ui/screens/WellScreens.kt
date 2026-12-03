@@ -28,6 +28,8 @@ import com.drillcalc.app.ui.components.Card
 import com.drillcalc.app.ui.components.Formula
 import com.drillcalc.app.ui.components.HeroNumber
 import com.drillcalc.app.ui.components.InsetGroup
+import com.drillcalc.app.ui.components.MenuRow
+import com.drillcalc.app.ui.components.OptionalNumberRow
 import com.drillcalc.app.ui.components.NumberRow
 import com.drillcalc.app.ui.components.SegmentRow
 import com.drillcalc.app.ui.components.StatTile
@@ -42,7 +44,9 @@ import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.viz.KillGraph
 import com.drillcalc.app.ui.viz.WellboreSchematic
+import com.drillcalc.core.Breakpoint
 import com.drillcalc.core.Defaults
+import com.drillcalc.core.WellTypes
 import com.drillcalc.core.MudType
 import com.drillcalc.core.WellboreConfig
 
@@ -145,6 +149,26 @@ fun WellScreen(vm: AppViewModel, onBack: () -> Unit) {
                 row { NumberRow("Shoe TVD", d.outerShoeTvd, { v -> vm.update { it.copy(outerShoeTvd = v) } }, "ft") }
             }
         }
+        val pointNames = when (d.wellType) {
+            WellTypes.VERTICAL -> emptyList()
+            "S-SHAPED" -> listOf("KOP", "EOB", "SOD", "EOD")
+            "BUILD-HOLD-BUILD" -> listOf("KOP1", "EOB1", "SOB2", "EOB2")
+            else -> listOf("KOP", "EOB")
+        }
+        InsetGroup(
+            header = "Directional data",
+            footer = "Break-points from the survey drive the deviated kill sheet. Hydrostatics use TVD, volumes and strokes use MD.",
+        ) {
+            row { MenuRow("Well type", WellTypes.all, d.wellType, { it.lowercase().replaceFirstChar(Char::uppercase) }, { v -> vm.update { it.copy(wellType = v) } }) }
+            row { NumberRow("Inclination", d.inclination, { v -> vm.update { it.copy(inclination = v) } }, "°") }
+            pointNames.forEachIndexed { i, name ->
+                fun edit(f: (Breakpoint) -> Breakpoint) = vm.update { w ->
+                    w.copy(breakpoints = List(4) { k -> (w.breakpoints.getOrNull(k) ?: Breakpoint()).let { if (k == i) f(it) else it } })
+                }
+                row("$name-md") { OptionalNumberRow("$name MD", d.breakpoints.getOrNull(i)?.md, { v -> edit { it.copy(md = v) } }, "ft") }
+                row("$name-tvd") { OptionalNumberRow("$name TVD", d.breakpoints.getOrNull(i)?.tvd, { v -> edit { it.copy(tvd = v) } }, "ft") }
+            }
+        }
         InsetGroup(header = "Results") {
             row { ValueRow("Hole capacity", r.well.holeCapacity, 4, "bbl/ft") }
             row { ValueRow("Casing capacity", r.well.casingCapacity, 4, "bbl/ft") }
@@ -198,7 +222,7 @@ private val controlFormulas = listOf(
     Formula("LOT / FIT test pressure", "P = (LOT EMW − test MW) × 0.052 × shoe TVD"),
     Formula("Formation pressure", "Pf = MW × 0.052 × TVD + SIDPP"),
     Formula("Step-down", "(ICP − FCP) × 100 ÷ string strokes   (psi / 100 stk)", "Linear schedule for a vertical well. Use the workbook's Dev / Liner kill sheets for deviated or liner wells."),
-    Formula("Pit gain", "m³ = bbl × 0.158987"),
+    Formula("Pit gain", "m³ = bbl × 159.59 ÷ 1000"),
 )
 
 @Composable

@@ -81,6 +81,7 @@ import com.drillcalc.app.ui.viz.LegendDot
 import com.drillcalc.app.ui.viz.StringStrip
 import com.drillcalc.app.ui.viz.WeightDial
 import com.drillcalc.app.ui.viz.tubularColor
+import com.drillcalc.core.Defaults
 import com.drillcalc.core.NozzleGroup
 import com.drillcalc.core.StringRow
 import com.drillcalc.core.Tubular
@@ -136,7 +137,8 @@ fun DrillStringScreen(vm: AppViewModel, onBack: () -> Unit) {
 
         InsetGroup(
             header = "Components",
-            footer = "The top component fills the hole to bit, like the DP row of the sheet. Tap a component to edit it.",
+            footer = "The top component fills the hole to bit, like the DP row of the sheet. Tap a component to edit it. " +
+                "The workbook's string table holds up to ${Defaults.MAX_STRING_COMPONENTS} components.",
         ) {
             r.string.rows.forEach { sr ->
                 row(sr.tubular.id) {
@@ -157,7 +159,7 @@ fun DrillStringScreen(vm: AppViewModel, onBack: () -> Unit) {
                     )
                 }
             }
-            row("add") {
+            if (d.string.size < Defaults.MAX_STRING_COMPONENTS) row("add") {
                 Row(
                     Modifier
                         .fillMaxWidth()

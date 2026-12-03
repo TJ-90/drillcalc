@@ -1,0 +1,70 @@
+{
+  "sheet": "Kick Tolerance",
+  "id": "kick-tolerance",
+  "title": "Kick Tolerance",
+  "blurb": "Largest gas influx the shoe can take",
+  "group": "Well control",
+  "icon": "shield",
+  "tint": "red",
+  "hero": {"type": "out", "cell": "H18", "label": "Kick tolerance", "unit": "bbl", "dp": 1},
+  "sections": [
+    {
+      "title": "Well data",
+      "footer": "Linked values come from Well & Hole and Well Control.",
+      "items": [
+        {"type": "in", "cell": "C5", "label": "Current mud weight", "unit": "ppg"},
+        {"type": "in", "cell": "C6", "label": "LOT / FIT value (EMW)", "unit": "ppg"},
+        {"type": "link", "cell": "C7", "label": "Mud weight during LOT / FIT", "unit": "ppg", "dp": 1},
+        {"type": "in", "cell": "C8", "label": "Hole TVD", "unit": "ft"},
+        {"type": "link", "cell": "C9", "label": "Casing shoe TVD", "unit": "ft", "dp": 0},
+        {"type": "link", "cell": "C10", "label": "Casing shoe MD", "unit": "ft", "dp": 0},
+        {"type": "in", "cell": "C11", "label": "Hole MD", "unit": "ft"},
+        {"type": "link", "cell": "C12", "label": "Hole size", "unit": "in", "dp": 3},
+        {"type": "link", "cell": "C13", "label": "Drill pipe OD", "unit": "in", "dp": 3},
+        {"type": "in", "cell": "C14", "label": "Drill collar OD (average)", "unit": "in"},
+        {"type": "in", "cell": "C15", "label": "Drill collar length", "unit": "ft"},
+        {"type": "in", "cell": "C16", "label": "Assumed gas gradient", "unit": "psi/ft", "hint": "Typically 0.05 – 0.15"},
+        {"type": "in", "cell": "C17", "label": "Safety factor on mud weight", "unit": "ppg"}
+      ]
+    },
+    {
+      "title": "Pressures",
+      "items": [
+        {"type": "out", "cell": "H5", "label": "MAASP", "unit": "psi", "dp": 0, "strong": true},
+        {"type": "out", "cell": "H6", "label": "LOT / FIT test pressure", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H7", "label": "Fracture pressure at shoe", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H8", "label": "Hydrostatic at shoe", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H9", "label": "Hydrostatic at TD", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H10", "label": "Annular capacity around DP", "unit": "bbl/ft", "dp": 4},
+        {"type": "out", "cell": "H11", "label": "Annular capacity around DC", "unit": "bbl/ft", "dp": 4}
+      ]
+    },
+    {
+      "title": "Kick tolerance (gas kick)",
+      "items": [
+        {"type": "out", "cell": "H14", "label": "Max influx height at shoe", "unit": "ft", "dp": 1},
+        {"type": "out", "cell": "H15", "label": "Kick tolerance around DP", "unit": "bbl", "dp": 1, "strong": true},
+        {"type": "out", "cell": "H16", "label": "Kick tolerance around DC", "unit": "bbl", "dp": 1},
+        {"type": "out", "cell": "H20", "label": "Max kill mud weight (no influx)", "unit": "ppg", "dp": 2},
+        {"type": "out", "cell": "H21", "label": "Mud weight increase available", "unit": "ppg", "dp": 2}
+      ]
+    },
+    {
+      "title": "Sensitivity vs depth",
+      "items": [
+        {"type": "table", "firstRow": 22, "lastRow": 33, "columns": [
+          {"col": "B", "head": "Hole TVD", "unit": "ft", "dp": 0},
+          {"col": "C", "head": "KT", "unit": "bbl", "dp": 1},
+          {"col": "D", "head": "KT", "unit": "m³", "dp": 1}
+        ]}
+      ]
+    }
+  ],
+  "notes": [
+    "Kick tolerance is the largest influx volume the well can take without exceeding fracture pressure at the shoe.",
+    "Assumes a gas influx (worst case). For oil or water kicks the tolerance is larger.",
+    "Gas gradient is typically 0.05 – 0.15 psi/ft depending on depth and composition.",
+    "Kick tolerance decreases as you drill deeper past the shoe — monitor continuously.",
+    "If kick tolerance is below 20 bbl, consider setting intermediate casing."
+  ]
+}

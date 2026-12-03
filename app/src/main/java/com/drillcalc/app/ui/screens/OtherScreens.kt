@@ -137,7 +137,7 @@ fun MudScreen(vm: AppViewModel, onBack: () -> Unit) {
 
 private val lossFormulas = listOf(
     Formula("Loss rate", "bph = (flow in − flow out) × 60 ÷ 42", "Flows in gpm from the Coriolis meters."),
-    Formula("Metric", "m³/h = bph × 0.158987"),
+    Formula("Metric", "m³/h = bph × 0.15959"),
 )
 
 @Composable

@@ -18,8 +18,10 @@ object K {
     const val STEEL_SG = 7.85
     /** US gallons per oilfield barrel (exact). */
     const val GAL_PER_BBL = 42.0
-    /** Cubic metres per oilfield barrel (exact: 42 × 3.785411784 L). */
-    const val M3_PER_BBL = 0.158987294928
+    /** Cubic metres per barrel as the workbook has it (F12: bbl × 159.59 ÷ 1000). */
+    const val M3_PER_BBL = 159.59 / 1000
+    /** Gallons per barrel as the workbook's SPM→GPM factor has it (U32: 159.59 ÷ 3.78 ≈ 42.22). */
+    const val GPM_GAL_PER_BBL = 159.59 / 3.78
     /** Cubic inches per US gallon (exact). */
     const val IN3_PER_GAL = 231.0
     /** Nozzle area: d(32nds)² / 1303.8 = in². */
@@ -450,7 +452,7 @@ object DrillCalc {
         val lag = disp?.let { div(annulusVol, it) }
         val cycle = disp?.let { div(annulusVol + stringVol, it) }
         val str = if (lag != null && cycle != null) cycle - lag else null
-        val gal = disp?.let { it * K.GAL_PER_BBL }
+        val gal = disp?.let { it * K.GPM_GAL_PER_BBL }
         return CirculationResults(
             pumpBblPerStroke = disp,
             lagStrokes = lag,

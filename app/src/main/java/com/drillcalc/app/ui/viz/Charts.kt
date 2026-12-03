@@ -447,3 +447,44 @@ fun StringStrip(rows: List<StringRow>, modifier: Modifier = Modifier) {
 fun LegendDot(color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) { drawCircle(color, size.minDimension / 2) }
 }
+
+// ------------------------------------------------------------------ generic line chart
+
+data class ChartSeries(val label: String, val points: List<Pair<Double, Double>>, val color: Color)
+
+/** Lines through (x, y) points on shared axes that start at the data's minimum and end on round numbers. */
+@Composable
+fun LineChart(series: List<ChartSeries>, modifier: Modifier = Modifier) {
+    val c = Theme.colors
+    val m = rememberTextMeasurer()
+    val style = TextStyle(fontSize = 10.sp, color = c.secondaryLabel)
+    val all = series.flatMap { it.points }
+    Canvas(modifier) {
+        if (all.size < 2) return@Canvas
+        val left = 52f
+        val bottom = size.height - 22f
+        val right = size.width - 10f
+        val topY = 8f
+        val xMin = min(0.0, all.minOf { it.first })
+        val yMin = min(0.0, all.minOf { it.second })
+        val xMax = xMin + niceMax((all.maxOf { it.first } - xMin).coerceAtLeast(1e-9))
+        val yMax = yMin + niceMax((all.maxOf { it.second } - yMin).coerceAtLeast(1e-9))
+        fun px(x: Double) = left + (((x - xMin) / (xMax - xMin)) * (right - left)).toFloat()
+        fun py(y: Double) = bottom - (((y - yMin) / (yMax - yMin)) * (bottom - topY)).toFloat()
+        fun tick(v: Double) = fmt(v, if (kotlin.math.abs(v) < 10 && v != kotlin.math.floor(v)) 1 else 0)
+        for (i in 0..4) {
+            val y = yMin + (yMax - yMin) * i / 4
+            drawLine(c.separator, Offset(left, py(y)), Offset(right, py(y)), 1f)
+            text(m, tick(y), Offset(left - 6f, py(y)), style, right = true)
+            val x = xMin + (xMax - xMin) * i / 4
+            text(m, tick(x), Offset(px(x), bottom + 12f), style, center = true)
+        }
+        series.forEach { s ->
+            if (s.points.size < 2) return@forEach
+            val path = Path()
+            s.points.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(px(x), py(y)) else path.lineTo(px(x), py(y)) }
+            drawPath(path, s.color, style = Stroke(3.5f, cap = StrokeCap.Round))
+            s.points.forEach { (x, y) -> drawCircle(s.color, 4f, Offset(px(x), py(y))) }
+        }
+    }
+}

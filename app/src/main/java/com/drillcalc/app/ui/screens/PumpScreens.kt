@@ -250,8 +250,9 @@ private val circFormulas = listOf(
     Formula("Cycle strokes", "(annulus + string volume) ÷ pump output"),
     Formula("String strokes", "cycle − lag"),
     Formula("Time", "strokes ÷ drilling SPM   (min)"),
-    Formula("Current GPM", "SPM × bbl/stk × 42", "The workbook uses 159.59 ÷ 3.78 ≈ 42.22 gal/bbl here; the app uses the exact 42."),
-    Formula("SPM for a target GPM", "GPM ÷ (bbl/stk × 42)"),
+    Formula("SPM → GPM factor", "bbl/stk × 159.59 ÷ 3.78", "As in the workbook (≈ 42.22 gal per bbl; the exact figure is 42, so GPM reads about 0.5 % high)."),
+    Formula("Current GPM", "SPM × factor"),
+    Formula("SPM for a target GPM", "GPM ÷ factor"),
     Formula("Annular velocity", "(GPM ÷ 42) ÷ ((D² − OD²) ÷ 1029.4)   (ft/min)"),
 )
 

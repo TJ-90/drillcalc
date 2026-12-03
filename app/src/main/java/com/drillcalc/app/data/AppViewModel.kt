@@ -13,6 +13,11 @@ import com.drillcalc.core.DrillCalc
 import com.drillcalc.core.Results
 import com.drillcalc.core.WellData
 import com.drillcalc.core.WellDataJson
+import com.drillcalc.core.sheet.CellRef
+import com.drillcalc.core.sheet.CellValue
+import com.drillcalc.core.sheet.SheetInputs
+import com.drillcalc.core.sheet.WellDataCells
+import com.drillcalc.core.sheet.Workbook
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -23,6 +28,7 @@ import kotlinx.coroutines.withContext
  * Single source of truth, like the workbook: one [WellData] that every screen reads and edits,
  * and one [Results] recomputed whenever any input changes.
  */
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val prefs = app.getSharedPreferences("drillcalc", Context.MODE_PRIVATE)
@@ -42,6 +48,46 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString(KEY_THEME, mode.name).apply()
     }
 
+    // ---- Sheet calculators: the workbook's own formulas, run by the engine in :core ----
+
+    private val engine = Dispatchers.Default.limitedParallelism(1)
+    private val workbook: Workbook by lazy { Workbook.bundled() }
+
+    /** What the user has typed into sheet calculators; shared well inputs live in [data] instead. */
+    var sheetInputs: Map<CellRef, CellValue> by mutableStateOf(
+        prefs.getString(KEY_SHEETS, null)?.let { SheetInputs.decode(it) } ?: emptyMap(),
+    )
+        private set
+
+    /** Writes an input cell. Shared well inputs go to [data]; null restores the workbook's value. */
+    fun setCell(ref: CellRef, value: CellValue?) {
+        val updated = value?.let { WellDataCells.set(data, ref, it) }
+        if (updated != null) {
+            update { updated }
+            return
+        }
+        sheetInputs = if (value == null) sheetInputs - ref else sheetInputs + (ref to value)
+        scheduleSave()
+    }
+
+    fun resetSheet(sheet: String) {
+        sheetInputs = sheetInputs.filterKeys { it.sheet != sheet }
+        scheduleSave(immediate = true)
+    }
+
+    /** Evaluates cells with the current inputs, off the main thread. A cell that fails reads as an error. */
+    suspend fun evaluate(cells: Collection<CellRef>): Map<CellRef, CellValue> {
+        val inputs = WellDataCells.toCells(data) + sheetInputs
+        return withContext(engine) {
+            val calc = runCatching { workbook.calc(inputs) }.getOrNull() ?: return@withContext emptyMap()
+            cells.associateWith { ref -> runCatching { calc.value(ref) }.getOrElse { CellValue.Err("#ERROR") } }
+        }
+    }
+
+    /** For each cell: the formula text, or null for a constant. Used to tell inputs from results in tables. */
+    suspend fun formulas(cells: Collection<CellRef>): Map<CellRef, String?> =
+        withContext(engine) { runCatching { cells.associateWith { workbook.formula(it) } }.getOrDefault(emptyMap()) }
+
     /** Whether the home screen's entrance animation has already played this session. */
     var introPlayed by mutableStateOf(false)
 
@@ -57,6 +103,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetToWorkbook() {
         data = WellData()
+        sheetInputs = emptyMap()
         scheduleSave(immediate = true)
     }
 
@@ -70,12 +117,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         saveJob = viewModelScope.launch {
             if (!immediate) delay(350)
             val json = WellDataJson.encode(data)
-            withContext(Dispatchers.IO) { prefs.edit().putString(KEY, json).apply() }
+            val sheets = SheetInputs.encode(sheetInputs)
+            withContext(Dispatchers.IO) { prefs.edit().putString(KEY, json).putString(KEY_SHEETS, sheets).apply() }
         }
     }
 
     private companion object {
         const val KEY = "well_data_v1"
         const val KEY_THEME = "theme_mode"
+        const val KEY_SHEETS = "sheet_inputs_v1"
     }
 }

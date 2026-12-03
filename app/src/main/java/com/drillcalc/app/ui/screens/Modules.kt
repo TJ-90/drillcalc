@@ -2,6 +2,31 @@ package com.drillcalc.app.ui.screens
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Anchor
+import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.Engineering
+import androidx.compose.material.icons.rounded.FilterAlt
+import androidx.compose.material.icons.rounded.Foundation
+import androidx.compose.material.icons.rounded.Functions
+import androidx.compose.material.icons.rounded.Grain
+import androidx.compose.material.icons.rounded.Hardware
+import androidx.compose.material.icons.rounded.Height
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Plumbing
+import androidx.compose.material.icons.rounded.Scale
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.TableChart
+import androidx.compose.material.icons.rounded.Timeline
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material.icons.rounded.Autorenew
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Construction
@@ -21,6 +46,8 @@ import com.drillcalc.app.ui.components.Formula
 import com.drillcalc.app.ui.components.ModuleScaffold
 import com.drillcalc.app.ui.theme.AppColors
 import com.drillcalc.app.ui.theme.Theme
+import com.drillcalc.core.spec.SheetSpec
+import com.drillcalc.core.spec.SheetSpecs
 
 data class ModuleSpec(
     val id: String,
@@ -48,8 +75,54 @@ object Modules {
     val grid = listOf(DrillString, Pumps, Krp, Circulation, Mud, Weights, Jar, Bsr, Loss, Survey)
     val all = listOf(Well, Control) + grid
 
-    fun byId(id: String) = all.firstOrNull { it.id == id }
+    /** Calculators rendered from a sheet spec, in home-screen order. */
+    val sheets: List<Pair<SheetSpec, ModuleSpec>> by lazy { SheetSpecs.all.map { it to it.asModule() } }
+
+    fun byId(id: String) = all.firstOrNull { it.id == id } ?: sheets.firstOrNull { it.first.id == id }?.second
 }
+
+private val sheetIcons: Map<String, ImageVector> = mapOf(
+    "shield" to Icons.Rounded.Shield,
+    "water" to Icons.Rounded.WaterDrop,
+    "waves" to Icons.Rounded.Waves,
+    "speed" to Icons.Rounded.Speed,
+    "science" to Icons.Rounded.Science,
+    "layers" to Icons.Rounded.Layers,
+    "construction" to Icons.Rounded.Construction,
+    "build" to Icons.Rounded.Build,
+    "calculate" to Icons.Rounded.Calculate,
+    "straighten" to Icons.Rounded.Straighten,
+    "explore" to Icons.Rounded.Explore,
+    "bolt" to Icons.Rounded.Bolt,
+    "table" to Icons.Rounded.TableChart,
+    "anchor" to Icons.Rounded.Anchor,
+    "plumbing" to Icons.Rounded.Plumbing,
+    "hardware" to Icons.Rounded.Hardware,
+    "link" to Icons.Rounded.Link,
+    "timeline" to Icons.Rounded.Timeline,
+    "chart" to Icons.Rounded.Insights,
+    "compress" to Icons.Rounded.Compress,
+    "height" to Icons.Rounded.Height,
+    "swap" to Icons.Rounded.SwapVert,
+    "warning" to Icons.Rounded.Warning,
+    "functions" to Icons.Rounded.Functions,
+    "tune" to Icons.Rounded.Tune,
+    "filter" to Icons.Rounded.FilterAlt,
+    "balance" to Icons.Rounded.Balance,
+    "scale" to Icons.Rounded.Scale,
+    "search" to Icons.Rounded.Search,
+    "engineering" to Icons.Rounded.Engineering,
+    "settings" to Icons.Rounded.Settings,
+    "grain" to Icons.Rounded.Grain,
+    "foundation" to Icons.Rounded.Foundation,
+    "autorenew" to Icons.Rounded.Autorenew,
+    "fitness" to Icons.Rounded.FitnessCenter,
+    "book" to Icons.AutoMirrored.Rounded.MenuBook,
+    "down" to Icons.AutoMirrored.Rounded.TrendingDown,
+)
+
+/** The icon for a spec's icon name; unknown names get the calculator. */
+fun sheetIcon(name: String): ImageVector = sheetIcons[name] ?: Icons.Rounded.Calculate
 
 /** Convenience wrapper so every calculator screen gets the same chrome. */
 @Composable
@@ -81,5 +154,6 @@ fun ModuleHost(id: String, vm: AppViewModel, onBack: () -> Unit) {
         Modules.Bsr.id -> BsrScreen(vm, onBack)
         Modules.Loss.id -> LossScreen(vm, onBack)
         Modules.Survey.id -> SurveyScreen(vm, onBack)
+        else -> SheetSpecs.byId(id)?.let { SheetScreen(it, vm, onBack) }
     }
 }

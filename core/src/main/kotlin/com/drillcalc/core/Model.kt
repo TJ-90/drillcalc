@@ -72,6 +72,15 @@ data class ScrRow(val spm: Double, val pressures: List<Double>)
 @Serializable
 data class NozzleGroup(val count: Int, val size32: Double)
 
+/** A directional break-point (J13:K16). Null = not entered. */
+@Serializable
+data class Breakpoint(val md: Double? = null, val tvd: Double? = null)
+
+object WellTypes {
+    const val VERTICAL = "VERTICAL"
+    val all = listOf(VERTICAL, "BUILD-HOLD", "HORIZONTAL", "S-SHAPED", "BUILD-HOLD-BUILD")
+}
+
 @Serializable
 data class WellData(
     // ---- Well & hole (D1:D18) ----
@@ -85,6 +94,13 @@ data class WellData(
     val shoeMd: Double = 5778.0,
     val shoeTvd: Double = 5778.0,
     val mudType: MudType = MudType.OBM,
+    /** Inclination, degrees (D17). */
+    val inclination: Double = 0.0,
+
+    // ---- Directional data (I10:K16) — drives the deviated kill sheet ----
+    val wellType: String = WellTypes.VERTICAL,
+    /** KOP, EOB and the two further break-points from the survey; blank until entered. */
+    val breakpoints: List<Breakpoint> = List(4) { Breakpoint() },
 
     // ---- Well-control inputs (D11:D15) ----
     val sidpp: Double = 730.0,
@@ -186,6 +202,9 @@ object Defaults {
     )
 
     val pumpNames = listOf("MP-1", "MP-2", "MP-3")
+
+    /** The workbook's drill-string table has seven rows (44-50). */
+    const val MAX_STRING_COMPONENTS = 7
 }
 
 /** Persistence format for [WellData]. Unknown keys are ignored and missing keys take their defaults. */
