@@ -10,7 +10,7 @@
     "cell": "B61",
     "label": "Kill mud weight",
     "unit": "ppg",
-    "dp": 1
+    "dp": 2
   },
   "sections": [
     {
