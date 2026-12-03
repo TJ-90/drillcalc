@@ -24,5 +24,5 @@ gh run download "$RID" --dir "$OUT" >/dev/null
 APK=$(find "$OUT" -name '*.apk' | head -1)
 echo "BUILD OK  run $RID  $(basename "$APK")  $(du -h "$APK" | cut -f1)"
 scp -q "$APK" "$HOST:/tmp/drillcalc-dev.apk"
-ssh "$HOST" 'adb install -r /tmp/drillcalc-dev.apk 2>&1 | tail -1'
+ssh "$HOST" 'adb install -r /tmp/drillcalc-dev.apk 2>&1 | grep -E "Success|Failure" || echo "INSTALL: no result line"'
 rm -rf "$OUT"

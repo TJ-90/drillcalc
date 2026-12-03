@@ -30,6 +30,13 @@ android {
     }
 
     signingConfigs {
+        // Branch builds are signed with a key kept in the repository so each one installs over the last.
+        create("dev") {
+            storeFile = file("dev.keystore")
+            storePassword = "android"
+            keyAlias = "drillcalc-dev"
+            keyPassword = "android"
+        }
         if (keystorePath != null) {
             create("release") {
                 storeFile = file(keystorePath)
@@ -45,7 +52,13 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = if (keystorePath != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(
+                when {
+                    devBuild -> "dev"
+                    keystorePath != null -> "release"
+                    else -> "debug"
+                },
+            )
         }
     }
 

@@ -11,5 +11,7 @@
 .kotlin/
 *.keystore
 *.jks
+!app/dev.keystore
 !gradle/wrapper/gradle-wrapper.jar
 __pycache__/
+.undo-stack/
