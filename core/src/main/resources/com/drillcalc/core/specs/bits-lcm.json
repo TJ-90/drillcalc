@@ -1,0 +1,105 @@
+{
+  "sheet": "Bits & LCM",
+  "id": "bits-lcm",
+  "title": "Bits & LCM",
+  "blurb": "Bit hydraulics, LCM pass-through, optimum flow and bit gauge",
+  "group": "Hydraulics & hole cleaning",
+  "icon": "hardware",
+  "tint": "orange",
+  "hero": {"cell": "B7", "label": "Pressure drop across nozzles", "unit": "psi", "dp": 0},
+  "sections": [
+    {
+      "title": "Bit nozzles",
+      "footer": "Sizes in 32nds of an inch. Leave unused nozzles blank.",
+      "items": [
+        {"type": "in", "cell": "A2", "label": "Nozzle 1", "unit": "1/32 in"},
+        {"type": "in", "cell": "B2", "label": "Nozzle 2", "unit": "1/32 in"},
+        {"type": "in", "cell": "C2", "label": "Nozzle 3", "unit": "1/32 in"},
+        {"type": "in", "cell": "D2", "label": "Nozzle 4", "unit": "1/32 in"},
+        {"type": "in", "cell": "E2", "label": "Nozzle 5", "unit": "1/32 in"},
+        {"type": "in", "cell": "F2", "label": "Nozzle 6", "unit": "1/32 in"},
+        {"type": "in", "cell": "G2", "label": "Nozzle 7", "unit": "1/32 in"},
+        {"type": "in", "cell": "H2", "label": "Nozzle 8", "unit": "1/32 in"},
+        {"type": "in", "cell": "I2", "label": "Nozzle 9", "unit": "1/32 in"},
+        {"type": "in", "cell": "J2", "label": "Nozzle 10", "unit": "1/32 in"},
+        {"type": "in", "cell": "K2", "label": "Nozzle 11", "unit": "1/32 in"},
+        {"type": "in", "cell": "L2", "label": "Nozzle 12", "unit": "1/32 in"}
+      ]
+    },
+    {
+      "title": "Flow and hole",
+      "footer": "Mud weight comes from Input Data.",
+      "items": [
+        {"type": "link", "cell": "N2", "label": "Mud weight", "unit": "ppg", "dp": 1},
+        {"type": "in", "cell": "M2", "label": "Flow rate", "unit": "gpm"},
+        {"type": "in", "cell": "O2", "label": "Hole size", "unit": "in"}
+      ]
+    },
+    {
+      "title": "Bit hydraulics",
+      "items": [
+        {"type": "out", "cell": "A7", "label": "TFA", "unit": "in²", "dp": 3, "strong": true},
+        {"type": "out", "cell": "C7", "label": "Bit hydraulic horsepower", "unit": "hp", "dp": 2},
+        {"type": "out", "cell": "D7", "label": "HSI", "unit": "hp/in²", "dp": 2, "strong": true}
+      ]
+    },
+    {
+      "title": "LCM pill through the nozzles",
+      "items": [
+        {"type": "in", "cell": "C10", "label": "Fine LCM concentration", "unit": "ppb"},
+        {"type": "in", "cell": "C11", "label": "Fine LCM particle size", "unit": "mm"},
+        {"type": "in", "cell": "D10", "label": "Medium LCM concentration", "unit": "ppb"},
+        {"type": "in", "cell": "D11", "label": "Medium LCM particle size", "unit": "mm"},
+        {"type": "in", "cell": "E10", "label": "Coarse LCM concentration", "unit": "ppb"},
+        {"type": "in", "cell": "E11", "label": "Coarse LCM particle size", "unit": "mm"},
+        {"type": "out", "cell": "F10", "label": "Total LCM concentration", "unit": "ppb", "dp": 0},
+        {"type": "out", "cell": "D13", "label": "Largest particle in the pill", "unit": "mm", "dp": 1},
+        {"type": "out", "cell": "D12", "label": "Largest particle allowed", "unit": "mm", "dp": 1, "hint": "80 % of a third of the smallest nozzle"},
+        {"type": "out", "cell": "A12", "label": "Advisable to pump", "strong": true}
+      ]
+    },
+    {
+      "title": "Optimum hydraulics",
+      "footer": "Take two pump readings at different flow rates.",
+      "items": [
+        {"type": "in", "cell": "B19", "label": "Reading 1 pump pressure", "unit": "psi"},
+        {"type": "in", "cell": "B20", "label": "Reading 1 flow rate", "unit": "gpm"},
+        {"type": "in", "cell": "C19", "label": "Reading 2 pump pressure", "unit": "psi"},
+        {"type": "in", "cell": "C20", "label": "Reading 2 flow rate", "unit": "gpm"},
+        {"type": "in", "cell": "B25", "label": "Max surface pressure for rig", "unit": "psi"},
+        {"type": "out", "cell": "B22", "label": "Parasitic loss, reading 1", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "B23", "label": "Parasitic loss, reading 2", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "B24", "label": "Flow exponent M", "dp": 2}
+      ]
+    },
+    {
+      "title": "Optimum bit pressure and flow",
+      "items": [
+        {"type": "table", "firstRow": 28, "lastRow": 29, "layout": "cards", "titleColumn": "A", "readOnly": true, "columns": [
+          {"col": "A", "head": "Criterion", "kind": "text"},
+          {"col": "B", "head": "Bit pressure loss", "unit": "psi", "dp": 0},
+          {"col": "C", "head": "Flow rate", "unit": "gpm", "dp": 0},
+          {"col": "D", "head": "TFA", "unit": "in²", "dp": 3},
+          {"col": "E", "head": "Equal nozzle size", "unit": "1/32 in", "dp": 1}
+        ]}
+      ]
+    },
+    {
+      "title": "Bit gauge",
+      "footer": "Works for any bladed tool measured with a gauge ring.",
+      "items": [
+        {"type": "in", "cell": "C34", "label": "Gauge ring size", "unit": "in"},
+        {"type": "in", "cell": "C35", "label": "Gap measured with gauge", "unit": "in"},
+        {"type": "in", "cell": "C36", "label": "Blades not touching gauge"},
+        {"type": "in", "cell": "C37", "label": "Total blades on the tool"},
+        {"type": "out", "cell": "C38", "label": "Undergauge on diameter", "unit": "in", "dp": 3},
+        {"type": "out", "cell": "C39", "label": "Actual OD", "unit": "in", "dp": 3, "strong": true},
+        {"type": "out", "cell": "C40", "label": "Actual OD in sixteenths"}
+      ]
+    }
+  ],
+  "notes": [
+    "Optimum hydraulics: record pump pressure and flow rate twice, at two different rates. The parasitic loss curve from those readings gives the optimum bit pressure loss and flow rate for maximum impact force or maximum bit HHP.",
+    "Pump an LCM pill through the bit only if its largest particle is smaller than 80 % of a third of the smallest nozzle diameter."
+  ]
+}
