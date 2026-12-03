@@ -242,10 +242,18 @@ private fun RowLabel(label: String, sub: String?, linked: Boolean, modifier: Mod
 
 // ------------------------------------------------------------------ number entry
 
+private val GROUPED = Regex("""-?\d{1,3}(,\d{3})+(\.\d*)?""")
+
+/**
+ * Typed or pasted text reduced to a plain number. A comma is a thousands separator when the text is grouped
+ * the way the app displays numbers ("6,892", "1,234.5"); otherwise it is read as a decimal comma ("12,5").
+ */
 private fun sanitize(raw: String, integer: Boolean, signed: Boolean = false): String {
+    val text = raw.trim().replace('\u2212', '-')
+    val plain = if (GROUPED.matches(text) || ('.' in text && ',' in text)) text.replace(",", "") else text.replace(',', '.')
     val sb = StringBuilder()
     var dot = false
-    for (ch in raw.replace(',', '.').replace('\u2212', '-')) {
+    for (ch in plain) {
         when {
             ch.isDigit() -> sb.append(ch)
             ch == '.' && !integer && !dot -> { dot = true; sb.append(ch) }
@@ -313,12 +321,12 @@ fun OptionalNumberField(
     var focused by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(TextFieldValue("")) }
     val focusManager = LocalFocusManager.current
-    LaunchedEffect(focused) {
-        if (focused) {
-            val raw = value?.let { fmtInput(it) } ?: ""
-            editing = TextFieldValue(raw, TextRange(0, raw.length))
-        }
+    fun selectAll() {
+        val raw = value?.let { fmtInput(it) } ?: ""
+        editing = TextFieldValue(raw, TextRange(0, raw.length))
     }
+    // The tap that focuses the field also places a caret; select everything again once that has settled.
+    LaunchedEffect(focused) { if (focused) selectAll() }
     val shown = if (focused) editing else TextFieldValue(value?.let { fmtInputGrouped(it) } ?: "")
     val textStyle = style.copy(color = c.accent, textAlign = textAlign, fontWeight = FontWeight.Medium)
     BasicTextField(
@@ -337,7 +345,11 @@ fun OptionalNumberField(
         modifier = modifier
             .width(inputWidth(shown.text, textStyle))
             .focusRequester(focusRequester)
-            .onFocusChanged { focused = it.isFocused },
+            .onFocusChanged {
+                // Switch to the raw number in the same pass that takes focus, so no key event sees grouped text.
+                if (it.isFocused && !focused) selectAll()
+                focused = it.isFocused
+            },
         textStyle = textStyle,
         singleLine = true,
         cursorBrush = SolidColor(c.accent),
@@ -462,6 +474,31 @@ fun TextRow(label: String, value: String, sub: String? = null, valueColor: Color
         Spacer(Modifier.width(10.dp))
         Text(value, style = AppType.body, color = valueColor ?: c.secondaryLabel, textAlign = TextAlign.End)
     }
+}
+
+/** A text input on its own (table cells): the same box as a number input, sized to its text. */
+@Composable
+fun TextBox(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, maxLength: Int = 40, placeholder: String = "") {
+    val c = Theme.colors
+    var focused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val style = AppType.body.copy(color = c.accent, fontWeight = FontWeight.Medium)
+    BasicTextField(
+        value = value,
+        onValueChange = { onValueChange(it.take(maxLength)) },
+        modifier = modifier.width(inputWidth(value.ifEmpty { placeholder }, style, max = 220.dp)).onFocusChanged { focused = it.isFocused },
+        textStyle = style,
+        singleLine = true,
+        cursorBrush = SolidColor(c.accent),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        decorationBox = { inner ->
+            Box(Modifier.fillMaxWidth().inputBox(focused), contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = style, color = c.accent.copy(alpha = 0.45f), maxLines = 1)
+                inner()
+            }
+        },
+    )
 }
 
 /** Free-text entry row (e.g. casing grade). */

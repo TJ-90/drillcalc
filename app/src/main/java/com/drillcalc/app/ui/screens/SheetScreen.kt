@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,6 +49,7 @@ import com.drillcalc.app.ui.components.ModuleScaffold
 import com.drillcalc.app.ui.components.OptionalNumberField
 import com.drillcalc.app.ui.components.OptionalNumberRow
 import com.drillcalc.app.ui.components.SegmentRow
+import com.drillcalc.app.ui.components.TextBox
 import com.drillcalc.app.ui.components.TextFieldRow
 import com.drillcalc.app.ui.components.TextRow
 import com.drillcalc.app.ui.components.ValueRow
@@ -89,7 +91,7 @@ private val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-
 private val EXCEL_EPOCH: LocalDateTime = LocalDateTime.of(1899, 12, 30, 0, 0)
 
 private fun serialToText(serial: Double): String =
-    EXCEL_EPOCH.plusSeconds((serial * 86400).roundToLong()).format(DATE_TIME)
+    runCatching { EXCEL_EPOCH.plusSeconds((serial * 86400).roundToLong()).format(DATE_TIME) }.getOrDefault(DASH)
 
 private fun textToSerial(text: String): Double? = runCatching {
     val t = LocalDateTime.parse(text.trim(), DATE_TIME)
@@ -162,6 +164,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit) {
     val values by produceState(emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs) { value = vm.evaluate(cells) }
     val state = SheetState(spec, vm, values, formulas)
     val haptics = rememberHaptics()
+    val focus = LocalFocusManager.current
 
     ModuleScaffold(
         id = spec.id,
@@ -185,7 +188,9 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit) {
             row {
                 TextRow("Reset this calculator", "Workbook values", valueColor = c.red, onClick = {
                     haptics.heavy()
-                    vm.resetSheet(spec.sheet)
+                    // A focused box keeps showing what was typed; release it so every box shows the restored value.
+                    focus.clearFocus()
+                    vm.resetCells(cells)
                 })
             }
         }
@@ -249,7 +254,7 @@ private fun RowItem(item: Item, state: SheetState) {
             val ref = spec.ref(item.cell)
             val target = linkTarget(state.formulas[ref])
             val v = state.values[ref]
-            if (target != null && WellDataCells.isEditable(target) && v is CellValue.Num) {
+            if (target != null && WellDataCells.isEditable(state.vm.data, target) && v is CellValue.Num) {
                 InputRow(item.label, item.unit, null, "number", emptyList(), target, state, linked = true)
             } else {
                 LinkedValueRow(item.label, v.display(item.dp), item.unit)
@@ -370,7 +375,8 @@ private fun TableView(table: Table, state: SheetState) {
 @Composable
 private fun GridTable(table: Table, rows: List<Int>, state: SheetState) {
     val c = Theme.colors
-    val wide = table.columns.size > 4
+    // Four columns of numbers do not fit a narrow phone without clipping digits; scroll sideways instead.
+    val wide = table.columns.size > 3
     val scroll = rememberScrollState()
     Card(padding = 0.dp) {
         Column(if (wide) Modifier.horizontalScroll(scroll) else Modifier.fillMaxWidth()) {
@@ -412,18 +418,26 @@ private fun TableCell(col: SpecColumn, ref: CellRef, state: SheetState, readOnly
         val v = state.values[ref]
         // Names and status text wrap in a smaller size; numbers stay on one line.
         if (v is CellValue.Text) Text(v.display(col.dp, col.kind), style = AppType.subhead, color = c.label, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        else Text(v.display(col.dp, col.kind), style = AppType.numberBody, color = c.label, maxLines = 1)
+        else Text(v.display(col.dp, col.kind), style = AppType.numberBody, color = c.label, maxLines = 1, softWrap = false)
         return
     }
     val current = state.input(ref)
     when (col.kind) {
         "number" -> OptionalNumberField(current.number(), { state.setNumber(ref, it) }, signed = true)
         "choice" -> ChoiceCell(col.choices, current.choiceText()) { state.setChoice(ref, it) }
-        else -> Text(
-            current.display(col.dp, col.kind), style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.inputBox(false),
-        )
+        "datetime" -> DateTimeCell(current.number()) { state.setNumber(ref, it) }
+        else -> TextBox((current as? CellValue.Text)?.s ?: current.choiceText(), { state.setText(ref, it) })
     }
+}
+
+/** A date-time table cell, typed as 2026-05-26 19:30. The cell changes only when the text is a complete date-time. */
+@Composable
+private fun DateTimeCell(serial: Double?, onChange: (Double?) -> Unit) {
+    var draft by remember(serial) { mutableStateOf(serial?.let { serialToText(it) } ?: "") }
+    TextBox(draft, { text ->
+        draft = text
+        if (text.isBlank()) onChange(null) else textToSerial(text)?.let(onChange)
+    }, maxLength = 16, placeholder = "yyyy-mm-dd hh:mm")
 }
 
 /** A choice inside a table cell: tapping steps to the next option. */

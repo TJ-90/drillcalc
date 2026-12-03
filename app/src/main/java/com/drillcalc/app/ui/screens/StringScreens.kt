@@ -509,18 +509,18 @@ private fun NozzleSection(d: WellData, vm: AppViewModel, tfa: Double?) {
                         "Nozzles", g.count,
                         { n ->
                             vm.update { w ->
-                                w.copy(nozzles = if (n <= 0) w.nozzles.filterIndexed { k, _ -> k != i } else w.nozzles.mapIndexed { k, x -> if (k == i) x.copy(count = n) else x })
+                                w.copy(nozzleSlots = null, nozzles = if (n <= 0) w.nozzles.filterIndexed { k, _ -> k != i } else w.nozzles.mapIndexed { k, x -> if (k == i) x.copy(count = n) else x })
                             }
                         },
                         min = 0, max = 12,
                     )
-                    NumberRow("Size", g.size32, { v -> vm.update { w -> w.copy(nozzles = w.nozzles.mapIndexed { k, x -> if (k == i) x.copy(size32 = v) else x }) } }, "/32″")
+                    NumberRow("Size", g.size32, { v -> vm.update { w -> w.copy(nozzleSlots = null, nozzles = w.nozzles.mapIndexed { k, x -> if (k == i) x.copy(size32 = v) else x }) } }, "/32″")
                 }
             }
         }
         row("addnozzle") {
             TextRow("Add nozzle size", "＋", valueColor = c.accent, onClick = {
-                vm.update { w -> w.copy(nozzles = w.nozzles + NozzleGroup(1, 12.0)) }
+                vm.update { w -> w.copy(nozzleSlots = null, nozzles = w.nozzles + NozzleGroup(1, 12.0)) }
             })
         }
         row("tfa") { ValueRow("Total flow area", tfa, 4, "in²", emphasis = true) }

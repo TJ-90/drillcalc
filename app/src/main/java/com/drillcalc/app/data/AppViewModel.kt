@@ -71,8 +71,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         scheduleSave()
     }
 
-    fun resetSheet(sheet: String) {
-        sheetInputs = sheetInputs.filterKeys { it.sheet != sheet }
+    /** Restores the workbook's values for one calculator: the cells its spec shows, on whichever sheet they are. */
+    fun resetCells(cells: Collection<CellRef>) {
+        sheetInputs = sheetInputs - cells.toSet()
         scheduleSave(immediate = true)
     }
 
@@ -81,16 +82,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val shared = WellDataCells.toCells(data)
         val typed = sheetInputs
         return withContext(engine) {
-            // Saved inputs that no longer name a cell (a sheet renamed in a later workbook) must not blank every calculator.
-            val calc = runCatching { workbook.calc(shared + typed) }.recoverCatching { workbook.calc(shared) }.getOrNull()
-                ?: return@withContext emptyMap()
+            // A saved input that no longer names a cell (a sheet renamed in a later workbook) is skipped on its own;
+            // it must not take every other typed value down with it.
+            val valid = typed.filterKeys { ref -> runCatching { workbook.formula(ref) }.isSuccess }
+            val calc = runCatching { workbook.calc(shared + valid) }.getOrNull() ?: return@withContext emptyMap()
             cells.associateWith { ref -> runCatching { calc.value(ref) }.getOrElse { CellValue.Err("#ERROR") } }
         }
     }
 
     /** For each cell: the formula text, or null for a constant. Used to tell inputs from results in tables. */
     suspend fun formulas(cells: Collection<CellRef>): Map<CellRef, String?> =
-        withContext(engine) { runCatching { cells.associateWith { workbook.formula(it) } }.getOrDefault(emptyMap()) }
+        withContext(engine) { cells.associateWith { ref -> runCatching { workbook.formula(ref) }.getOrNull() } }
+
+    /** Writes pending edits now. Called when the app goes to the background. */
+    fun flush() {
+        saveJob?.cancel()
+        prefs.edit().putString(KEY, WellDataJson.encode(data)).putString(KEY_SHEETS, SheetInputs.encode(sheetInputs)).apply()
+    }
 
     /** Whether the home screen's entrance animation has already played this session. */
     var introPlayed by mutableStateOf(false)

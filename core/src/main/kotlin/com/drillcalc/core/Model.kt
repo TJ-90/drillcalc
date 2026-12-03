@@ -159,6 +159,11 @@ data class WellData(
     // ---- Jar calculation (U38:V52) + bit pressure drop (Bits & LCM!A1:B7) ----
     val bitFlowRate: Double = 900.0,
     val nozzles: List<NozzleGroup> = listOf(NozzleGroup(9, 16.0)),
+    /**
+     * The twelve nozzle cells of Bits & LCM (A2:L2) by position, blanks kept, once one of them has been edited
+     * there. Null = the cells follow [nozzles] in order. [nozzles] always holds the same nozzles as groups.
+     */
+    val nozzleSlots: List<Double?>? = null,
     val pumpOpenArea: Double = 30.7,
     val jarWithCirculation: Boolean = true,
     val pickUpWeight: Double = 300.0,

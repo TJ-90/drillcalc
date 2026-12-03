@@ -48,9 +48,37 @@ class WellDataCellsTest {
     fun selectionCellsAreNotEditableThroughLinks() {
         val killScr = CellRef(WellDataCells.INPUT, "D38")
         assertTrue(WellDataCells.isShared(killScr))
-        assertTrue(!WellDataCells.isEditable(killScr))
-        assertTrue(WellDataCells.isEditable(CellRef(WellDataCells.INPUT, "D3")))
-        assertTrue(!WellDataCells.isEditable(CellRef("Kick Tolerance", "C5")))
+        val d = WellData()
+        assertTrue(!WellDataCells.isEditable(d, killScr))
+        assertTrue(WellDataCells.isEditable(d, CellRef(WellDataCells.INPUT, "D3")))
+        assertTrue(!WellDataCells.isEditable(d, CellRef("Kick Tolerance", "C5")))
+    }
+
+    /** A string-table row with no component behind it has nowhere to store a typed value. */
+    @Test
+    fun stringRowsBeyondTheLastComponentAreNotEditable() {
+        val short = WellData(string = WellData().string.take(5))
+        assertTrue(WellDataCells.isEditable(short, CellRef(WellDataCells.INPUT, "B48")))
+        assertTrue(!WellDataCells.isEditable(short, CellRef(WellDataCells.INPUT, "B49")))
+        assertEquals(CellValue.Blank, WellDataCells.get(short, CellRef(WellDataCells.INPUT, "B49")))
+    }
+
+    /** Clearing and retyping one nozzle on Bits & LCM must not move or drop the others. */
+    @Test
+    fun nozzleCellsKeepTheirPositions() {
+        fun cell(col: Char) = CellRef(WellDataCells.BITS, "${col}2")
+        var d = WellData()                                            // nine 16s in A2:I2
+        d = WellDataCells.set(d, cell('E'), CellValue.Blank)!!        // clear nozzle 5
+        assertEquals(CellValue.Blank, WellDataCells.get(d, cell('E')))
+        assertEquals(CellValue.Num(16.0), WellDataCells.get(d, cell('I')))
+        d = WellDataCells.set(d, cell('E'), CellValue.Num(1.0))!!     // typing "14": first keystroke
+        d = WellDataCells.set(d, cell('E'), CellValue.Num(14.0))!!
+        assertEquals(listOf(16.0, 16.0, 16.0, 16.0, 14.0, 16.0, 16.0, 16.0, 16.0), d.nozzles.flatMap { g -> List(g.count) { g.size32 } })
+        d = WellDataCells.set(d, cell('L'), CellValue.Num(1.0))!!     // typing "12" into the last, empty cell
+        d = WellDataCells.set(d, cell('L'), CellValue.Num(12.0))!!
+        assertEquals(10, d.nozzles.sumOf { it.count })
+        assertEquals(CellValue.Blank, WellDataCells.get(d, cell('J')))
+        assertEquals(CellValue.Num(12.0), WellDataCells.get(d, cell('L')))
     }
 
     /** The hand-built screens and the workbook formulas must agree on INPUT DATA when inputs change. */

@@ -30,6 +30,8 @@ object WellDataCells {
         val ref: CellRef,
         val get: (WellData) -> CellValue,
         val set: (WellData, CellValue) -> WellData,
+        /** False while the model has nowhere to keep this cell (a string-table row beyond the last component). */
+        val available: (WellData) -> Boolean = { true },
     )
 
     private val shared: Map<CellRef, Shared> = buildList {
@@ -124,15 +126,18 @@ object WellDataCells {
             val row = 44 + i
             fun edit(d: WellData, f: (Tubular) -> Tubular) =
                 if (i < d.string.size) d.copy(string = d.string.mapIndexed { k, t -> if (k == i) f(t) else t }) else d
+            val present = { d: WellData -> i < d.string.size }
+            fun row(addr: String, get: (Tubular) -> Double?, set: (Tubular, Double) -> Tubular) =
+                add(Shared(CellRef(INPUT, addr), { d -> d.string.getOrNull(i)?.let(get)?.let { Num(it) } ?: Blank }, { d, v -> edit(d) { set(it, (v as? Num)?.v ?: 0.0) } }, present))
             add(Shared(CellRef(INPUT, "A$row"), { d -> d.string.getOrNull(i)?.let { Text(sheetName(it.type)) } ?: Blank }, { d, v ->
                 val type = (v as? Text)?.let { t -> TubularType.entries.firstOrNull { sheetName(it).equals(t.s.trim(), true) } }
                 if (type == null) d else edit(d) { it.copy(type = type) }
-            }))
-            optional("B$row", { it.string.getOrNull(i)?.od }, { d, v -> edit(d) { it.copy(od = v ?: 0.0) } })
-            optional("C$row", { it.string.getOrNull(i)?.ppf }, { d, v -> edit(d) { it.copy(ppf = v ?: 0.0) } })
-            if (i > 0) optional("D$row", { it.string.getOrNull(i)?.length }, { d, v -> edit(d) { it.copy(length = v ?: 0.0) } })
-            optional("E$row", { it.string.getOrNull(i)?.capacity }, { d, v -> edit(d) { it.copy(capacity = v ?: 0.0) } })
-            optional("K$row", { it.string.getOrNull(i)?.tensile?.takeIf { v -> v != 0.0 } }, { d, v -> edit(d) { it.copy(tensile = v ?: 0.0) } })
+            }, present))
+            row("B$row", { it.od }, { t, v -> t.copy(od = v) })
+            row("C$row", { it.ppf }, { t, v -> t.copy(ppf = v) })
+            if (i > 0) row("D$row", { it.length }, { t, v -> t.copy(length = v) })
+            row("E$row", { it.capacity }, { t, v -> t.copy(capacity = v) })
+            row("K$row", { t -> t.tensile.takeIf { it != 0.0 } }, { t, v -> t.copy(tensile = v) })
         }
         num("R42", { it.blockWeight }, { d, v -> d.copy(blockWeight = v) })
         add(Shared(CellRef(INPUT, "R44"), { d -> Text(if (d.string.any { it.type == TubularType.JAR }) "YES" else "NO") }, { d, _ -> d }))
@@ -166,11 +171,10 @@ object WellDataCells {
         // Bits & LCM: twelve nozzle cells and the flow rate
         num("M2", { it.bitFlowRate }, { d, v -> d.copy(bitFlowRate = v) }, sheet = BITS)
         "ABCDEFGHIJKL".forEachIndexed { i, col ->
-            optional("${col}2", { nozzleSizes(it).getOrNull(i) }, { d, v ->
-                val sizes = nozzleSizes(d).toMutableList<Double?>()
-                while (sizes.size <= i) sizes += null
-                sizes[i] = v
-                d.copy(nozzles = groupNozzles(sizes.filterNotNull()))
+            optional("${col}2", { nozzleSlots(it)[i] }, { d, v ->
+                // Positional: clearing one cell leaves the others where they are.
+                val slots = nozzleSlots(d).toMutableList().also { it[i] = v }
+                d.copy(nozzleSlots = slots, nozzles = groupNozzles(slots.filterNotNull()))
             }, sheet = BITS)
         }
     }.associateBy { it.ref }
@@ -178,7 +182,11 @@ object WellDataCells {
     /** The name the workbook's string table uses for a component type. */
     private fun sheetName(type: TubularType): String = type.label.uppercase()
 
-    private fun nozzleSizes(d: WellData): List<Double> = d.nozzles.flatMap { g -> List(g.count.coerceIn(0, 12)) { g.size32 } }.take(12)
+    /** The twelve nozzle cells in order: as last edited on Bits & LCM, else the groups laid out left to right. */
+    private fun nozzleSlots(d: WellData): List<Double?> {
+        val slots = d.nozzleSlots ?: d.nozzles.flatMap { g -> List(g.count.coerceIn(0, 12)) { g.size32 } }
+        return List(12) { slots.getOrNull(it) }
+    }
 
     /** Consecutive equal sizes become one group, the form the Jarring screen edits. */
     private fun groupNozzles(sizes: List<Double>): List<NozzleGroup> = buildList {
@@ -197,8 +205,8 @@ object WellDataCells {
      */
     private val selections = setOf("D37", "D38", "H33", "R44").map { CellRef(INPUT, it) }.toSet()
 
-    /** Whether a value linked from [ref] can be edited where it is shown. */
-    fun isEditable(ref: CellRef): Boolean = ref in shared && ref !in selections
+    /** Whether a value linked from [ref] can be edited where it is shown, given the current well data. */
+    fun isEditable(d: WellData, ref: CellRef): Boolean = ref !in selections && shared[ref]?.available?.invoke(d) == true
 
     /** Every shared input as a cell value, ready to pass to [Workbook.calc]. */
     fun toCells(d: WellData): Map<CellRef, CellValue> = shared.mapValues { it.value.get(d) }
@@ -206,5 +214,8 @@ object WellDataCells {
     fun get(d: WellData, ref: CellRef): CellValue? = shared[ref]?.get?.invoke(d)
 
     /** [d] with one shared cell changed, or null when [ref] is not a shared input. */
-    fun set(d: WellData, ref: CellRef, value: CellValue): WellData? = shared[ref]?.set?.invoke(d, value)
+    fun set(d: WellData, ref: CellRef, value: CellValue): WellData? {
+        val cell = shared[ref] ?: return null
+        return if (cell.get(d) == value) d else cell.set(d, value)
+    }
 }
