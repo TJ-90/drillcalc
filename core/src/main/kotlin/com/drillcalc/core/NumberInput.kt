@@ -10,31 +10,34 @@ object NumberInput {
     private val TOKEN = Regex("""-?[0-9.,]*[0-9][0-9.,]*""")
     private val ONE_GROUP = Regex("""-?[1-9][0-9]{0,2},[0-9]{3}""")
     private val DOT_GROUPS = Regex("""-?[1-9][0-9]{0,2}(\.[0-9]{3})+,[0-9]+""")
-    private val FRACTION = Regex("""(?:([0-9]+)[ -])?([0-9]+)/([0-9]+)""")
+    private val FRACTION = Regex("""(?:([0-9]+)[ -])?([0-9]+)/([0-9]+)(?![0-9./,])""")
     private val GROUP_GAP = Regex("""(?<=[0-9])[   '](?=[0-9]{3}(?![0-9]))""")
 
     /**
      * The text an input box holds after an edit: [previous] is what it held (always plain: digits, at most one
      * '.', a leading '-'), [next] is what the keyboard proposes.
      *
-     * One key at a time, a key that cannot extend the number is ignored and the text stays as it was: a letter
-     * or space, a second decimal mark, a decimal mark in an [integer] box, a minus anywhere but in front. A typed
-     * ',' is a decimal mark. Anything else (a paste, a deletion, the grouped text the box shows at rest) is read
-     * by [parse]. A paste too long to be a real entry is refused instead of being cut short.
+     * One key at a time, typed at the caret or over a selection, a key that cannot extend the number is ignored
+     * and the text stays as it was: a letter or space, a second decimal mark, a decimal mark in an [integer] box,
+     * a minus anywhere but in front. A typed ',' is a decimal mark. Anything else (a paste, a deletion) is read by
+     * [parse]. A paste too long to be a real entry is refused instead of being cut short.
      */
     fun edit(previous: String, next: String, integer: Boolean = false, signed: Boolean = false): String {
         val text = ascii(next)
-        val key = insertedAt(previous, text)
-        if (key >= 0) {
-            val allowed = when (text[key]) {
-                in '0'..'9' -> true
-                '.', ',' -> !integer && '.' !in previous
-                '-' -> signed && key == 0 && !previous.startsWith('-')
+        val whole = parse(text, integer, signed)
+        // Tapping a box hands back the grouped text it shows at rest ("6,892" for 6892): the same number, no edit.
+        if (whole == previous) return previous
+        val out = typedKey(previous, text)?.let { (at, rest) ->
+            val ch = text[at]
+            val allowed = when (ch) {
+                in '0'..'9' -> !(at == 0 && rest.startsWith('-'))
+                '.', ',' -> !integer && '.' !in rest
+                '-' -> signed && at == 0 && !rest.startsWith('-')
                 else -> false
             }
             if (!allowed) return previous
-        }
-        val out = parse(text, integer, signed)
+            rest.substring(0, at) + (if (ch == ',') '.' else ch) + rest.substring(at)
+        } ?: whole
         return if (out.length > MAX_LENGTH && out.length >= previous.length) previous else out
     }
 
@@ -73,12 +76,19 @@ object NumberInput {
         return sb.toString()
     }
 
-    /** The index of the one character [text] has more than [previous], or -1 when the edit is anything else. */
-    private fun insertedAt(previous: String, text: String): Int {
-        if (text.length != previous.length + 1) return -1
-        var i = 0
-        while (i < previous.length && previous[i] == text[i]) i++
-        return if (previous.regionMatches(i, text, i + 1, previous.length - i)) i else -1
+    /**
+     * When [text] is [previous] with one character typed at the caret or over a selection: where that character
+     * sits in [text], and [previous] without the selection it replaced. Null for any other edit.
+     */
+    private fun typedKey(previous: String, text: String): Pair<Int, String>? {
+        var head = 0
+        while (head < previous.length && head < text.length && previous[head] == text[head]) head++
+        var tail = 0
+        while (tail < previous.length - head && tail < text.length - head &&
+            previous[previous.length - 1 - tail] == text[text.length - 1 - tail]
+        ) tail++
+        if (text.length - head - tail != 1) return null
+        return head to previous.substring(0, head) + previous.substring(previous.length - tail)
     }
 
     /** "9 5/8", "5-1/2" or "7/8" starting at [first], as a decimal; null when the text there is not a fraction. */
@@ -87,7 +97,8 @@ object NumberInput {
         val whole = m.groupValues[1].toBigDecimalOrNull() ?: BigDecimal.ZERO
         val over = m.groupValues[3].toBigDecimalOrNull()?.takeIf { it.signum() != 0 } ?: return null
         val part = m.groupValues[2].toBigDecimal().divide(over, 6, RoundingMode.HALF_UP)
-        return (whole + part).stripTrailingZeros().toPlainString()
+        val sign = if (text.substring(0, first).trimEnd().endsWith('-')) "-" else ""
+        return sign + (whole + part).stripTrailingZeros().toPlainString()
     }
 
     /** Digits, separators and the minus sign of other keyboards as their ASCII forms. */

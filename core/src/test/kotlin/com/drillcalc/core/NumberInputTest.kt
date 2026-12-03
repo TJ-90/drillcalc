@@ -54,6 +54,35 @@ class NumberInputTest {
         assertEquals("13.375", read("13 3/8 in"))
         assertEquals("0.875", read("7/8"))
         assertEquals("7", read("7"))
+        assertEquals("-9.625", read("-9 5/8"))
+        assertEquals("-0.5", read("-1/2"))
+        assertEquals("9.625", NumberInput.parse("-9 5/8"))
+    }
+
+    /** A date is not a fraction; only its first number is read. */
+    @Test
+    fun aDateIsNotAFraction() {
+        assertEquals("12", read("12/5/2026"))
+        assertEquals("2", read("2/3.5"))
+    }
+
+    /** A key typed over a selected digit follows the same rules as a key typed at the caret. */
+    @Test
+    fun aKeyTypedOverASelection() {
+        assertEquals("21.91827", key("21.91827", "21.918,7"))
+        assertEquals("72.431", key("729431", "72,431"))
+        assertEquals("36891", key("36891", "36x91"))
+        assertEquals("7", key("15.5", "7"))
+        assertEquals(".", key("15.5", ","))
+        assertEquals("-", key("15.5", "-"))
+        assertEquals("1.5", key("1.5", "1.5"))
+        assertEquals("15", key("1.5", "15"))
+    }
+
+    @Test
+    fun aDigitCannotGoInFrontOfTheMinusSign() {
+        assertEquals("-4.7", key("-4.7", "1-4.7"))
+        assertEquals("-14.7", key("-4.7", "-14.7"))
     }
 
     @Test
@@ -111,6 +140,10 @@ class NumberInputTest {
         assertEquals("1234567.891", key("1234567.891", "1,234,567.891"))
         assertEquals("6892", NumberInput.edit("6892", "6,892", integer = true))
         assertEquals("0.00001234567891", key("0.00001234567891", "0.00001234567891"))
+        assertEquals("12345.678", key("12345.678", "12,345.678"))
+        assertEquals("999999.999", key("999999.999", "999,999.999"))
+        assertEquals("1000000000", key("1000000000", "1,000,000,000"))
+        assertEquals("0.001", key("0.001", "0.001"))
     }
 
     @Test
