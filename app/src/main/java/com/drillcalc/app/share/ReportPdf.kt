@@ -24,11 +24,14 @@ import kotlin.math.min
 /** Writes a [Report] as an A4 PDF in the cache folder and hands it to the share sheet. */
 object ReportPdf {
     private const val DIR = "reports"
+    private const val STALE_AFTER_MS = 60 * 60 * 1000L
 
     /** Draws [report] and returns the file. Blocking: call it off the main thread. */
     fun write(cacheDir: File, report: Report): File {
         val dir = File(cacheDir, DIR).apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
+        // Only old reports go: an app the previous one was shared to may still be reading it.
+        val cutoff = System.currentTimeMillis() - STALE_AFTER_MS
+        dir.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
         val file = File(dir, fileName(report))
         // Two passes: the first only lays the pages out, so every page can say "page x of y".
         val pages = ReportPainter(report, null, 0).layOut()
