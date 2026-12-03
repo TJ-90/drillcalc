@@ -1,0 +1,421 @@
+{
+  "sheet": "Gotnia Calc",
+  "id": "gotnia-calc",
+  "title": "Gotnia Calc",
+  "blurb": "Track Gotnia thickness against prognosis and time to Najma",
+  "group": "Mud & losses",
+  "icon": "layers",
+  "tint": "brown",
+  "hero": {
+    "cell": "H17",
+    "label": "Remaining Gotnia TVD",
+    "unit": "ft",
+    "dp": 1
+  },
+  "sections": [
+    {
+      "title": "Current position",
+      "footer": "Expected Najma comes from the MWD depth and the previous actual TVD.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "D16",
+          "label": "Current depth MD",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "E16",
+          "label": "Current depth TVD",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "D17",
+          "label": "Expected Najma MD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "E17",
+          "label": "Expected Najma TVD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "H15",
+          "label": "Prognosis total Gotnia TVD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "H16",
+          "label": "Drilled Gotnia TVD",
+          "unit": "ft",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Previous section",
+      "footer": "Prognosis and actual tops come from the office and MLU.",
+      "items": [
+        {
+          "type": "table",
+          "columns": [
+            {
+              "col": "C",
+              "head": "Formation",
+              "dp": 1,
+              "kind": "text"
+            },
+            {
+              "col": "D",
+              "head": "Prognosis MD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "E",
+              "head": "Prognosis TVD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "F",
+              "head": "Actual MD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "G",
+              "head": "Actual TVD",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "J",
+              "head": "Prognosis MD thickness",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "K",
+              "head": "Prognosis TVD thickness",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "L",
+              "head": "Actual MD thickness",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "M",
+              "head": "Actual TVD thickness",
+              "unit": "ft",
+              "dp": 1
+            }
+          ],
+          "firstRow": 5,
+          "lastRow": 5,
+          "layout": "cards",
+          "titleColumn": "C"
+        }
+      ]
+    },
+    {
+      "title": "Gotnia formations",
+      "footer": "Expected MD comes from MWD. Expected TVD is the previous actual TVD plus thickness. Delta is actual minus prognosis TVD thickness.",
+      "items": [
+        {
+          "type": "table",
+          "columns": [
+            {
+              "col": "C",
+              "head": "Formation",
+              "dp": 1,
+              "kind": "text"
+            },
+            {
+              "col": "D",
+              "head": "Prognosis MD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "E",
+              "head": "Prognosis TVD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "F",
+              "head": "Actual MD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "G",
+              "head": "Actual TVD",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "H",
+              "head": "Expected MD",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "I",
+              "head": "Expected TVD",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "J",
+              "head": "Prognosis MD thickness",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "K",
+              "head": "Prognosis TVD thickness",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "L",
+              "head": "Actual MD thickness",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "M",
+              "head": "Actual TVD thickness",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "N",
+              "head": "Delta TVD thickness",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "O",
+              "head": "Expected TVD thickness",
+              "unit": "ft",
+              "dp": 1
+            }
+          ],
+          "firstRow": 6,
+          "lastRow": 11,
+          "layout": "cards",
+          "titleColumn": "C"
+        }
+      ]
+    },
+    {
+      "title": "Top of Najma",
+      "items": [
+        {
+          "type": "table",
+          "columns": [
+            {
+              "col": "C",
+              "head": "Formation",
+              "dp": 1,
+              "kind": "text"
+            },
+            {
+              "col": "D",
+              "head": "Prognosis MD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "E",
+              "head": "Prognosis TVD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "H",
+              "head": "Expected MD",
+              "unit": "ft",
+              "dp": 1
+            },
+            {
+              "col": "I",
+              "head": "Expected TVD",
+              "unit": "ft",
+              "dp": 1
+            }
+          ],
+          "firstRow": 12,
+          "lastRow": 12,
+          "layout": "cards",
+          "titleColumn": "C"
+        }
+      ]
+    },
+    {
+      "title": "Gotnia totals",
+      "items": [
+        {
+          "type": "out",
+          "cell": "P6",
+          "label": "Total prognosis MD thickness",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "Q6",
+          "label": "Total prognosis TVD thickness",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "R6",
+          "label": "Total actual TVD thickness",
+          "unit": "ft",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "S6",
+          "label": "Total expected TVD thickness",
+          "unit": "ft",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "N13",
+          "label": "Sum of delta",
+          "unit": "ft",
+          "strong": true,
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "title": "Time through Hith",
+      "items": [
+        {
+          "type": "table",
+          "columns": [
+            {
+              "col": "C",
+              "head": "Formation",
+              "dp": 1,
+              "kind": "text"
+            },
+            {
+              "col": "D",
+              "head": "Prognosis MD thickness",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "G",
+              "head": "ROP with connection",
+              "unit": "ft/hr",
+              "dp": 0
+            },
+            {
+              "col": "H",
+              "head": "Planned time",
+              "unit": "hr",
+              "dp": 1
+            },
+            {
+              "col": "E",
+              "head": "Remaining to prognosis top",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "F",
+              "head": "Remaining to expected top",
+              "unit": "ft",
+              "dp": 0
+            }
+          ],
+          "firstRow": 21,
+          "lastRow": 21,
+          "layout": "cards",
+          "titleColumn": "C"
+        }
+      ]
+    },
+    {
+      "title": "Time through Gotnia",
+      "items": [
+        {
+          "type": "table",
+          "columns": [
+            {
+              "col": "C",
+              "head": "Formation",
+              "dp": 1,
+              "kind": "text"
+            },
+            {
+              "col": "D",
+              "head": "Prognosis MD thickness",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "G",
+              "head": "ROP with connection",
+              "unit": "ft/hr",
+              "dp": 0
+            },
+            {
+              "col": "H",
+              "head": "Planned time",
+              "unit": "hr",
+              "dp": 1
+            },
+            {
+              "col": "E",
+              "head": "Remaining to prognosis top",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "F",
+              "head": "Remaining to expected top",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "I",
+              "head": "Remaining time",
+              "unit": "hr",
+              "dp": 1
+            }
+          ],
+          "firstRow": 22,
+          "lastRow": 27,
+          "layout": "cards",
+          "titleColumn": "C"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Gotnia thickness tracking: prognosis, actual and expected formation tops with their thicknesses.",
+    "Actual tops are entered from the MLU. Expected tops use MWD depth, then actual TVD plus thickness.",
+    "ROP with connection is the average rate including connections, used for planned and remaining hours."
+  ]
+}

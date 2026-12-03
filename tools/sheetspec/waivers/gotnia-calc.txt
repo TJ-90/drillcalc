@@ -1,0 +1,1 @@
+E28:F28 Base Gotnia row looks up G13/H13, which are blank in the sheet, so it can never produce a value.
