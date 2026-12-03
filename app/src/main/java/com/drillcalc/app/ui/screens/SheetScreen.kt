@@ -182,7 +182,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit) {
         spec.hero?.let { hero ->
             val v = values[spec.ref(hero.cell)]
             Card {
-                HeroNumber(hero.label, v.number(), hero.dp, hero.unit ?: "", tint, text = v.display(hero.dp))
+                HeroNumber(hero.label, v.number(), hero.dp, hero.unit?.takeIf { v is CellValue.Num } ?: "", tint, text = v.display(hero.dp))
             }
         }
         spec.sections.forEach { section -> SectionView(section, state, tint) }
@@ -266,7 +266,7 @@ private fun RowItem(item: Item, state: SheetState) {
             } else if (target != null && WellDataCells.isEditable(state.vm.data, target) && v is CellValue.Num) {
                 InputRow(item.label, item.unit, null, "number", emptyList(), target, state, linked = true)
             } else {
-                LinkedValueRow(item.label, v.display(item.dp), item.unit)
+                LinkedValueRow(item.label, v.display(item.dp), item.unit.takeIf { v is CellValue.Num })
             }
         }
         is Note -> Text(item.text, style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp))
@@ -287,7 +287,7 @@ private fun InputRow(label: String, unit: String?, hint: String?, kind: String, 
                 MenuRow(label, choices, choices.getOrNull(selected) ?: text, { it }, { state.setChoice(ref, it) }, sub = hint)
             }
         }
-        "text" -> TextFieldRow(label, (current as? CellValue.Text)?.s ?: current.display(4).takeIf { it != DASH } ?: "", { state.setText(ref, it) }, maxLength = 40)
+        "text" -> TextFieldRow(label, (current as? CellValue.Text)?.s ?: (current as? CellValue.Num)?.let { current.display(4) } ?: "", { state.setText(ref, it) }, maxLength = 40)
         "datetime" -> DateTimeRow(label, current.number()) { state.setNumber(ref, it) }
         else -> OptionalNumberRow(label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked)
     }
@@ -489,7 +489,7 @@ private fun CardsTable(table: Table, rows: List<Int>, state: SheetState) {
         shown.forEach { row ->
             val title = table.titleColumn?.let { letter ->
                 val col = table.columns.firstOrNull { it.col == letter }
-                state.input(CellRef(state.spec.sheet, "$letter$row")).display(col?.dp ?: 0, col?.kind ?: "number").takeIf { it != DASH }
+                state.input(CellRef(state.spec.sheet, "$letter$row")).takeIf { it !is CellValue.Err }.display(col?.dp ?: 0, col?.kind ?: "number").takeIf { it != DASH }
             } ?: "Row ${row - table.firstRow + 1}"
             InsetGroup(header = title) {
                 table.columns.filter { it.col != table.titleColumn || !state.isFormula(CellRef(state.spec.sheet, "${it.col}$row")) }.forEach { col ->
