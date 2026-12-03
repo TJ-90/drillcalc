@@ -1,0 +1,75 @@
+{
+  "sheet": "CSG HYDRAULICING FORCE",
+  "id": "csg-hydraulicing-force",
+  "title": "Casing Hydraulicing Force",
+  "blurb": "Will the casing float or hydraulic during cementing?",
+  "group": "Casing & liner",
+  "icon": "compress",
+  "tint": "indigo",
+  "hero": {"cell": "I10", "label": "Net force while pumping", "unit": "klbs", "dp": 1},
+  "sections": [
+    {
+      "title": "Casing string",
+      "items": [
+        {"type": "in", "cell": "B1", "label": "Multiple casing strings?", "kind": "choice", "choices": ["YES", "NO"]},
+        {"type": "in", "cell": "B2", "label": "Casing OD", "unit": "in", "hint": "Bottom string if multiple"},
+        {"type": "in", "cell": "B3", "label": "Casing weight", "unit": "ppf", "hint": "Bottom string if multiple"},
+        {"type": "in", "cell": "B4", "label": "Casing length", "unit": "ft", "hint": "Bottom string if multiple"},
+        {"type": "in", "cell": "B5", "label": "Top casing OD", "unit": "in", "hint": "Multiple strings only"},
+        {"type": "in", "cell": "B6", "label": "Top casing weight", "unit": "ppf", "hint": "Multiple strings only"},
+        {"type": "in", "cell": "B7", "label": "Top casing length", "unit": "ft", "hint": "Set 0 for a single string"},
+        {"type": "in", "cell": "B8", "label": "Shoe track", "unit": "ft"},
+        {"type": "out", "cell": "B9", "label": "Casing length excl. shoe track", "unit": "ft", "dp": 0}
+      ]
+    },
+    {
+      "title": "Mud and cement",
+      "items": [
+        {"type": "in", "cell": "B16", "label": "Mud weight in well", "unit": "ppg"},
+        {"type": "out", "cell": "B17", "label": "Buoyancy factor, mud", "dp": 2},
+        {"type": "in", "cell": "B10", "label": "Lead slurry length", "unit": "ft"},
+        {"type": "in", "cell": "B11", "label": "Lead slurry weight", "unit": "ppg"},
+        {"type": "out", "cell": "B12", "label": "Buoyancy factor, lead slurry", "dp": 2},
+        {"type": "in", "cell": "B13", "label": "Tail slurry length", "unit": "ft"},
+        {"type": "in", "cell": "B14", "label": "Tail slurry weight", "unit": "ppg"},
+        {"type": "out", "cell": "B15", "label": "Buoyancy factor, tail slurry", "dp": 2},
+        {"type": "in", "cell": "B18", "label": "Max circulating pump pressure", "unit": "psi"}
+      ]
+    },
+    {
+      "title": "Stab-in cementing",
+      "items": [
+        {"type": "in", "cell": "B21", "label": "Stab-in cementing?", "kind": "choice", "choices": ["YES", "NO"]},
+        {"type": "in", "cell": "B19", "label": "Stinger DP size", "unit": "in"},
+        {"type": "in", "cell": "B20", "label": "Stinger DP weight", "unit": "ppf"},
+        {"type": "out", "cell": "B22", "label": "Stinger length", "unit": "ft", "dp": 0, "hint": "Surface to float collar"},
+        {"type": "out", "cell": "I8", "label": "Stinger cross-sectional area", "unit": "sq in", "dp": 2},
+        {"type": "out", "cell": "I9", "label": "Net force on stinger", "unit": "klbs", "dp": 2, "hint": "Positive means downward"}
+      ]
+    },
+    {
+      "title": "Pressures",
+      "items": [
+        {"type": "out", "cell": "I1", "label": "Casing cross-sectional area", "unit": "sq in", "dp": 2},
+        {"type": "out", "cell": "I2", "label": "Hydrostatic outside", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "I3", "label": "Hydrostatic inside", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "I4", "label": "Differential pressure", "unit": "psi", "dp": 1, "hint": "Positive acts upward"}
+      ]
+    },
+    {
+      "title": "Forces on casing",
+      "items": [
+        {"type": "out", "cell": "I5", "label": "Downward weight of casing", "unit": "klbs", "dp": 1},
+        {"type": "out", "cell": "I6", "label": "Upward force against casing", "unit": "klbs", "dp": 1},
+        {"type": "out", "cell": "I7", "label": "Upward force from pumping", "unit": "klbs", "dp": 1},
+        {"type": "out", "cell": "I11", "label": "Net force without pumps", "unit": "klbs", "dp": 1, "strong": true, "hint": "Positive means downward"},
+        {"type": "out", "cell": "I12", "label": "Pressure needed to lift casing", "unit": "psi", "dp": 0, "strong": true}
+      ]
+    }
+  ],
+  "notes": [
+    "Net force is positive when it acts downward. A negative net force while pumping means the casing tends to lift.",
+    "For a single string set the top casing length to 0.",
+    "Net force while pumping = downward weight - upward force against casing - upward force from pumping."
+  ]
+}
