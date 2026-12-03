@@ -1,0 +1,340 @@
+{
+  "sheet": "Whipstock Fishing",
+  "id": "whipstock-fishing",
+  "title": "Whipstock Fishing",
+  "blurb": "Depth to whipstock fish and tool stack for the retrieval",
+  "group": "Stuck pipe & fishing",
+  "icon": "anchor",
+  "tint": "mint",
+  "hero": {
+    "cell": "O3",
+    "label": "Depth to top of fish",
+    "unit": "ft",
+    "dp": 2
+  },
+  "sections": [
+    {
+      "title": "Depth references",
+      "footer": "Fish depths are worked up from the depth at the bottom of the stack and compared with the final stand measure-in.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "O44",
+          "label": "Depth at bottom of fish stack",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "R2",
+          "label": "Final stand measure-in depth",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "Q27",
+          "label": "Tagged depth",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "K20",
+          "label": "Top section length",
+          "unit": "ft",
+          "hint": "Above item 1"
+        },
+        {
+          "type": "out",
+          "cell": "R3",
+          "label": "Fish top below final stand",
+          "dp": 2,
+          "unit": "ft"
+        }
+      ]
+    },
+    {
+      "title": "Offsets below top of fish",
+      "footer": "Each offset is a distance below the top of fish, shown as a depth and against the final stand.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "H5",
+          "label": "Offset 1",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O6",
+          "label": "Depth at offset 1",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "R6",
+          "label": "Offset 1 vs final stand",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "H8",
+          "label": "Offset 2",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O8",
+          "label": "Depth at offset 2",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "R8",
+          "label": "Offset 2 vs final stand",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "H9",
+          "label": "Offset 3",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O9",
+          "label": "Depth at offset 3",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "R9",
+          "label": "Offset 3 vs final stand",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "I10",
+          "label": "Offset 4",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O10",
+          "label": "Depth at offset 4",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "R10",
+          "label": "Offset 4 vs final stand",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "S10",
+          "label": "Offset 5",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "T10",
+          "label": "Depth at offset 5",
+          "dp": 2,
+          "unit": "ft"
+        }
+      ]
+    },
+    {
+      "title": "Fish stack, top items",
+      "footer": "Items are numbered from the top. Lengths are measured down the stack.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B21",
+          "label": "Item 1 OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "I21",
+          "label": "Item 1 length",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O21",
+          "label": "Depth at top of item 1",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B25",
+          "label": "Item 2 OD",
+          "unit": "in",
+          "hint": "Hinge section"
+        },
+        {
+          "type": "in",
+          "cell": "I25",
+          "label": "Item 2 length",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O23",
+          "label": "Depth at top of item 2",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B29",
+          "label": "Item 3 OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "I29",
+          "label": "Item 3 length",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O28",
+          "label": "Depth at top of item 3",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "I31",
+          "label": "Item 4 length",
+          "unit": "ft"
+        }
+      ]
+    },
+    {
+      "title": "Fish stack, bottom items",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B35",
+          "label": "Item 5 OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "I35",
+          "label": "Item 5 length",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O32",
+          "label": "Depth at top of item 5",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B40",
+          "label": "Item 6 OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "I40",
+          "label": "Item 6 length",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O38",
+          "label": "Depth at top of item 6",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B43",
+          "label": "Item 7 OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "I43",
+          "label": "Item 7 length",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "O42",
+          "label": "Depth at top of item 7",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "L24",
+          "label": "Length of items 2 to 7",
+          "unit": "ft",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "N29",
+          "label": "Total fish stack length",
+          "unit": "ft",
+          "dp": 2,
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Washover and fishneck",
+      "items": [
+        {
+          "type": "out",
+          "cell": "R25",
+          "label": "Washover vs final stand",
+          "dp": 2,
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "R27",
+          "label": "Fishneck depth",
+          "dp": 2,
+          "unit": "ft",
+          "hint": "Top of item 2 + 9 in hinge - 7 in fishneck"
+        },
+        {
+          "type": "in",
+          "cell": "W22",
+          "label": "Stand + single depth",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "W23",
+          "label": "Fishneck below stand + single",
+          "dp": 2,
+          "unit": "ft",
+          "hint": "11.25 in overshot measure-in"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Break bolt: 60 klbs.",
+    "Hinge pin: 150 klbs. Hinge is 9 in from the top and the fishneck is 7 in from the bottom.",
+    "Whipstock face has a 2° ramp."
+  ]
+}

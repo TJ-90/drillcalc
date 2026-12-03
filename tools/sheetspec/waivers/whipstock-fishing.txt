@@ -1,0 +1,1 @@
+K35 only feeds scratch cell Q34 (tagged depth plus stack lengths, no label); Q34 and R31 are unlabelled scratch results with a hard-coded 6536.3
