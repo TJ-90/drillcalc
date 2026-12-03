@@ -121,32 +121,33 @@ python tools/sheetspec/validate.py --strict --write-index
 `tools/sheetspec/AUTHORING.md` is the recipe for writing a spec; `tools/workbook/dump.py "Sheet Name"` prints a sheet
 row by row.
 
-## Stable signing (optional)
+## Release signing
 
-Android only installs an update over an existing app if both are signed with the same key. Without any setup,
-CI signs with a debug key that it caches between runs. That keeps updates installable, but GitHub evicts a cache
-after 7 days without use, and the next build then gets a new key, so you have to uninstall the old app before
-installing it.
-
-For a permanent key, create one once and add it as repository secrets (*Settings → Secrets and variables →
-Actions*):
-
-```bash
-keytool -genkeypair -v -keystore drillcalc.jks -alias drillcalc -keyalg RSA -keysize 2048 -validity 10000
-```
-
-```bash
-base64 -w0 drillcalc.jks
-```
+Android only installs an update over an existing app if both are signed with the same key. Releases are signed
+with one permanent key. CI reads it from four repository secrets and refuses to build when the key it finds is not
+the one whose fingerprint is recorded in `app/release-cert.sha256`. It also checks that the finished APK carries
+that certificate.
 
 | Secret | Value |
 |---|---|
-| `DRILLCALC_KEYSTORE_BASE64` | output of the `base64` command |
+| `DRILLCALC_KEYSTORE_BASE64` | the keystore file, base64-encoded |
 | `DRILLCALC_KEYSTORE_PASSWORD` | keystore password |
 | `DRILLCALC_KEY_ALIAS` | `drillcalc` |
 | `DRILLCALC_KEY_PASSWORD` | key password |
 
-Keep `drillcalc.jks` private and out of the repository.
+The keystore file and its password are kept outside the repository by the owner. GitHub cannot show a secret
+again, so that copy is the only one that can be recovered: if it is lost, later versions cannot install over
+earlier ones.
+
+Releases up to 1.1.25 were signed with a different key for each build. Uninstall them once before installing a
+later version.
+
+Replacing the key breaks updates for everyone who has the app. To do it anyway, create a keystore, set the four
+secrets from it, and put the SHA-256 fingerprint that `keytool -list` prints in `app/release-cert.sha256`:
+
+```bash
+keytool -genkeypair -keystore drillcalc.jks -storetype PKCS12 -alias drillcalc -keyalg RSA -keysize 4096 -validity 18250
+```
 
 ## Project layout
 

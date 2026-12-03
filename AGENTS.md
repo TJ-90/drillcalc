@@ -26,10 +26,10 @@ possible bug: a drilling engineer acts on what the screen shows.
   to build `:app` locally.
 - Branch builds use the app id `com.drillcalc.app.dev` and `app/dev.keystore`. Pushes to `main` publish a Release
   named `1.1.<run number>`.
-- Releases are signed with the keystore in the `DRILLCALC_KEYSTORE_BASE64`, `DRILLCALC_KEYSTORE_PASSWORD`,
-  `DRILLCALC_KEY_ALIAS` and `DRILLCALC_KEY_PASSWORD` secrets. While those are unset, each release gets a key made
-  for that build and cannot install over the previous release. Do not rely on the cached debug key. Say so when
-  handing over a release link.
+- Releases are signed with the permanent key in the `DRILLCALC_KEYSTORE_*` secrets. CI fails when that key or
+  the finished APK does not match `app/release-cert.sha256`. Never change that file or those secrets unless the
+  owner asks: a different key stops every installed copy from updating. Releases up to 1.1.25 used other keys
+  and must be uninstalled once.
 - Python tools run from the repo root with the project venv: `.venv/bin/python` (needs `openpyxl`, `pillow`).
 - Wait for the CI build of HEAD and install it on the attached phone: `tools/ci/phone.sh`
 

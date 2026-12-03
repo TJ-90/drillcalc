@@ -12,7 +12,7 @@ val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 // CI builds from branches other than main install beside the released app instead of replacing it.
 val devBuild = System.getenv("DRILLCALC_DEV") == "true"
 
-// Optional permanent signing key (see README → "Stable signing"). Falls back to the debug key.
+// The permanent release key (see README → "Release signing"). Without it a build falls back to the debug key.
 val keystorePath: String? = System.getenv("DRILLCALC_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
 
 android {

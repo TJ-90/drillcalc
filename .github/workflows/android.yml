@@ -38,7 +38,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       # Without a release keystore the APK is signed with the debug key. Caching that key keeps the
-      # signature stable between builds so new APKs install over old ones (see README → Stable signing).
+      # signature stable between builds so new APKs install over old ones (see README → Release signing).
       - name: Restore debug signing key
         if: env.HAS_KEYSTORE != 'true'
         uses: actions/cache@v4
@@ -53,6 +53,18 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "DRILLCALC_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      # A release signed with any other key could not install over the copies already on phones.
+      - name: Check the release key
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          DRILLCALC_KEYSTORE_PASSWORD: ${{ secrets.DRILLCALC_KEYSTORE_PASSWORD }}
+          DRILLCALC_KEY_ALIAS: ${{ secrets.DRILLCALC_KEY_ALIAS }}
+        run: |
+          got=$(keytool -list -keystore "$DRILLCALC_KEYSTORE" -storepass:env DRILLCALC_KEYSTORE_PASSWORD -alias "$DRILLCALC_KEY_ALIAS" | grep -o 'SHA-256): .*' | cut -d' ' -f2)
+          want=$(cat app/release-cert.sha256)
+          [ "$got" = "$want" ] || { echo "::error::The release key ($got) is not the one recorded in app/release-cert.sha256"; exit 1; }
+          echo "Release key matches app/release-cert.sha256"
 
       - name: Test calculation engine against the workbook
         run: ./gradlew :core:test --stacktrace 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
@@ -99,6 +111,18 @@ jobs:
             [ -n "$fails" ] && echo "::error title=Failures ($f)::$fails"
           done
           exit 0
+
+      # Branch builds carry the development key, so there the certificate is only printed.
+      - name: Check the APK signature
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          got=$("$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+          want=$(tr -d ':\n' < app/release-cert.sha256 | tr 'A-F' 'a-f')
+          echo "APK signer certificate: $got"
+          [ -n "$got" ] || { echo "::error::Could not read the APK's signer certificate"; exit 1; }
+          if [ "$DRILLCALC_DEV" != "true" ] && [ "$HAS_KEYSTORE" = "true" ] && [ "$got" != "$want" ]; then
+            echo "::error::The APK is not signed with the release key recorded in app/release-cert.sha256"; exit 1
+          fi
 
       - name: Name the APK
         id: apk
