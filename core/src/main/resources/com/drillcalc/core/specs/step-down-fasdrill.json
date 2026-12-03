@@ -1,0 +1,38 @@
+{
+  "sheet": "STEP DOWN FASDRILL",
+  "id": "step-down-fasdrill",
+  "title": "Step-down Fasdrill",
+  "blurb": "Surface pressure to hold as cement is displaced below the Fasdrill",
+  "group": "Well control",
+  "icon": "down",
+  "tint": "purple",
+  "hero": {"cell": "D5", "label": "Max pumping pressure at start", "unit": "psi", "dp": 0},
+  "sections": [
+    {
+      "title": "Step-down schedule",
+      "footer": "Starts from the max applied surface pressure on FASDRILL and drops with each displaced volume. Pumping pressure adds a fixed margin. Read the rows up to the displacement you need.",
+      "items": [
+        {"type": "table", "firstRow": 5, "lastRow": 55, "columns": [
+          {"col": "B", "head": "Displacement", "unit": "bbl", "dp": 0},
+          {"col": "C", "head": "Max surface pressure", "unit": "psi", "dp": 0},
+          {"col": "D", "head": "Max pumping pressure", "unit": "psi", "dp": 0},
+          {"col": "E", "head": "EMW in string", "unit": "ppg", "dp": 2}
+        ]}
+      ]
+    },
+    {
+      "title": "Pressure vs displacement",
+      "items": [
+        {"type": "chart", "x": "B5:B55", "xLabel": "Displacement (bbl)", "yLabel": "Pressure (psi)",
+          "series": [
+            {"range": "C5:C55", "label": "Max surface pressure"},
+            {"range": "D5:D55", "label": "Max pumping pressure"}
+          ]}
+      ]
+    }
+  ],
+  "notes": [
+    "Consider the schedule only up to the required displacement and ignore the later rows.",
+    "Each displacement step lowers the allowed surface pressure by the pressure drop per 10 bbl from the FASDRILL screen."
+  ]
+}
