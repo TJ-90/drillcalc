@@ -1,0 +1,1 @@
+C21:H21 echo of the right-hand torque stages in row 18 (same values, used as the release-torque ladder)

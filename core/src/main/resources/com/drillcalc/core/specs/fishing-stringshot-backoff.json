@@ -1,0 +1,363 @@
+{
+  "sheet": "Fishing (Stringshot & backoff)",
+  "id": "fishing-stringshot-backoff",
+  "title": "String Shot & Back-off",
+  "blurb": "Torque and minimum weight for a string shot back-off",
+  "group": "Stuck pipe & fishing",
+  "icon": "bolt",
+  "tint": "red",
+  "hero": {
+    "cell": "C35",
+    "label": "Minimum weight on string",
+    "unit": "klbs",
+    "dp": 1,
+    "hint": "Do not go below this weight while applying left-hand torque"
+  },
+  "sections": [
+    {
+      "title": "Stuck string",
+      "items": [
+        {
+          "type": "in",
+          "cell": "C1",
+          "label": "Free point depth",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "C2",
+          "label": "String bottom",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "C7",
+          "label": "Well inclination",
+          "unit": "deg"
+        },
+        {
+          "type": "in",
+          "cell": "C6",
+          "label": "Air weight of stuck string",
+          "unit": "klbs"
+        },
+        {
+          "type": "in",
+          "cell": "C4",
+          "label": "Mud weight",
+          "unit": "ppg"
+        },
+        {
+          "type": "out",
+          "cell": "C5",
+          "label": "Buoyancy factor",
+          "dp": 3
+        }
+      ]
+    },
+    {
+      "title": "Weights and torque limit",
+      "footer": "Record pick-up, slack-off and neutral weight including the top drive.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "C11",
+          "label": "Pick-up weight",
+          "unit": "klbs"
+        },
+        {
+          "type": "in",
+          "cell": "C12",
+          "label": "Slack-off weight",
+          "unit": "klbs"
+        },
+        {
+          "type": "in",
+          "cell": "C13",
+          "label": "Neutral weight",
+          "unit": "klbs"
+        },
+        {
+          "type": "out",
+          "cell": "C10",
+          "label": "Highest recorded weight",
+          "dp": 2,
+          "unit": "klbs"
+        },
+        {
+          "type": "in",
+          "cell": "C3",
+          "label": "Make-up torque, weakest joint",
+          "unit": "kft.lbs"
+        }
+      ]
+    },
+    {
+      "title": "Left-hand torque to apply",
+      "footer": "Apply 50 to 70% of the weakest joint make-up torque.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "C33",
+          "label": "Lower torque limit (50%)",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "out",
+          "cell": "D33",
+          "label": "Upper torque limit (70%)",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "C34",
+          "label": "Left-hand torque chosen",
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "out",
+          "cell": "B37",
+          "label": "Left-hand torque instruction",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Right-hand torque test",
+      "footer": "Tighten in stages at neutral weight, count turns in, release slowly and count turns out. Repeat until turns in equal turns out.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B17",
+          "label": "Tightening instruction",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Right-hand torque, stages 1 to 3",
+      "items": [
+        {
+          "type": "in",
+          "cell": "C18",
+          "label": "Stage 1 torque",
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "C19",
+          "label": "Stage 1 turns in",
+          "unit": "turns"
+        },
+        {
+          "type": "in",
+          "cell": "C22",
+          "label": "Stage 1 turns out",
+          "unit": "turns"
+        },
+        {
+          "type": "out",
+          "cell": "D18",
+          "label": "Stage 2 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "D19",
+          "label": "Stage 2 turns in",
+          "unit": "turns"
+        },
+        {
+          "type": "in",
+          "cell": "D22",
+          "label": "Stage 2 turns out",
+          "unit": "turns"
+        },
+        {
+          "type": "out",
+          "cell": "E18",
+          "label": "Stage 3 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "E19",
+          "label": "Stage 3 turns in",
+          "unit": "turns"
+        },
+        {
+          "type": "in",
+          "cell": "E22",
+          "label": "Stage 3 turns out",
+          "unit": "turns"
+        }
+      ]
+    },
+    {
+      "title": "Right-hand torque, stages 4 to 6",
+      "items": [
+        {
+          "type": "out",
+          "cell": "F18",
+          "label": "Stage 4 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "F19",
+          "label": "Stage 4 turns in",
+          "unit": "turns"
+        },
+        {
+          "type": "in",
+          "cell": "F22",
+          "label": "Stage 4 turns out",
+          "unit": "turns"
+        },
+        {
+          "type": "out",
+          "cell": "G18",
+          "label": "Stage 5 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "G19",
+          "label": "Stage 5 turns in",
+          "unit": "turns"
+        },
+        {
+          "type": "in",
+          "cell": "G22",
+          "label": "Stage 5 turns out",
+          "unit": "turns"
+        },
+        {
+          "type": "out",
+          "cell": "H18",
+          "label": "Stage 6 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "H19",
+          "label": "Stage 6 turns in",
+          "unit": "turns"
+        },
+        {
+          "type": "in",
+          "cell": "H22",
+          "label": "Stage 6 turns out",
+          "unit": "turns"
+        }
+      ]
+    },
+    {
+      "title": "Left-hand torque, stages 1 to 3",
+      "items": [
+        {
+          "type": "in",
+          "cell": "C37",
+          "label": "Stage 1 torque",
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "C38",
+          "label": "Stage 1 turns",
+          "unit": "turns"
+        },
+        {
+          "type": "out",
+          "cell": "D37",
+          "label": "Stage 2 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "D38",
+          "label": "Stage 2 turns",
+          "unit": "turns"
+        },
+        {
+          "type": "out",
+          "cell": "E37",
+          "label": "Stage 3 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "E38",
+          "label": "Stage 3 turns",
+          "unit": "turns"
+        }
+      ]
+    },
+    {
+      "title": "Left-hand torque, stages 4 to 6",
+      "items": [
+        {
+          "type": "out",
+          "cell": "F37",
+          "label": "Stage 4 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "F38",
+          "label": "Stage 4 turns",
+          "unit": "turns"
+        },
+        {
+          "type": "out",
+          "cell": "G37",
+          "label": "Stage 5 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "G38",
+          "label": "Stage 5 turns",
+          "unit": "turns"
+        },
+        {
+          "type": "out",
+          "cell": "H37",
+          "label": "Stage 6 torque",
+          "dp": 1,
+          "unit": "kft.lbs"
+        },
+        {
+          "type": "in",
+          "cell": "H38",
+          "label": "Stage 6 turns",
+          "unit": "turns"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "1. Record pick-up, slack-off and neutral weight (including the top drive).",
+    "2. Reciprocate the string a couple of times to release any locked torque.",
+    "3. Tighten the string (right-hand) to the torque of the weakest joint, in stages, keeping neutral weight. Reciprocate between pick-up weight + 10 klbs and neutral weight at each stage and count the turns.",
+    "4. Release the torque slowly at neutral weight, in stages, and count the reverse turns.",
+    "5. Repeat tightening and release until turns in equal turns out.",
+    "6. Fire the jar before running wireline for the string shot, to avoid accidental firing of the jar while the explosive is on board.",
+    "7. Run wireline through the gooseneck and stop 1000 ft before the string shot depth.",
+    "8. Transmit left-hand torque: 50 to 70% of the weakest joint make-up torque. Do not go below the minimum weight shown.",
+    "9. Apply left-hand torque in stages up to the chosen value while reciprocating between the minimum weight and the highest recorded weight.",
+    "10. Lock the rotary or keep the throttle, run wireline to bottom for the final correlation, and call the rig floor to confirm torque is trapped.",
+    "11. Shoot. After the shot the torque and weight will drop and a jerk will be seen on the sheaves."
+  ]
+}
