@@ -17,6 +17,15 @@
       "title": "Formation strength",
       "items": [
         {
+          "type": "check",
+          "cell": "AA1",
+          "level": "stop"
+        },
+        {
+          "type": "check",
+          "cell": "AA2"
+        },
+        {
           "type": "out",
           "cell": "C3",
           "label": "LOT / FIT value (EMW)",

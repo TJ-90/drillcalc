@@ -18,6 +18,26 @@
       "footer": "Linked values come from Well & Hole and Well Control.",
       "items": [
         {
+          "type": "check",
+          "cell": "AA1"
+        },
+        {
+          "type": "check",
+          "cell": "AA2"
+        },
+        {
+          "type": "check",
+          "cell": "AA3"
+        },
+        {
+          "type": "check",
+          "cell": "AA4"
+        },
+        {
+          "type": "check",
+          "cell": "AA5"
+        },
+        {
           "type": "in",
           "cell": "C5",
           "label": "Current mud weight",

@@ -18,6 +18,10 @@
       "footer": "Linked values come from Input Data. ROP is in m/hr as SPE 27486 uses it.",
       "items": [
         {
+          "type": "check",
+          "cell": "AA1"
+        },
+        {
           "type": "link",
           "cell": "C5",
           "label": "Hole size (gauge)",

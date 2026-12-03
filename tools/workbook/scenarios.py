@@ -244,7 +244,7 @@ SCENARIOS = {
     },
     # One or two representative inputs on every calculator the scenarios above leave at their saved values.
     'spread': {
-        **at('Kick Tolerance', C5=14.8, C16=0.15),
+        **at('Kick Tolerance', C5=14.8, C16=0.15, C17=0.3, C11=9500),
         **at('Influx Analysis', C6=6500),
         **at('FIT CALC', B6=9400, B8=16.2),
         **at('FASDRILL', B22=250, Q15=15.5),

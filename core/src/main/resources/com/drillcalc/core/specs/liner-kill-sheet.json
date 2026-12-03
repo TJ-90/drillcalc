@@ -18,6 +18,15 @@
       "footer": "Linked values come from INPUT DATA.",
       "items": [
         {
+          "type": "check",
+          "cell": "AA1",
+          "level": "stop"
+        },
+        {
+          "type": "check",
+          "cell": "AA2"
+        },
+        {
           "type": "link",
           "cell": "C4",
           "label": "LOT / FIT value (EMW)",

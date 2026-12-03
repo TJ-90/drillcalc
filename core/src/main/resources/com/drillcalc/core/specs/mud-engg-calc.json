@@ -12,6 +12,10 @@
       "footer": "Every calculator below reads densities in the density unit and volumes in the volume unit chosen here.",
       "items": [
         {
+          "type": "check",
+          "cell": "AA1"
+        },
+        {
           "type": "in",
           "cell": "B2",
           "label": "Density unit",
