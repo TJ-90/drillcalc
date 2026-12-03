@@ -72,6 +72,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
@@ -264,6 +269,20 @@ private fun sanitize(raw: String, integer: Boolean, signed: Boolean = false): St
     return sb.toString()
 }
 
+/**
+ * Enter on a hardware keyboard ends editing and goes no further. Unhandled, the key reaches the next focusable
+ * control, which is the Back button, and the calculator closes.
+ */
+@Composable
+fun Modifier.doneOnEnter(): Modifier {
+    val focusManager = LocalFocusManager.current
+    return onPreviewKeyEvent { event ->
+        if (event.key != Key.Enter && event.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+        if (event.type == KeyEventType.KeyUp) focusManager.clearFocus()
+        true
+    }
+}
+
 /** The look shared by everything the user can type into: a tinted box with accent-coloured text. */
 @Composable
 fun Modifier.inputBox(focused: Boolean): Modifier {
@@ -344,6 +363,7 @@ fun OptionalNumberField(
         },
         modifier = modifier
             .width(inputWidth(shown.text, textStyle))
+            .doneOnEnter()
             .focusRequester(focusRequester)
             .onFocusChanged {
                 // Switch to the raw number in the same pass that takes focus, so no key event sees grouped text.
@@ -486,7 +506,7 @@ fun TextBox(value: String, onValueChange: (String) -> Unit, modifier: Modifier =
     BasicTextField(
         value = value,
         onValueChange = { onValueChange(it.take(maxLength)) },
-        modifier = modifier.width(inputWidth(value.ifEmpty { placeholder }, style, max = 220.dp)).onFocusChanged { focused = it.isFocused },
+        modifier = modifier.width(inputWidth(value.ifEmpty { placeholder }, style, max = 220.dp)).doneOnEnter().onFocusChanged { focused = it.isFocused },
         textStyle = style,
         singleLine = true,
         cursorBrush = SolidColor(c.accent),
@@ -521,7 +541,7 @@ fun TextFieldRow(label: String, value: String, onValueChange: (String) -> Unit, 
         BasicTextField(
             value = value,
             onValueChange = { onValueChange(it.take(maxLength)) },
-            modifier = Modifier.width(inputWidth(value, fieldStyle)).focusRequester(fr).onFocusChanged { focused = it.isFocused },
+            modifier = Modifier.width(inputWidth(value, fieldStyle)).doneOnEnter().focusRequester(fr).onFocusChanged { focused = it.isFocused },
             textStyle = fieldStyle,
             singleLine = true,
             cursorBrush = SolidColor(c.accent),
