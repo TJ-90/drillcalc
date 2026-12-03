@@ -34,7 +34,7 @@ data class CellRef(val sheet: String, val addr: String)
  * every sheet's constants and formulas. Immutable and safe to share between threads. Sheets load
  * lazily, so opening one calculator does not parse the whole workbook.
  */
-class Workbook private constructor(private val read: (String) -> String) {
+class Workbook internal constructor(private val read: (String) -> String) {
 
     private val sheetList = Json.parseToJsonElement(read("index.json")).jsonObject
 
