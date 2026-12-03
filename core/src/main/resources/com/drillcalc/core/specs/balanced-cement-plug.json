@@ -1,0 +1,631 @@
+{
+  "sheet": "Balanced Cement Plug",
+  "id": "balanced-cement-plug",
+  "title": "Balanced Cement Plug",
+  "blurb": "Cement, spacer and displacement for a balanced plug",
+  "group": "Cementing",
+  "icon": "balance",
+  "tint": "orange",
+  "hero": {
+    "cell": "I7",
+    "label": "Displacement to pump",
+    "unit": "bbl",
+    "dp": 1,
+    "hint": "Already includes 5 bbl under-displacement"
+  },
+  "sections": [
+    {
+      "title": "Well geometry",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B5",
+          "label": "Open hole diameter",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "B6",
+          "label": "Casing ID",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "B7",
+          "label": "Casing shoe depth",
+          "unit": "ft",
+          "hint": "MD"
+        }
+      ]
+    },
+    {
+      "title": "Drill pipe",
+      "footer": "Lower pipe and crossover depth are only needed for a tapered string.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B9",
+          "label": "Tapered drill string",
+          "kind": "choice",
+          "choices": [
+            "Yes",
+            "No"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B10",
+          "label": "Upper drill pipe OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "B11",
+          "label": "Upper drill pipe ID",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "B28",
+          "label": "Upper pipe internal capacity",
+          "unit": "bbl/ft"
+        },
+        {
+          "type": "in",
+          "cell": "B29",
+          "label": "Upper pipe metal displacement",
+          "unit": "bbl/ft"
+        },
+        {
+          "type": "in",
+          "cell": "B12",
+          "label": "Lower drill pipe OD",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "B13",
+          "label": "Lower drill pipe ID",
+          "unit": "in"
+        },
+        {
+          "type": "in",
+          "cell": "B30",
+          "label": "Lower pipe internal capacity",
+          "unit": "bbl/ft",
+          "hint": "Same as upper pipe if not tapered"
+        },
+        {
+          "type": "in",
+          "cell": "B31",
+          "label": "Lower pipe metal displacement",
+          "unit": "bbl/ft",
+          "hint": "Same as upper pipe if not tapered"
+        },
+        {
+          "type": "in",
+          "cell": "B14",
+          "label": "Crossover depth",
+          "unit": "ft",
+          "hint": "Where upper pipe changes to lower pipe"
+        }
+      ]
+    },
+    {
+      "title": "Cement and plug design",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B16",
+          "label": "Cement yield",
+          "unit": "cuft/sk"
+        },
+        {
+          "type": "in",
+          "cell": "B17",
+          "label": "Cuft to bbl conversion",
+          "unit": "cuft/bbl"
+        },
+        {
+          "type": "in",
+          "cell": "B19",
+          "label": "Design basis",
+          "kind": "choice",
+          "choices": [
+            "Length",
+            "Volume"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B20",
+          "label": "Bottom of plug depth",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B21",
+          "label": "Target plug length",
+          "unit": "ft",
+          "hint": "Fill in if basis is Length"
+        },
+        {
+          "type": "in",
+          "cell": "B22",
+          "label": "Target cement volume",
+          "unit": "bbl",
+          "hint": "Fill in if basis is Volume"
+        },
+        {
+          "type": "in",
+          "cell": "B23",
+          "label": "Lead spacer volume",
+          "unit": "bbl",
+          "hint": "Pumped ahead of cement"
+        }
+      ]
+    },
+    {
+      "title": "Hole and annular capacities",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B26",
+          "label": "Open hole capacity",
+          "unit": "bbl/ft",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "B27",
+          "label": "Casing capacity",
+          "unit": "bbl/ft",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "B32",
+          "label": "Open hole annulus, upper pipe",
+          "unit": "bbl/ft",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "B33",
+          "label": "Open hole annulus, lower pipe",
+          "unit": "bbl/ft",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "B34",
+          "label": "Cased annulus, upper pipe",
+          "unit": "bbl/ft",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "B35",
+          "label": "Cased annulus, lower pipe",
+          "unit": "bbl/ft",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "B40",
+          "label": "Effective crossover depth",
+          "unit": "ft",
+          "dp": 0,
+          "hint": "0 if not tapered"
+        }
+      ]
+    },
+    {
+      "title": "Plug without pipe in the hole",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B43",
+          "label": "Effective plug length",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B44",
+          "label": "Effective cement volume",
+          "unit": "bbl",
+          "dp": 1,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "B45",
+          "label": "Top of plug",
+          "unit": "ft",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "B46",
+          "label": "Top of spacer",
+          "unit": "ft",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "title": "Scenario 1: plug entirely in open hole",
+      "footer": "Valid when the plug top is at or below the casing shoe. Ignore this block when it reads INVALID.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B49",
+          "label": "Validity check"
+        },
+        {
+          "type": "out",
+          "cell": "B50",
+          "label": "Total cement volume",
+          "unit": "bbl",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "B51",
+          "label": "Total cement sacks",
+          "unit": "sacks",
+          "dp": 0,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "B52",
+          "label": "Cement height below crossover",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B53",
+          "label": "Cement height above crossover",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B54",
+          "label": "Balanced cement height",
+          "unit": "ft",
+          "dp": 0,
+          "hint": "With pipe in"
+        },
+        {
+          "type": "out",
+          "cell": "B55",
+          "label": "Top of cement",
+          "unit": "ft",
+          "dp": 0,
+          "hint": "With pipe in"
+        },
+        {
+          "type": "out",
+          "cell": "B56",
+          "label": "Tail spacer volume",
+          "unit": "bbl"
+        },
+        {
+          "type": "out",
+          "cell": "B57",
+          "label": "Displacement fluid volume",
+          "unit": "bbl"
+        },
+        {
+          "type": "out",
+          "cell": "B58",
+          "label": "Top of spacer",
+          "unit": "ft",
+          "hint": "With pipe in"
+        }
+      ]
+    },
+    {
+      "title": "Scenario 2: plug across the casing shoe",
+      "footer": "Valid when the plug starts below the shoe and ends above it. Ignore this block when it reads INVALID.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B61",
+          "label": "Validity check"
+        },
+        {
+          "type": "out",
+          "cell": "B62",
+          "label": "Plug length in open hole",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "B63",
+          "label": "Plug length in cased hole",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B64",
+          "label": "Volume for open hole section",
+          "unit": "bbl"
+        },
+        {
+          "type": "out",
+          "cell": "B65",
+          "label": "Volume for cased section",
+          "unit": "bbl"
+        },
+        {
+          "type": "out",
+          "cell": "B66",
+          "label": "Total cement volume",
+          "unit": "bbl"
+        },
+        {
+          "type": "out",
+          "cell": "B67",
+          "label": "Total cement sacks",
+          "unit": "sacks",
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "B68",
+          "label": "Open hole volume",
+          "unit": "bbl",
+          "hint": "With pipe in"
+        },
+        {
+          "type": "out",
+          "cell": "B69",
+          "label": "Remaining volume for cased hole",
+          "unit": "bbl",
+          "hint": "With pipe in"
+        },
+        {
+          "type": "out",
+          "cell": "B70",
+          "label": "Cased height below crossover",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B71",
+          "label": "Cased height above crossover",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B72",
+          "label": "Balanced height in cased hole",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B73",
+          "label": "Total balanced height",
+          "unit": "ft",
+          "hint": "With pipe in"
+        },
+        {
+          "type": "out",
+          "cell": "B74",
+          "label": "Top of cement",
+          "unit": "ft",
+          "hint": "With pipe in"
+        },
+        {
+          "type": "out",
+          "cell": "B75",
+          "label": "Tail spacer volume",
+          "unit": "bbl"
+        },
+        {
+          "type": "out",
+          "cell": "B76",
+          "label": "Displacement fluid volume",
+          "unit": "bbl"
+        }
+      ]
+    },
+    {
+      "title": "Scenario 3: plug entirely in cased hole",
+      "footer": "Valid when the plug bottom is at or above the casing shoe. Ignore this block when it reads INVALID.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B79",
+          "label": "Validity check"
+        },
+        {
+          "type": "out",
+          "cell": "B80",
+          "label": "Total cement volume",
+          "unit": "bbl"
+        },
+        {
+          "type": "out",
+          "cell": "B81",
+          "label": "Total cement sacks",
+          "unit": "sacks",
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "B82",
+          "label": "Cement height below crossover",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B83",
+          "label": "Cement height above crossover",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "B84",
+          "label": "Balanced cement height",
+          "unit": "ft",
+          "hint": "With pipe in"
+        },
+        {
+          "type": "out",
+          "cell": "B85",
+          "label": "Top of cement",
+          "unit": "ft",
+          "hint": "With pipe in"
+        },
+        {
+          "type": "out",
+          "cell": "B86",
+          "label": "Tail spacer volume",
+          "unit": "bbl"
+        },
+        {
+          "type": "out",
+          "cell": "B87",
+          "label": "Displacement fluid volume",
+          "unit": "bbl"
+        }
+      ]
+    },
+    {
+      "title": "Pumping schedule",
+      "footer": "Volumes follow whichever scenario is valid. Displacement includes 5 bbl under-displacement.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "I4",
+          "label": "Preflush spacer volume",
+          "unit": "bbl",
+          "dp": 1
+        },
+        {
+          "type": "in",
+          "cell": "J4",
+          "label": "Preflush spacer rate",
+          "unit": "bpm"
+        },
+        {
+          "type": "out",
+          "cell": "K4",
+          "label": "Preflush spacer time",
+          "unit": "min",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "I5",
+          "label": "Cement volume",
+          "unit": "bbl",
+          "dp": 1
+        },
+        {
+          "type": "in",
+          "cell": "J5",
+          "label": "Cement rate",
+          "unit": "bpm"
+        },
+        {
+          "type": "out",
+          "cell": "K5",
+          "label": "Cement time",
+          "unit": "min",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "I6",
+          "label": "Post-flush spacer volume",
+          "unit": "bbl",
+          "dp": 1
+        },
+        {
+          "type": "in",
+          "cell": "J6",
+          "label": "Post-flush spacer rate",
+          "unit": "bpm"
+        },
+        {
+          "type": "out",
+          "cell": "K6",
+          "label": "Post-flush spacer time",
+          "unit": "min",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "I7",
+          "label": "Displacement volume",
+          "unit": "bbl",
+          "dp": 1
+        },
+        {
+          "type": "in",
+          "cell": "J7",
+          "label": "Displacement rate",
+          "unit": "bpm"
+        },
+        {
+          "type": "out",
+          "cell": "K7",
+          "label": "Displacement time",
+          "unit": "min",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Job time",
+      "items": [
+        {
+          "type": "in",
+          "cell": "O4",
+          "label": "Batch mixing time",
+          "unit": "min"
+        },
+        {
+          "type": "out",
+          "cell": "O5",
+          "label": "Pumping time",
+          "unit": "min",
+          "dp": 0
+        },
+        {
+          "type": "in",
+          "cell": "O6",
+          "label": "Cement line breaking and POOH",
+          "unit": "min"
+        },
+        {
+          "type": "in",
+          "cell": "O7",
+          "label": "Safety time",
+          "unit": "min"
+        },
+        {
+          "type": "out",
+          "cell": "O8",
+          "label": "Total job time",
+          "unit": "min",
+          "dp": 0,
+          "strong": true
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Enter the plug as a target length or a target volume (Design basis). Only the scenario block that reads VALID applies; the others are invalid for this depth and can show nonsense numbers.",
+    "Tapered string: set Tapered drill string to Yes and fill in lower pipe and crossover depth. Otherwise leave them blank.",
+    "Displacement to pump is the valid scenario's displacement fluid volume less 5 bbl, so the plug is under-displaced."
+  ]
+}
