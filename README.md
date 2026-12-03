@@ -1,9 +1,9 @@
 # DrillCalc
 
-An Android app built from the **INPUT DATA** sheet of `ALL_IN_1_KILL_SHEET.xlsx`. It covers the same calculators,
-runs the same formulas and updates every result live as you type. The design follows Apple's Human Interface
-Guidelines: inset-grouped lists, large titles that collapse into the navigation bar, a sliding segmented control,
-springy feedback and system colours in light and dark mode.
+An Android app that runs `ALL_IN_1_KILL_SHEET.xlsx` on a phone. Every sheet of the workbook is a calculator, the
+numbers come from the workbook's own formulas, and every result updates as you type. The design follows Apple's
+Human Interface Guidelines: inset-grouped lists, large titles that collapse into the navigation bar, a sliding
+segmented control, springy feedback, and a light or dark theme you can switch in the app.
 
 <p>
   <img src="docs/screenshots/00_home.png" width="24%" alt="Home">
@@ -20,7 +20,7 @@ commits the new images to the same branch.
 
 GitHub Actions builds the app on every push (`.github/workflows/android.yml`).
 
-* **Pushes to `main`** publish a GitHub **Release** with `DrillCalc-1.0.<build>.apk` attached. On your phone, open
+* **Pushes to `main`** publish a GitHub **Release** with `DrillCalc-1.1.<build>.apk` attached. On your phone, open
   `https://github.com/TJ-90/drillcalc/releases/latest`, download the APK and allow "Install unknown apps" when asked.
 * **Other branches and pull requests** attach the APK to the workflow run as an artifact (*Actions → run →
   Artifacts*). You need to be signed in to GitHub to download artifacts.
@@ -29,62 +29,83 @@ Minimum Android version: 8.0 (API 26).
 
 ## What's inside
 
-| Calculator | From the sheet |
+**Essentials** are the twelve hand-built screens for the INPUT DATA sheet, with charts and animated schematics:
+Well & Hole, Well Control, Drill String, Mud Pumps, Kill Rate, Lag & Cycle, Mud Properties, String Weight, Jarring,
+Bending Stiffness, Loss Rate and TVD ⇄ MD.
+
+The other sheets are listed by group on the home screen (search finds any of them):
+
+| Group | Calculators |
 |---|---|
-| **Well & Hole** | Hole size, MD/TVD, mud weight and type, current string OD/ID/grade/shoe, wellbore configuration (casing to surface, liner in casing, liner in liner), hole and casing capacity, present BHP, annulus zones and volumes, geometry checks. Animated well schematic. |
-| **Well Control** | SIDPP, SICP, pit gain, LOT/FIT: kill mud weight, ICP, FCP, MAASP, test pressure, formation pressure and the vertical-well step-down (formulas from *Ver KILL SHEET*). |
-| **Drill String** | Component table (DP auto-length, HWDP, DC, jar, …), weights, capacities, tensile, cumulative depth, internal and annular volumes. Pipe catalogue from the *STRING DATA* sheet. |
-| **Mud Pumps** | MP-1…MP-3 displacement (pistons, single or double acting, liner, rod, stroke, efficiency) in bbl/stk and gal/stk, with an animated fluid end. |
-| **Kill Rate** | KRP chart, KRP for the selected pump and SCR, and KRP at any other SPM by the square law, with a chart. |
-| **Lag & Cycle** | Lag, cycle and string strokes, volumes and times, SPM↔GPM, annular velocities in open and cased hole. |
-| **Mud Properties** | Thumb-rule solids, PV, FV, APL, ECD, returns and LSYP, plus Fann-based PV, YP, LSYP and a YP/PV gauge. |
-| **String Weight** | Air and buoyed weight, buoyancy factor, hook load, max WOB (80 % SF), max pull, BHA and above/below-jar weights. |
-| **Jarring** | Bit pressure drop from the nozzles (*Bits & LCM*), pump-open force, and hook loads for up-jarring, down-jarring and cocking, on a weight-indicator dial. |
-| **Bending Stiffness** | BSR calculator with a gauge (≤ 3.5 / ≤ 5.5), plus the BSR at every OD change in your drill string. |
-| **Loss Rate** | Coriolis flow in vs out → bph and m³/h. |
-| **TVD ⇄ MD** | Tangent projection from the closest previous survey. |
+| Well control | Kill Sheet (Vertical, Deviated, Liner), Kick Tolerance, Volumetric Method, Influx Analysis, FIT / LOT, Fasdrill, Step-down Fasdrill |
+| Hydraulics & hole cleaning | Hydraulics, Hole Cleaning, Bits & LCM |
+| Mud & losses | Mud Engineering, Gotnia Calc, Pill Spot Calc |
+| Cementing | Balanced Cement Plug, Wiper Plug Cementation, Liner Cementation, Liner Cementation (Gotnia), Stab-in Float Collar Cementing |
+| Casing & liner | Casing Landing, Casing Hydraulicing Force, Liner Hydraulicing Force |
+| Stuck pipe & fishing | Pipe Stretch, String Shot & Back-off, Stuck Pipe Identification, Whipstock, Whipstock Fishing |
+| Tools & reference | Directional Wells, TDS Stack Up, Flange Slide Rule, Mud Chemicals |
 
-Every input is shared, as in the workbook: change the mud weight in one place and every calculator updates.
-Inputs are saved on the device. *Home → ⋯ → Reset to workbook values* restores the numbers saved in the Excel file.
-Tap **ⓘ** on any calculator to see the formulas it uses.
+**Blue boxes are inputs; everything else is calculated.** A value with a link mark comes from the shared well data:
+change the mud weight in one place and every calculator that reads it updates. Inputs are saved on the device.
+*Home → ⋯* has the theme switch and *Reset to workbook values*; each sheet calculator also has its own reset.
 
-## Accuracy
+Not included: the *Loss monitoring* sheet (left out on purpose) and the well schematic drawing on the stab-in
+cementing sheet.
 
-The calculations live in a plain-Kotlin module (`core/`) with no Android code, so they can be tested on any JVM.
-`core/src/test/.../ExcelParityTest.kt` holds **592 assertions** generated from the workbook itself:
-`tools/excel-parity/` writes four scenarios into a copy of the xlsx, lets LibreOffice recalculate it and records
-every output cell. The scenarios are the saved defaults, a liner inside casing, a nested liner (liner in liner) and
-a string with no jar whose BHA is longer than the hole. The engine matches every cell to within 1 part in 10⁹.
-CI runs these tests before building the APK.
+## How the numbers are produced
 
-To regenerate them after changing the workbook (needs Python with `openpyxl`, and LibreOffice):
+The app does not re-implement the sheets. `tools/workbook/export.py` exports every sheet's constants and formulas,
+and a small Excel-formula engine in `core/` (parser, evaluator, the 55 functions the workbook uses) evaluates them
+on the phone. A calculator screen is described by a JSON spec (`core/src/main/resources/.../specs/<id>.json`) that
+only says which cells to show and what to call them.
+
+Checks, all run by CI before the APK is built:
+
+* **Every formula cell against Excel.** `WorkbookParityTest` evaluates all 12,889 formula cells with the workbook's
+  saved inputs and compares each with the value Excel stored in the file (relative tolerance 1e-9). Two cells are
+  excused because they are `=NOW()`.
+* **Behaviour once inputs change.** `WorkbookEngineTest` covers edits flowing across sheets, `#DIV/0!` propagation,
+  `IFERROR`, text typed into a number cell, blanks, and circular references.
+* **Hand-built screens vs the workbook.** `WellDataCellsTest` feeds changed inputs to both the Essentials engine
+  and the workbook formulas and requires the same INPUT DATA results. `ExcelParityTest` holds 592 values from the
+  workbook recalculated in four scenarios (casing, liner in casing, nested liner, no jar).
+* **Every spec.** `tools/sheetspec/validate.py --strict` checks each spec against the sheet (cell types, and that no
+  input or labelled result was left out without a written reason); `SheetSpecsTest` loads and evaluates every spec
+  the way the app does.
 
 ```bash
-python3 tools/excel-parity/recalc.py
+./gradlew -PcoreOnly :core:test
+```
+
+`-PcoreOnly` runs these on a machine without the Android SDK.
+
+### Where the app differs from the workbook
+
+The numbers are the workbook's. The differences are in presentation:
+
+| Workbook | App |
+|---|---|
+| Negative annular velocity when a pipe OD exceeds the hole or casing ID (`INPUT DATA!I44:J50`) | shown as "—" on the Lag & Cycle screen |
+| Jar presence is a YES/NO cell and "below the jar" is rows 49–50 | the Essentials screens take it from where the **Jar** component sits in the drill string; sheets that read INPUT DATA still see the workbook's seven-row table |
+| Drill string table has seven rows | the app allows at most seven components |
+| Cells meant to be overwritten that hold a link (for example Hole Cleaning caliper size) | shown as the linked value; edit the source |
+| Unit labels that switch with a setting (Mud Engineering) | rows carry no unit |
+
+The workbook's own quirks are reproduced as they are, including the SPM→GPM factor of 159.59 ÷ 3.78 ≈ 42.22 gal/bbl
+(the exact figure is 42, so GPM reads about 0.5 % high).
+
+### Adding or changing a sheet
+
+```bash
+python tools/workbook/export.py
 ```
 
 ```bash
-python3 tools/excel-parity/gen_kotlin.py
+python tools/sheetspec/validate.py --strict --write-index
 ```
 
-```bash
-./gradlew :core:test
-```
-
-### Where the app deliberately differs from the workbook
-
-| Cell(s) | Workbook | App | Effect |
-|---|---|---|---|
-| `U32`, `R36`, `U36`, `R25`, `I44:J50` | gal/bbl taken as 159.59 ÷ 3.78 ≈ 42.22 | exact **42** gal/bbl | Current GPM and annular velocities read 0.52 % lower; SPM for a target GPM reads 0.52 % higher. |
-| `F12` | 159.59 L/bbl | exact **158.987** L/bbl | Pit gain in m³ reads 0.38 % lower. |
-| `I44:J50` | negative AV when a pipe OD is larger than the hole / casing ID | shown as "—" | Avoids meaningless negative velocities. |
-| `R44`, `B55`, `B62`, `R45` | jar presence is a YES/NO cell; "below the jar" is hard-wired to rows 49–50 | derived from where the **Jar** component sits in the string | Works for any number of components above and below the jar. |
-| `B53`, `B54` | BHA = rows 45–50 | BHA = every component that isn't drill pipe | Same result for the sheet's layout; handles tapered drill pipe. |
-| `B65` | air weight of rows 47–50 | air weight from the first drill collar to the bit | Same result for the sheet's layout. |
-| `H34` | always scales from the 30 spm row | scales from the SCR you choose (30 spm by default) | Same result by default. |
-
-Not carried over: the hidden helper rows and columns (`F:G`, `W:Y`, rows 56–61 and 67–68), the side-force
-columns `L46:N50`, and the directional break-points (`J11:K16`), which only drive the separate *Dev KILL SHEET*.
+`tools/sheetspec/AUTHORING.md` is the recipe for writing a spec; `tools/workbook/dump.py "Sheet Name"` prints a sheet
+row by row.
 
 ## Stable signing (optional)
 
@@ -116,17 +137,16 @@ Keep `drillcalc.jks` private and out of the repository.
 ## Project layout
 
 ```
-core/            calculation engine + workbook-parity tests (pure Kotlin)
+core/            formula engine, Essentials engine, sheet specs, exported workbook, tests (pure Kotlin)
 app/             Android app (Jetpack Compose)
-  ui/theme       iOS system colours, Dynamic-Type-style type scale
-  ui/components  inset groups, number rows, segmented control, switch, stepper, rolling numbers
-  ui/viz         well schematic, gauges, KRP chart, weight dial, pump animation
-  ui/screens     one file per group of calculators
-tools/           scripts that regenerate the parity tests from the xlsx
+  ui/theme       colours, type scale, theme switch
+  ui/components  inset groups, input and result rows, segmented control, switch, stepper, rolling numbers
+  ui/viz         well schematic, gauges, charts, weight dial, pump animation
+  ui/screens     Essentials screens, and SheetScreen, which renders any sheet spec
+tools/workbook   export and inspect the workbook
+tools/sheetspec  validate, draft and preview sheet specs
+tools/ci         wait for a CI build and install it on a phone over adb
 ```
 
-Build locally with JDK 17 and the Android SDK:
-
-```bash
-./gradlew :core:test :app:assembleRelease
-```
+APKs are built by GitHub Actions. Builds from branches other than `main` use the app id `com.drillcalc.app.dev`
+(label "DrillCalc β") and a signing key kept in the repository, so they install beside the released app.
