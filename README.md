@@ -64,6 +64,12 @@ Checks, all run by CI before the APK is built:
 * **Every formula cell against Excel.** `WorkbookParityTest` evaluates all 12,889 formula cells with the workbook's
   saved inputs and compares each with the value Excel stored in the file (relative tolerance 1e-9). Two cells are
   excused because they are `=NOW()`.
+* **Every formula cell with changed inputs.** `WorkbookScenarioTest` runs eight sets of realistic changed inputs
+  (S-shaped and build-hold wells, liner in casing, liner in liner, a multi-component pill, water-based-mud
+  hydraulics, guard edge cases, and one or two inputs on every other calculator) and compares each formula cell with
+  the workbook recalculated by LibreOffice. A cell counts only where LibreOffice reproduces the value Excel saved
+  with the saved inputs; where LibreOffice and Excel are known to differ, `workbook-scenarios/exceptions.json` says
+  why. `python tools/workbook/scenarios.py` regenerates the values (it needs `soffice` locally or on `$LO_HOST`).
 * **Behaviour once inputs change.** `WorkbookEngineTest` covers edits flowing across sheets, `#DIV/0!` propagation,
   `IFERROR`, text typed into a number cell, blanks, and circular references.
 * **Hand-built screens vs the workbook.** `WellDataCellsTest` feeds changed inputs to both the Essentials engine
