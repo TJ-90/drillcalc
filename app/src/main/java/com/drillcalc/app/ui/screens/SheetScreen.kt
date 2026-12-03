@@ -243,7 +243,7 @@ private fun RowItem(item: Item, state: SheetState) {
         is Output -> {
             val v = state.values[spec.ref(item.cell)]
             if (v is CellValue.Num) ValueRow(item.label, v.v, item.dp, item.unit, sub = item.hint, emphasis = item.strong)
-            else TextRow(item.label, v.display(item.dp), sub = item.hint, valueColor = c.label)
+            else TextResultRow(item.label, v.display(item.dp), item.hint)
         }
         is Link -> {
             val ref = spec.ref(item.cell)
@@ -276,6 +276,21 @@ private fun InputRow(label: String, unit: String?, hint: String?, kind: String, 
         "text" -> TextFieldRow(label, (current as? CellValue.Text)?.s ?: current.display(4).takeIf { it != DASH } ?: "", { state.setText(ref, it) }, maxLength = 40)
         "datetime" -> DateTimeRow(label, current.number()) { state.setNumber(ref, it) }
         else -> OptionalNumberRow(label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked)
+    }
+}
+
+/** A text result. Short text sits beside its label; a sentence goes underneath it so neither is squeezed. */
+@Composable
+private fun TextResultRow(label: String, value: String, hint: String?) {
+    val c = Theme.colors
+    if (value.length <= 22) {
+        TextRow(label, value, sub = hint, valueColor = c.label)
+        return
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+        Text(label, style = AppType.footnote, color = c.secondaryLabel)
+        Text(value, style = AppType.body, color = c.label, modifier = Modifier.padding(top = 2.dp))
+        if (hint != null) Text(hint, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(top = 2.dp))
     }
 }
 
@@ -434,7 +449,8 @@ private fun CardsTable(table: Table, rows: List<Int>, state: SheetState) {
     val c = Theme.colors
     val pageSize = 6
     var showAll by rememberSaveable(table.firstRow) { mutableStateOf(false) }
-    val shown = if (showAll || rows.size <= pageSize) rows else rows.takeLast(pageSize)
+    // Only a growing log is paged (latest entries first); fixed tables show every row.
+    val shown = if (showAll || !table.grow || rows.size <= pageSize) rows else rows.takeLast(pageSize)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (shown.size < rows.size) {
             InsetGroup {
@@ -461,7 +477,7 @@ private fun GroupScope.cardRow(col: SpecColumn, ref: CellRef, state: SheetState,
     if (readOnly || col.kind == "label" || state.isFormula(ref)) {
         val v = state.values[ref]
         if (v is CellValue.Num && col.kind == "number") ValueRow(col.head, v.v, col.dp, col.unit)
-        else TextRow(col.head, v.display(col.dp, col.kind), valueColor = c.label)
+        else TextResultRow(col.head, v.display(col.dp, col.kind), null)
     } else {
         InputRow(col.head, col.unit, null, col.kind, col.choices, ref, state, linked = false)
     }

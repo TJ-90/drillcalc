@@ -56,15 +56,16 @@ class MainActivity : ComponentActivity() {
                 bars.isAppearanceLightNavigationBars = !dark
             }
             DrillCalcTheme(dark) {
-                DrillCalcApp(vm)
+                // `am start ... --es open <calculator id>` opens a calculator directly (used by tools/ci).
+                DrillCalcApp(vm, intent?.getStringExtra("open"))
             }
         }
     }
 }
 
 @Composable
-fun DrillCalcApp(vm: AppViewModel) {
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
+fun DrillCalcApp(vm: AppViewModel, initial: String? = null) {
+    var open by rememberSaveable { mutableStateOf(initial) }
     val grid = rememberLazyGridState()
     val focus = LocalFocusManager.current
     val close = {
