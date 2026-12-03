@@ -1,0 +1,144 @@
+{
+  "sheet": "TDS Stack Up",
+  "id": "tds-stack-up",
+  "title": "TDS Stack Up",
+  "blurb": "Does the top drive stack fit under the crown",
+  "group": "Tools & reference",
+  "icon": "height",
+  "tint": "gray",
+  "hero": {
+    "cell": "H13",
+    "label": "Clearance",
+    "unit": "ft",
+    "dp": 1
+  },
+  "sections": [
+    {
+      "title": "Rig and top drive",
+      "footer": "Negative clearance means the stack does not fit.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "H7",
+          "label": "Rig floor to underside of crown",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "H8",
+          "label": "Rig floor to drill pipe box",
+          "hint": "Maximum",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "H9",
+          "label": "Length of top drive",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "H10",
+          "label": "Length of hook and block",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "H11",
+          "label": "Length of hoisting swivel",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "H12",
+          "label": "Length of drill pipe stand (max)",
+          "unit": "ft"
+        }
+      ]
+    },
+    {
+      "title": "Working height with minimum clearance",
+      "items": [
+        {
+          "type": "in",
+          "cell": "H16",
+          "label": "Preferred minimum clearance",
+          "unit": "ft"
+        },
+        {
+          "type": "out",
+          "cell": "H17",
+          "label": "Difference in clearance",
+          "unit": "ft",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "H18",
+          "label": "Equipment working length",
+          "unit": "ft",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "H19",
+          "label": "Preferred extension required",
+          "unit": "ft",
+          "dp": 1,
+          "strong": true
+        }
+      ]
+    },
+    {
+      "title": "Guide beam hangoff length",
+      "footer": "Nominal hangoff length is the total length of link and shackles, using hole and pin centers as reference points.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "H22",
+          "label": "Length of beam sections",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "H23",
+          "label": "Rig floor to hangoff point",
+          "hint": "To the hole center",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "H24",
+          "label": "Head clearance at end of beam",
+          "hint": "Desired",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "G25",
+          "label": "Number of beam sections"
+        },
+        {
+          "type": "out",
+          "cell": "H26",
+          "label": "Guide beam total length",
+          "unit": "ft",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "H27",
+          "label": "Nominal hangoff length",
+          "unit": "ft",
+          "dp": 1,
+          "strong": true
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Stack up only for derricks and masts not employing a compensator.",
+    "Dimensions are from contact surfaces or from the centerline of joining pins. Include lengths of adapters between components.",
+    "Applicable to TDS-9SA, TDS-10SA and TDS-11SA only."
+  ]
+}
