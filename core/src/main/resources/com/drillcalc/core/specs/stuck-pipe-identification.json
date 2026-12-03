@@ -1,0 +1,203 @@
+{
+  "sheet": "STUCK PIPE IDENTIFICATION",
+  "id": "stuck-pipe-identification",
+  "title": "Stuck Pipe Identification",
+  "blurb": "Answer YES/NO questions to find the sticking mechanism",
+  "group": "Stuck pipe & fishing",
+  "icon": "search",
+  "tint": "orange",
+  "sections": [
+    {
+      "title": "Pipe motion before sticking",
+      "footer": "Answer YES for what the pipe was doing when it stuck.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B3",
+          "label": "Moving up",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B4",
+          "label": "Rotating up",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B5",
+          "label": "Moving down",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B6",
+          "label": "Rotating down",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B7",
+          "label": "Static",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Pipe motion after sticking",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B9",
+          "label": "Down free",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B10",
+          "label": "Down restricted",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B11",
+          "label": "Down impossible",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Pipe rotation after sticking",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B13",
+          "label": "Rotate free",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B14",
+          "label": "Rotate restricted",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B15",
+          "label": "Rotate impossible",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Circulation after sticking",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B17",
+          "label": "Circulation free",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B18",
+          "label": "Circulation restricted",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        },
+        {
+          "type": "in",
+          "cell": "B19",
+          "label": "Circulation impossible",
+          "kind": "choice",
+          "choices": [
+            "YES",
+            "NO"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Mechanism scores",
+      "footer": "The mechanism with the highest score is the most likely.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B22",
+          "label": "Pack-off",
+          "dp": 0,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "B23",
+          "label": "Differential sticking",
+          "dp": 0,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "B24",
+          "label": "Wellbore geometry",
+          "dp": 0,
+          "strong": true
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Mechanism is the one with the highest score.",
+    "Answer every question YES or NO; the scores update as you answer."
+  ]
+}
