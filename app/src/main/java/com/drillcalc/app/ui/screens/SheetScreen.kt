@@ -396,7 +396,7 @@ private fun GridTable(table: Table, rows: List<Int>, state: SheetState) {
             rows.forEach { row ->
                 Hairline(Modifier.padding(start = 16.dp))
                 Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    table.columns.forEachIndexed { i, col -> GridCell(i, wide) { TableCell(col, CellRef(state.spec.sheet, "${col.col}$row"), state) } }
+                    table.columns.forEachIndexed { i, col -> GridCell(i, wide) { TableCell(col, CellRef(state.spec.sheet, "${col.col}$row"), state, table.readOnly) } }
                 }
             }
         }
@@ -413,10 +413,10 @@ private fun RowScope.GridCell(index: Int, wide: Boolean, content: @Composable ()
 
 /** One table cell: an input box when the workbook holds a constant there, plain text for a formula. */
 @Composable
-private fun TableCell(col: SpecColumn, ref: CellRef, state: SheetState) {
+private fun TableCell(col: SpecColumn, ref: CellRef, state: SheetState, readOnly: Boolean) {
     val c = Theme.colors
     if (state.formulas.isEmpty()) return
-    if (state.isFormula(ref)) {
+    if (readOnly || state.isFormula(ref)) {
         Text(state.values[ref].display(col.dp, col.kind), style = AppType.numberBody, color = c.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
         return
     }
@@ -468,17 +468,17 @@ private fun CardsTable(table: Table, rows: List<Int>, state: SheetState) {
             } ?: "Row ${row - table.firstRow + 1}"
             InsetGroup(header = title) {
                 table.columns.filter { it.col != table.titleColumn || !state.isFormula(CellRef(state.spec.sheet, "${it.col}$row")) }.forEach { col ->
-                    cardRow(col, CellRef(state.spec.sheet, "${col.col}$row"), state)
+                    cardRow(col, CellRef(state.spec.sheet, "${col.col}$row"), state, table.readOnly)
                 }
             }
         }
     }
 }
 
-private fun GroupScope.cardRow(col: SpecColumn, ref: CellRef, state: SheetState) = row(ref.addr) {
+private fun GroupScope.cardRow(col: SpecColumn, ref: CellRef, state: SheetState, readOnly: Boolean) = row(ref.addr) {
     val c = Theme.colors
     if (state.formulas.isEmpty()) return@row
-    if (state.isFormula(ref)) {
+    if (readOnly || state.isFormula(ref)) {
         val v = state.values[ref]
         if (v is CellValue.Num && col.kind == "number") ValueRow(col.head, v.v, col.dp, col.unit)
         else TextRow(col.head, v.display(col.dp, col.kind), valueColor = c.label)

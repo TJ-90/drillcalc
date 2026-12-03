@@ -89,6 +89,7 @@ data class Link(
  * A block of rows. Each cell is an input when the workbook holds a constant (or nothing) there and a
  * result when it holds a formula. layout: grid (columns side by side) | cards (one card per row, for
  * wide rows). grow = show rows only up to the last one with data, plus one empty row to add the next.
+ * readOnly = a reference table: constants are shown as plain text, not as inputs.
  */
 @Serializable
 @SerialName("table")
@@ -100,6 +101,7 @@ data class Table(
     val grow: Boolean = false,
     /** For cards: the column whose value titles each card. */
     val titleColumn: String? = null,
+    val readOnly: Boolean = false,
 ) : Item
 
 @Serializable

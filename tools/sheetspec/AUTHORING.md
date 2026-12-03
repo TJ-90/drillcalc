@@ -29,7 +29,8 @@ Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`.
   `choice` needs `choices`, and a text value in the workbook must be one of them. Use it where the sheet has a dropdown.
 - `out` {cell, label, unit?, dp?, strong?, hint?} : a formula cell.
 - `link` {cell, label, unit?, dp?} : a cell that is exactly `='Other Sheet'!D15`. Anything else is `out`.
-- `table` {columns[{col, head, unit?, dp?, kind?, choices?}], firstRow, lastRow, layout?, grow?, titleColumn?}
+- `table` {columns[{col, head, unit?, dp?, kind?, choices?}], firstRow, lastRow, layout?, grow?, titleColumn?, readOnly?}
+  `readOnly: true` = a reference table (constants shown as plain text, nothing editable). Column `kind: "text"` for text columns.
 - `note` {text}, `chart` {x, series[{range, label}], xLabel?, yLabel?} (x and series ranges the same length).
 - `hero` is one `out` item, shown large at the top. It needs a numeric saved value. Omit `"type"` inside hero.
 - Cells are A1 addresses on `sheet`. `"Other Sheet!B7"` addresses another sheet.
