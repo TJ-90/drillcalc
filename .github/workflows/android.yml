@@ -57,12 +57,12 @@ jobs:
       - name: Test calculation engine against the workbook
         run: ./gradlew :core:test --stacktrace 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
 
-      # Every sheet spec against its sheet: cell types, and no input or result left out without a written reason.
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
+      # Every sheet spec against its sheet: cell types, and no input or result left out without a written reason.
       - name: Validate sheet specs
         run: |
           python3 -m pip install --quiet openpyxl

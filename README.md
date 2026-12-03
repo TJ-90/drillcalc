@@ -68,8 +68,8 @@ Checks, all run by CI before the APK is built:
   build-hold and deep horizontal wells, liner in casing, liner in liner, pills with several and with eight string
   components, water-based-mud hydraulics, guard edge cases, fields left blank mid-edit, and a few inputs on every
   other calculator) and compares 2,007 to 4,007 formula cells per set with the workbook recalculated by LibreOffice.
-  Across the sets that is 5,318 distinct formula cells on the sheets the app shows. A cell counts only
-  where LibreOffice reproduces the value Excel saved with the saved inputs (all but 10 of the workbook's cells); where LibreOffice and Excel are known to differ, `workbook-scenarios/exceptions.json` says why (it is
+  Across the sets that is 5,318 distinct formula cells on the sheets the app uses. A cell counts only
+  where LibreOffice reproduces the value Excel saved with the saved inputs (all but 10 of the workbook's 12,889 formula cells); where LibreOffice and Excel are known to differ, `workbook-scenarios/exceptions.json` says why (it is
   empty today). The sets do not reach every branch of every formula: FIT pumping-record entries, for example, stay
   at their saved values. `python tools/workbook/scenarios.py` regenerates the values (it needs `soffice` locally or
   on `$LO_HOST`).
