@@ -15,8 +15,8 @@ done
 [ -n "$RID" ] || { echo "no workflow run for $SHA"; exit 2; }
 if ! gh run watch "$RID" --exit-status --interval 15 >/dev/null 2>&1; then
   echo "BUILD FAILED  run $RID"
-  gh run view "$RID" --log-failed 2>/dev/null | sed -E 's/^[^\t]*\t[^\t]*\t[0-9TZ:.-]+ //' \
-    | grep -E "^e: |^w: .*error|FAILED|What went wrong|> .*[Ee]rror|AssertionError|expected:" | sed -E "s#file:///home/runner/work/[^/]+/[^/]+/##" | head -60
+  gh run view "$RID" --log-failed 2>/dev/null | cut -f3- | cut -d' ' -f2- \
+    | grep -E "^e: |FAILED|What went wrong|AssertionError|expected:" | sed -E "s#file:///home/runner/work/[^/]+/[^/]+/##" | head -60
   exit 1
 fi
 OUT=$(mktemp -d)

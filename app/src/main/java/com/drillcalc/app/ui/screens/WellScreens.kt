@@ -94,7 +94,7 @@ fun WellScreen(vm: AppViewModel, onBack: () -> Unit) {
         }
         InsetGroup(header = "Current (innermost) string", footer = "Tap “Choose size” to fill the ID from the workbook's STRING DATA sheet.") {
             row { NumberRow("OD", d.casingOd, { v -> vm.update { it.copy(casingOd = v) } }, "in", sub = fmtInches(d.casingOd)) }
-            row { TextFieldRow("Grade", d.casingGrade) { v -> vm.update { it.copy(casingGrade = v) } } }
+            row { TextFieldRow("Grade", d.casingGrade, { v -> vm.update { it.copy(casingGrade = v) } }) }
             row { NumberRow("ID", d.casingId, { v -> vm.update { it.copy(casingId = v) } }, "in") }
             row { TextRow("Choose size", "Catalogue ›", valueColor = c.accent, onClick = { picker = "current" }) }
             row { NumberRow("Shoe MD", d.shoeMd, { v -> vm.update { it.copy(shoeMd = v) } }, "ft") }
