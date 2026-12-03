@@ -1,0 +1,118 @@
+{
+  "sheet": "HYDRAULICS",
+  "id": "hydraulics",
+  "title": "Hydraulics",
+  "blurb": "Standpipe pressure split into pipe, annulus, bit and surface losses",
+  "group": "Hydraulics & hole cleaning",
+  "icon": "speed",
+  "tint": "blue",
+  "hero": {"cell": "I20", "label": "Total standpipe pressure", "unit": "psi", "dp": 0},
+  "sections": [
+    {
+      "title": "Mud and flow",
+      "footer": "Linked values come from Input Data.",
+      "items": [
+        {"type": "link", "cell": "B22", "label": "Mud weight", "unit": "ppg", "dp": 1},
+        {"type": "link", "cell": "B23", "label": "Flow rate", "unit": "gpm", "dp": 0},
+        {"type": "in", "cell": "B17", "label": "Use Fann 600/300 readings", "kind": "choice", "choices": ["Y", "N"], "hint": "Pick Y unless the lab gives n and K"},
+        {"type": "link", "cell": "B18", "label": "Fann 600 reading", "unit": "dial", "dp": 0},
+        {"type": "link", "cell": "B19", "label": "Fann 300 reading", "unit": "dial", "dp": 0},
+        {"type": "in", "cell": "B20", "label": "Flow behaviour index n", "hint": "Only when not using Fann readings"},
+        {"type": "in", "cell": "B21", "label": "Consistency index K", "unit": "Pa·s^n", "hint": "Only when not using Fann readings"},
+        {"type": "out", "cell": "E17", "label": "Flow behaviour index used", "dp": 3},
+        {"type": "out", "cell": "E18", "label": "Consistency index used", "unit": "Pa·s^n", "dp": 4}
+      ]
+    },
+    {
+      "title": "Pressure loss summary",
+      "items": [
+        {"type": "out", "cell": "I16", "label": "Inside drill pipe", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "I17", "label": "Annulus, total", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "I18", "label": "Across the bit", "unit": "psi", "dp": 0, "strong": true},
+        {"type": "out", "cell": "I19", "label": "Surface equipment", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "I21", "label": "Bit hydraulic horsepower", "unit": "hp", "dp": 0}
+      ]
+    },
+    {
+      "title": "Drill string",
+      "footer": "Filled from the Input Data string table. The Drill Collar 4 row is for manual entry.",
+      "items": [
+        {"type": "table", "firstRow": 34, "lastRow": 41, "columns": [
+          {"col": "A", "head": "Tubular", "kind": "text"},
+          {"col": "B", "head": "Length in casing", "unit": "ft", "dp": 0},
+          {"col": "C", "head": "Length in open hole", "unit": "ft", "dp": 0},
+          {"col": "D", "head": "Pipe ID", "unit": "in", "dp": 3},
+          {"col": "E", "head": "Pipe OD", "unit": "in", "dp": 3}
+        ]}
+      ]
+    },
+    {
+      "title": "Pressure loss inside the pipe",
+      "items": [
+        {"type": "table", "firstRow": 47, "lastRow": 54, "columns": [
+          {"col": "A", "head": "Tubular", "kind": "text"},
+          {"col": "B", "head": "Length", "unit": "ft", "dp": 0},
+          {"col": "C", "head": "ID", "unit": "in", "dp": 3},
+          {"col": "F", "head": "Regime", "kind": "text"},
+          {"col": "AB", "head": "Pressure loss", "unit": "psi", "dp": 0}
+        ]},
+        {"type": "out", "cell": "B55", "label": "Total inside the pipe", "unit": "psi", "dp": 0, "strong": true}
+      ]
+    },
+    {
+      "title": "Pressure loss in the annulus",
+      "footer": "Split by wellbore zone: each interval has one outer ID and one pipe OD.",
+      "items": [
+        {"type": "out", "cell": "B86", "label": "Annulus in cased hole", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "B87", "label": "Annulus in open hole", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "B88", "label": "Annulus, total", "unit": "psi", "dp": 0, "strong": true},
+        {"type": "out", "cell": "B89", "label": "Tightest annular clearance", "unit": "in", "dp": 3, "hint": "Diametric. Negative = pipe will not pass"},
+        {"type": "table", "firstRow": 69, "lastRow": 84, "columns": [
+          {"col": "A", "head": "Zone", "kind": "text"},
+          {"col": "B", "head": "Tubular", "kind": "text"},
+          {"col": "C", "head": "Length", "unit": "ft", "dp": 0},
+          {"col": "D", "head": "Hole or casing ID", "unit": "in", "dp": 3},
+          {"col": "E", "head": "Pipe OD", "unit": "in", "dp": 3},
+          {"col": "H", "head": "Regime", "kind": "text"}
+        ]}
+      ]
+    },
+    {
+      "title": "Bit",
+      "items": [
+        {"type": "in", "cell": "B24", "label": "Nozzle discharge coefficient Cd", "hint": "0.92 – 0.98 typical"},
+        {"type": "in", "cell": "B106", "label": "Extra nozzle 13", "unit": "1/32 in"},
+        {"type": "in", "cell": "B107", "label": "Extra nozzle 14", "unit": "1/32 in"},
+        {"type": "out", "cell": "B109", "label": "Total nozzle area", "unit": "m²", "dp": 5},
+        {"type": "out", "cell": "B110", "label": "Jet velocity", "unit": "ft/s", "dp": 0, "strong": true}
+      ]
+    },
+    {
+      "title": "Bit nozzles",
+      "footer": "Nozzles 1–12 come from Bits & LCM; change them there.",
+      "items": [
+        {"type": "table", "firstRow": 94, "lastRow": 105, "readOnly": true, "columns": [
+          {"col": "A", "head": "Nozzle", "dp": 0},
+          {"col": "B", "head": "Size", "unit": "1/32 in", "dp": 0},
+          {"col": "C", "head": "Diameter", "unit": "in", "dp": 3},
+          {"col": "D", "head": "Area", "unit": "in²", "dp": 4}
+        ]}
+      ]
+    },
+    {
+      "title": "Model settings",
+      "items": [
+        {"type": "in", "cell": "B25", "label": "Laminar limit (Reynolds)", "hint": "Leave default"},
+        {"type": "in", "cell": "B26", "label": "Turbulent limit (Reynolds)", "hint": "Leave default"},
+        {"type": "in", "cell": "B116", "label": "Surface equipment case", "kind": "choice", "choices": ["0", "1", "2", "3", "4"], "hint": "0 = ignore, 1–4 per HYDMOD3"},
+        {"type": "out", "cell": "B118", "label": "Surface loss coefficient c", "unit": "psi/gpm^1.8", "dp": 6}
+      ]
+    }
+  ],
+  "notes": [
+    "Mud weight, flow rate, Fann readings, hole and casing sizes and the drill string come from Input Data. Nozzle sizes come from Bits & LCM.",
+    "Reynolds number here omits the Metzner-Reed shear correction ((3n+1)/4n)^n, so laminar losses read roughly 5–10 % low. Fine for trend work, not for thin margins.",
+    "Surface equipment loss = c × Q^1.8 (psi), with c from the HYDMOD3 case.",
+    "Tightest annular clearance is diametric. Negative means the pipe will not pass. A few hundredths means the annular pressure loss model is meaningless: check the string and casing entries."
+  ]
+}

@@ -1,0 +1,6 @@
+# Display-only links that no formula uses (annulus IDs come from the zone table, rows 69-84)
+B27 unused link: casing ID shown for reference only; the annulus calculation reads IDs from the zone table
+B28 unused link: open hole size shown for reference only; the annulus calculation reads IDs from the zone table
+# Duplicates of values already on the screen
+J34 duplicate: sum of helper column J26:J33, equals B55 total pressure loss inside the pipe
+B120 duplicate: pump pressure, the same sum as I20 total standpipe pressure (hero), rounded up
