@@ -157,8 +157,9 @@ object Reports {
         val rows = table.visibleRows(spec.sheet, s.values.isNotEmpty(), s::input, s::isFormula)
         fun cellRef(col: Column, row: Int) = CellRef(spec.sheet, "${col.col}$row")
         fun isInput(col: Column, ref: CellRef) = !(table.readOnly || col.kind == "label" || s.isFormula(ref))
+        // A text cell in a table shows a number as a choice does, not as a text input does.
         fun text(col: Column, ref: CellRef): String =
-            (if (isInput(col, ref)) s.showInput(s.input(ref), col.kind) else s.showResult(s.values[ref], col.dp, col.kind)).ifEmpty { EMPTY }
+            (if (isInput(col, ref)) s.showInput(s.input(ref), if (col.kind == "text") "choice" else col.kind) else s.showResult(s.values[ref], col.dp, col.kind)).ifEmpty { EMPTY }
 
         if (table.layout == "cards") {
             return rows.map { row ->
@@ -171,7 +172,10 @@ object Reports {
                 ReportBlock.Rows(
                     shown.map { col ->
                         val ref = cellRef(col, row)
-                        ReportRow(col.head, text(col, ref), col.unit?.takeIf { col.kind == "number" }, isInput(col, ref))
+                        val shown = text(col, ref)
+                        // As on screen, a unit follows a number, never a dash or an error code.
+                        val unit = col.unit?.takeIf { col.kind == "number" && shown != EMPTY && (isInput(col, ref) || s.values[ref] is CellValue.Num) }
+                        ReportRow(col.head, shown, unit, isInput(col, ref))
                     },
                     title = title,
                 )
