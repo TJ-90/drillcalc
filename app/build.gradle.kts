@@ -9,6 +9,9 @@ plugins {
 // CI passes the run number so every APK has an increasing version code.
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
+// CI builds from branches other than main install beside the released app instead of replacing it.
+val devBuild = System.getenv("DRILLCALC_DEV") == "true"
+
 // Optional permanent signing key (see README → "Stable signing"). Falls back to the debug key.
 val keystorePath: String? = System.getenv("DRILLCALC_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
 
@@ -21,7 +24,9 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = buildNumber
-        versionName = "1.0.$buildNumber"
+        versionName = "1.1.$buildNumber"
+        if (devBuild) applicationIdSuffix = ".dev"
+        manifestPlaceholders["appLabel"] = if (devBuild) "DrillCalc β" else "DrillCalc"
     }
 
     signingConfigs {

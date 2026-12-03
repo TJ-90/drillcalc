@@ -1,5 +1,7 @@
 package com.drillcalc.app.ui.theme
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -7,8 +9,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -149,10 +153,45 @@ object Theme {
         @Composable get() = LocalAppColors.current
 }
 
+enum class ThemeMode(val label: String) { SYSTEM("Auto"), LIGHT("Light"), DARK("Dark") }
+
+private fun mix(a: AppColors, b: AppColors, t: Float): AppColors = AppColors(
+    isDark = t > 0.5f,
+    background = lerp(a.background, b.background, t),
+    card = lerp(a.card, b.card, t),
+    cardRaised = lerp(a.cardRaised, b.cardRaised, t),
+    label = lerp(a.label, b.label, t),
+    secondaryLabel = lerp(a.secondaryLabel, b.secondaryLabel, t),
+    tertiaryLabel = lerp(a.tertiaryLabel, b.tertiaryLabel, t),
+    separator = lerp(a.separator, b.separator, t),
+    fill = lerp(a.fill, b.fill, t),
+    accent = lerp(a.accent, b.accent, t),
+    red = lerp(a.red, b.red, t),
+    orange = lerp(a.orange, b.orange, t),
+    yellow = lerp(a.yellow, b.yellow, t),
+    green = lerp(a.green, b.green, t),
+    mint = lerp(a.mint, b.mint, t),
+    teal = lerp(a.teal, b.teal, t),
+    cyan = lerp(a.cyan, b.cyan, t),
+    blue = lerp(a.blue, b.blue, t),
+    indigo = lerp(a.indigo, b.indigo, t),
+    purple = lerp(a.purple, b.purple, t),
+    pink = lerp(a.pink, b.pink, t),
+    brown = lerp(a.brown, b.brown, t),
+    gray = lerp(a.gray, b.gray, t),
+    steel = lerp(a.steel, b.steel, t),
+)
+
+/** Light and dark palettes cross-fade when the theme changes. */
 @Composable
 fun DrillCalcTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val c = if (dark) DarkColors else LightColors
-    val scheme = if (dark) {
+    val t by animateFloatAsState(if (dark) 1f else 0f, tween(420), label = "theme")
+    val c = when (t) {
+        0f -> LightColors
+        1f -> DarkColors
+        else -> mix(LightColors, DarkColors, t)
+    }
+    val scheme = if (c.isDark) {
         darkColorScheme(
             primary = c.accent, background = c.background, surface = c.card, onSurface = c.label,
             onBackground = c.label, surfaceContainerLow = c.card, surfaceContainer = c.card,

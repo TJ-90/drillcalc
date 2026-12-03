@@ -58,6 +58,8 @@ import com.drillcalc.app.ui.components.DASH
 import com.drillcalc.app.ui.components.Hairline
 import com.drillcalc.app.ui.components.ModuleIcon
 import com.drillcalc.app.ui.components.Pill
+import com.drillcalc.app.ui.components.SegmentedControl
+import com.drillcalc.app.ui.components.inputBox
 import com.drillcalc.app.ui.components.StatTile
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.components.fmtInches
@@ -69,6 +71,7 @@ import com.drillcalc.app.ui.components.sharedPiece
 import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
+import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.app.ui.viz.WellboreSchematic
 import com.drillcalc.core.Defaults
 import kotlinx.coroutines.delay
@@ -231,6 +234,20 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                         "jarring, bending stiffness, losses, survey projection and a well-control snapshot. Inputs are saved on this device.",
                     style = AppType.subhead, color = c.secondaryLabel,
                 )
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card).padding(16.dp)) {
+                    Text("Appearance", style = AppType.body, color = c.label)
+                    Spacer(Modifier.height(10.dp))
+                    SegmentedControl(
+                        ThemeMode.entries.map { it.label }, vm.themeMode.ordinal,
+                        { vm.chooseTheme(ThemeMode.entries[it]) }, Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text("Auto follows the phone's light or dark setting.", style = AppType.footnote, color = c.secondaryLabel)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("12.7", style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent, modifier = Modifier.inputBox(false))
+                    Text("  Blue boxes are inputs — tap to edit. Everything else is calculated.", style = AppType.footnote, color = c.secondaryLabel)
+                }
                 Row(
                     Modifier
                         .fillMaxWidth()

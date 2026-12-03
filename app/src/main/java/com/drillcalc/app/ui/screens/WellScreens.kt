@@ -104,7 +104,7 @@ fun WellScreen(vm: AppViewModel, onBack: () -> Unit) {
             row {
                 SegmentRow(
                     null,
-                    listOf("Casing to surface", "Liner in casing", "Liner in liner"),
+                    listOf("To surface", "Liner in casing", "Liner in liner"),
                     d.config.ordinal,
                     { i -> vm.update { it.copy(config = WellboreConfig.entries[i]) } },
                 )

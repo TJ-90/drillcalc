@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.core.DrillCalc
 import com.drillcalc.core.Results
 import com.drillcalc.core.WellData
@@ -30,6 +31,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     val results: Results by derivedStateOf { DrillCalc.compute(data) }
+
+    var themeMode: ThemeMode by mutableStateOf(
+        runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "") }.getOrDefault(ThemeMode.SYSTEM),
+    )
+        private set
+
+    fun chooseTheme(mode: ThemeMode) {
+        themeMode = mode
+        prefs.edit().putString(KEY_THEME, mode.name).apply()
+    }
 
     /** Whether the home screen's entrance animation has already played this session. */
     var introPlayed by mutableStateOf(false)
@@ -65,5 +76,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val KEY = "well_data_v1"
+        const val KEY_THEME = "theme_mode"
     }
 }

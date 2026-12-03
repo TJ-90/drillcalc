@@ -26,6 +26,18 @@ fun fmtInput(v: Double): String {
     return BigDecimal(v).round(MathContext(10)).stripTrailingZeros().toPlainString()
 }
 
+/** An input shown at rest: the exact number entered, with thousands separators (6892 -> "6,892"). */
+fun fmtInputGrouped(v: Double): String {
+    val raw = fmtInput(v)
+    if (raw.isEmpty()) return raw
+    val neg = raw.startsWith("-")
+    val body = raw.removePrefix("-")
+    val whole = body.substringBefore('.')
+    val frac = body.substringAfter('.', "")
+    val grouped = whole.reversed().chunked(3).joinToString(",").reversed()
+    return (if (neg) "-" else "") + grouped + (if (frac.isEmpty()) "" else ".$frac")
+}
+
 /** Minutes as "1 h 19 min" / "6.3 min". */
 fun fmtMinutes(min: Double?): String {
     if (min == null || !min.isFinite()) return DASH

@@ -12,16 +12,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.ui.components.LocalNavAnimatedScope
@@ -31,21 +35,35 @@ import com.drillcalc.app.ui.screens.ModuleHost
 import com.drillcalc.app.ui.screens.Modules
 import com.drillcalc.app.ui.theme.DrillCalcTheme
 import com.drillcalc.app.ui.theme.Theme
+import com.drillcalc.app.ui.theme.ThemeMode
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            DrillCalcTheme {
-                DrillCalcApp()
+            val vm: AppViewModel = viewModel()
+            val dark = when (vm.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            // Status- and navigation-bar icons must follow the app's theme, not the phone's.
+            val view = LocalView.current
+            SideEffect {
+                val bars = WindowCompat.getInsetsController(window, view)
+                bars.isAppearanceLightStatusBars = !dark
+                bars.isAppearanceLightNavigationBars = !dark
+            }
+            DrillCalcTheme(dark) {
+                DrillCalcApp(vm)
             }
         }
     }
 }
 
 @Composable
-fun DrillCalcApp(vm: AppViewModel = viewModel()) {
+fun DrillCalcApp(vm: AppViewModel) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val grid = rememberLazyGridState()
     val focus = LocalFocusManager.current

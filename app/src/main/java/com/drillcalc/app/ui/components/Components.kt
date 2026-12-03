@@ -15,6 +15,10 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -250,7 +254,23 @@ private fun sanitize(raw: String, integer: Boolean): String {
     return sb.toString()
 }
 
-/** A borderless numeric field that edits a Double but lets the user type freely ("12.", ""). */
+/** The look shared by everything the user can type into: a tinted box with accent-coloured text. */
+@Composable
+fun Modifier.inputBox(focused: Boolean): Modifier {
+    val c = Theme.colors
+    val shape = RoundedCornerShape(8.dp)
+    val border by animateColorAsState(if (focused) c.accent else Color.Transparent, label = "inputBorder")
+    return this
+        .clip(shape)
+        .background(c.accent.copy(alpha = if (c.isDark) 0.22f else 0.11f))
+        .border(1.5.dp, border, shape)
+        .padding(horizontal = 10.dp, vertical = 6.dp)
+}
+
+/**
+ * A numeric input. Shows the value with thousands separators; on focus it switches to the raw
+ * number with everything selected, so typing replaces it. Lets the user type freely ("12.", "").
+ */
 @Composable
 fun NumberField(
     value: Double,
@@ -262,28 +282,30 @@ fun NumberField(
     focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val c = Theme.colors
-    var text by remember { mutableStateOf(fmtInput(value)) }
     var focused by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(TextFieldValue(fmtInput(value))) }
     val focusManager = LocalFocusManager.current
-    LaunchedEffect(value) {
-        if (!focused && text.toDoubleOrNull() != value) text = fmtInput(value)
+    LaunchedEffect(focused) {
+        if (focused) {
+            val raw = fmtInput(value)
+            editing = TextFieldValue(raw, TextRange(0, raw.length))
+        }
     }
-    val color by animateColorAsState(if (focused) c.accent else c.label, label = "fieldColor")
+    val shown = if (focused) editing else TextFieldValue(fmtInputGrouped(value))
     BasicTextField(
-        value = text,
-        onValueChange = { raw ->
-            val t = sanitize(raw, integer)
-            text = t
-            t.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(onValueChange)
+        value = shown,
+        onValueChange = { next ->
+            if (focused) {
+                val t = sanitize(next.text, integer)
+                editing = if (t == next.text) next else TextFieldValue(t, TextRange(t.length))
+                if (t != shown.text) t.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(onValueChange)
+            }
         },
         modifier = modifier
+            .width(IntrinsicSize.Min)
             .focusRequester(focusRequester)
-            .onFocusChanged {
-                val was = focused
-                focused = it.isFocused
-                if (was && !it.isFocused && text.toDoubleOrNull() != value) text = fmtInput(value)
-            },
-        textStyle = style.copy(color = color, textAlign = textAlign),
+            .onFocusChanged { focused = it.isFocused },
+        textStyle = style.copy(color = c.accent, textAlign = textAlign, fontWeight = FontWeight.Medium),
         singleLine = true,
         cursorBrush = SolidColor(c.accent),
         keyboardOptions = KeyboardOptions(
@@ -291,6 +313,9 @@ fun NumberField(
             imeAction = ImeAction.Done,
         ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        decorationBox = { inner ->
+            Box(Modifier.inputBox(focused).widthIn(min = 40.dp), contentAlignment = if (textAlign == TextAlign.Start) Alignment.CenterStart else Alignment.CenterEnd) { inner() }
+        },
     )
 }
 
@@ -317,7 +342,7 @@ fun NumberRow(
     ) {
         RowLabel(label, sub, linked, Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
-        NumberField(value, onValueChange, Modifier.widthIn(min = 48.dp, max = 150.dp), integer = integer, focusRequester = fr)
+        NumberField(value, onValueChange, Modifier.widthIn(max = 170.dp), integer = integer, focusRequester = fr)
         if (unit != null) {
             Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
         }
@@ -351,7 +376,7 @@ fun ValueRow(
             decimals = decimals,
             text = text,
             style = if (emphasis) AppType.numberHeadline else AppType.numberBody,
-            color = valueColor ?: if (emphasis) c.label else c.secondaryLabel,
+            color = valueColor ?: c.label,
         )
         if (unit != null && text != DASH) {
             Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
@@ -382,6 +407,7 @@ fun TextRow(label: String, value: String, sub: String? = null, valueColor: Color
 fun TextFieldRow(label: String, value: String, onValueChange: (String) -> Unit) {
     val c = Theme.colors
     val fr = remember { FocusRequester() }
+    var focused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     Row(
         Modifier
@@ -395,12 +421,13 @@ fun TextFieldRow(label: String, value: String, onValueChange: (String) -> Unit) 
         BasicTextField(
             value = value,
             onValueChange = { onValueChange(it.take(16)) },
-            modifier = Modifier.widthIn(min = 48.dp, max = 160.dp).focusRequester(fr),
-            textStyle = AppType.body.copy(color = c.label, textAlign = TextAlign.End),
+            modifier = Modifier.widthIn(max = 170.dp).width(IntrinsicSize.Min).focusRequester(fr).onFocusChanged { focused = it.isFocused },
+            textStyle = AppType.body.copy(color = c.accent, textAlign = TextAlign.End, fontWeight = FontWeight.Medium),
             singleLine = true,
             cursorBrush = SolidColor(c.accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+            decorationBox = { inner -> Box(Modifier.inputBox(focused).widthIn(min = 40.dp), contentAlignment = Alignment.CenterEnd) { inner() } },
         )
     }
 }

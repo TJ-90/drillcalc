@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -229,14 +230,15 @@ private fun ScrHeader() {
 
 @Composable
 private fun ScrTableRow(spm: Double, pressures: List<Double>, highlight: Int, onSpm: (Double) -> Unit, onPressure: (Int, Double) -> Unit) {
-    val c = Theme.colors
     Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        NumberField(spm, onSpm, Modifier.weight(0.8f), style = AppType.numberHeadline, textAlign = TextAlign.Start)
+        Box(Modifier.weight(0.8f)) { NumberField(spm, onSpm, style = AppType.numberHeadline, textAlign = TextAlign.Start) }
         pressures.forEachIndexed { i, pv ->
-            NumberField(
-                pv, { v -> onPressure(i, v) }, Modifier.weight(1f),
-                style = if (i == highlight) AppType.numberHeadline.copy(color = c.accent) else AppType.numberBody,
-            )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                NumberField(
+                    pv, { v -> onPressure(i, v) },
+                    style = if (i == highlight) AppType.numberHeadline else AppType.numberBody,
+                )
+            }
         }
     }
 }
