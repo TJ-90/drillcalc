@@ -170,7 +170,7 @@ object WellDataCells {
                 val sizes = nozzleSizes(d).toMutableList<Double?>()
                 while (sizes.size <= i) sizes += null
                 sizes[i] = v
-                d.copy(nozzles = sizes.filterNotNull().map { NozzleGroup(1, it) })
+                d.copy(nozzles = groupNozzles(sizes.filterNotNull()))
             }, sheet = BITS)
         }
     }.associateBy { it.ref }
@@ -179,6 +179,14 @@ object WellDataCells {
     private fun sheetName(type: TubularType): String = type.label.uppercase()
 
     private fun nozzleSizes(d: WellData): List<Double> = d.nozzles.flatMap { g -> List(g.count.coerceIn(0, 12)) { g.size32 } }.take(12)
+
+    /** Consecutive equal sizes become one group, the form the Jarring screen edits. */
+    private fun groupNozzles(sizes: List<Double>): List<NozzleGroup> = buildList {
+        for (size in sizes) {
+            val last = lastOrNull()
+            if (last != null && last.size32 == size) set(lastIndex, last.copy(count = last.count + 1)) else add(NozzleGroup(1, size))
+        }
+    }
 
     fun isShared(ref: CellRef): Boolean = ref in shared
 

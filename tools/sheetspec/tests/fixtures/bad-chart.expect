@@ -1,4 +1,3 @@
 # exit: 1
 ERROR bad-chart C22:C32 .*series has 11 points but x has 12
 ERROR bad-chart C22:D33 .*single column or single row
-ERROR bad-chart F22:F33 .*no non-blank cell

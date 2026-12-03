@@ -377,6 +377,7 @@ def validate_spec(path, wb, strict, refidx):
             return
         if lr - fr + 1 > 500:
             rep.warn(None, f'{where}: table has {lr - fr + 1} rows')
+        blank_cols = []
         for i, col in enumerate(cols):
             cl = col.get('col') if isinstance(col, dict) else None
             if cl not in letters:
@@ -406,10 +407,12 @@ def validate_spec(path, wb, strict, refidx):
                 if col.get('kind', 'number') == 'number' and isinstance(v, str) and k == 'const':
                     rep.err(a, f'{where}: column {cl} is kind number but {a} holds text "{v}"')
                     break
-            if nonblank == 0:
-                rep.err(f'{cl}{fr}:{cl}{lr}', f'{where}: column {cl} has no non-blank cell in rows {fr}-{lr}')
+            blank_cols.append(cl) if nonblank == 0 else None
             if bad_choice:
                 rep.err(bad_choice[0], f'{where}: workbook value "{bad_choice[1]}" not in column {cl} choices')
+        # A blank column is an entry column (the user fills it in); a table with nothing in it at all is a mistake.
+        if blank_cols and len(blank_cols) == len(cols):
+            rep.err(f'{blank_cols[0]}{fr}:{blank_cols[-1]}{lr}', f'{where}: no column has a non-blank cell in rows {fr}-{lr}')
 
     def check_range(text, where):
         """'B15:B45' (optionally 'Sheet!B15:B45') -> (sheet, [addrs]) or None."""
@@ -446,9 +449,12 @@ def validate_spec(path, wb, strict, refidx):
             if r:
                 rs.append((sw, s['range'], r))
         allr = ([(where + '.x', it.get('x'), xs)] if xs else []) + rs
-        for w, txt, (sh, addrs) in allr:
-            if not any(sh.kind(a) != 'blank' for a in addrs):
+        # A blank series is one the user fills in (e.g. actual readings); x, and at least one series, must hold data.
+        blank = [(w, txt) for w, txt, (sh, addrs) in allr if not any(sh.kind(a) != 'blank' for a in addrs)]
+        for w, txt in blank:
+            if w.endswith('.x') or len(blank) >= len(rs):
                 rep.err(txt, f'{w}: range has no non-blank cell')
+        for w, txt, (sh, addrs) in allr:
             for a in addrs:
                 mark(sh, a, 'chart')
         if xs:

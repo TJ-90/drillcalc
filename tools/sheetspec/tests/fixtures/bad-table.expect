@@ -1,4 +1,3 @@
 # exit: 1
-ERROR bad-table F22:F33 .*column F has no non-blank cell
 ERROR bad-table - .*firstRow 30 > lastRow 22
 ERROR bad-table - .*col "c" is not a column letter

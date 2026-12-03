@@ -74,60 +74,13 @@ import com.drillcalc.core.spec.Output
 import com.drillcalc.core.spec.Section
 import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.Table
+import com.drillcalc.core.spec.cells
+import com.drillcalc.core.spec.linkTarget
+import com.drillcalc.core.spec.range
+import com.drillcalc.core.spec.ref
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToLong
-
-// ------------------------------------------------------------------ cell addressing
-
-private fun SheetSpec.ref(cell: String): CellRef =
-    if ('!' in cell) CellRef(cell.substringBeforeLast('!'), cell.substringAfterLast('!')) else CellRef(sheet, cell)
-
-private val RANGE = Regex("""^\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$""")
-
-/** The cells of a one-column or one-row range such as "B15:B45". */
-private fun SheetSpec.range(range: String): List<CellRef> {
-    val sheetName = if ('!' in range) range.substringBeforeLast('!') else sheet
-    val m = RANGE.matchEntire(range.substringAfterLast('!')) ?: return emptyList()
-    val (c1, r1, c2, r2) = m.destructured
-    return if (c1 == c2) (r1.toInt()..r2.toInt()).map { CellRef(sheetName, "$c1$it") }
-    else (columnNumber(c1)..columnNumber(c2)).map { CellRef(sheetName, "${columnLetters(it)}$r1") }
-}
-
-private fun columnNumber(letters: String): Int = letters.fold(0) { acc, ch -> acc * 26 + (ch - 'A' + 1) }
-
-private fun columnLetters(number: Int): String {
-    var n = number
-    val sb = StringBuilder()
-    while (n > 0) {
-        val rem = (n - 1) % 26
-        sb.append('A' + rem)
-        n = (n - 1) / 26
-    }
-    return sb.reverse().toString()
-}
-
-/** Every cell a spec shows, so they can be evaluated in one pass. */
-private fun SheetSpec.cells(): List<CellRef> = buildList {
-    hero?.let { add(ref(it.cell)) }
-    for (section in sections) for (item in section.items) when (item) {
-        is Input -> add(ref(item.cell))
-        is Output -> add(ref(item.cell))
-        is Link -> add(ref(item.cell))
-        is Table -> for (row in item.firstRow..item.lastRow) for (col in item.columns) add(CellRef(sheet, "${col.col}$row"))
-        is Chart -> {
-            addAll(range(item.x))
-            item.series.forEach { addAll(range(it.range)) }
-        }
-        is Note -> Unit
-    }
-}.distinct()
-
-private val LINK = Regex("""^'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+)$""")
-
-/** The cell a link formula such as 'INPUT DATA'!$D$15 points at. */
-private fun linkTarget(formula: String?): CellRef? =
-    formula?.let { LINK.matchEntire(it.trim()) }?.let { m -> CellRef(m.groupValues[1], m.groupValues[2] + m.groupValues[3]) }
 
 // ------------------------------------------------------------------ value formatting
 
