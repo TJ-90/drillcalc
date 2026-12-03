@@ -1,0 +1,108 @@
+{
+  "sheet": "Hole Cleaning",
+  "id": "hole-cleaning",
+  "title": "Hole Cleaning",
+  "blurb": "Is the flow rate above the critical rate to clean the hole?",
+  "group": "Hydraulics & hole cleaning",
+  "icon": "autorenew",
+  "tint": "teal",
+  "hero": {"cell": "H19", "label": "Critical flow rate", "unit": "gpm", "dp": 0},
+  "sections": [
+    {
+      "title": "Well and mud",
+      "footer": "Linked values come from Input Data. ROP is in m/hr as SPE 27486 uses it.",
+      "items": [
+        {"type": "link", "cell": "C5", "label": "Hole size (gauge)", "unit": "in", "dp": 3},
+        {"type": "link", "cell": "C6", "label": "Hole size (caliper)", "unit": "in", "dp": 3},
+        {"type": "link", "cell": "C7", "label": "Drill pipe OD", "unit": "in", "dp": 3},
+        {"type": "link", "cell": "C11", "label": "Hole angle", "unit": "deg", "dp": 1},
+        {"type": "link", "cell": "C8", "label": "Mud weight", "unit": "ppg", "dp": 1},
+        {"type": "in", "cell": "C9", "label": "PV", "unit": "cP"},
+        {"type": "in", "cell": "C10", "label": "YP", "unit": "lb/100ft²"},
+        {"type": "link", "cell": "C13", "label": "Flow rate", "unit": "gpm", "dp": 0},
+        {"type": "in", "cell": "C12", "label": "ROP", "unit": "m/hr"}
+      ]
+    },
+    {
+      "title": "Transport index",
+      "items": [
+        {"type": "out", "cell": "H8", "label": "Rheology factor (RF)", "dp": 2},
+        {"type": "out", "cell": "H9", "label": "Angle factor (AF)", "dp": 2},
+        {"type": "out", "cell": "H15", "label": "Mud weight in SG", "unit": "SG", "dp": 3},
+        {"type": "out", "cell": "H11", "label": "Transport index (TI)", "dp": 2, "strong": true, "hint": "TI = RF × AF × MW (SG)"}
+      ]
+    },
+    {
+      "title": "Critical flow rate",
+      "items": [
+        {"type": "out", "cell": "H18", "label": "Critical flow rate, gauge hole", "unit": "gpm", "dp": 0},
+        {"type": "out", "cell": "H13", "label": "Hole washed out"},
+        {"type": "out", "cell": "H14", "label": "Washout factor", "dp": 2},
+        {"type": "out", "cell": "H22", "label": "Flow rate / critical flow rate", "dp": 2},
+        {"type": "out", "cell": "H24", "label": "Hole cleaning status", "strong": true}
+      ]
+    },
+    {
+      "title": "Annular velocity and ROP",
+      "items": [
+        {"type": "out", "cell": "H5", "label": "Annular capacity", "unit": "bbl/ft", "dp": 4},
+        {"type": "out", "cell": "H6", "label": "Annular velocity", "unit": "ft/min", "dp": 1},
+        {"type": "out", "cell": "H27", "label": "Minimum annular velocity", "unit": "ft/min", "dp": 0},
+        {"type": "out", "cell": "H29", "label": "Annular velocity status", "strong": true},
+        {"type": "out", "cell": "H31", "label": "Max safe ROP at this flow rate", "unit": "ft/hr", "dp": 1},
+        {"type": "out", "cell": "H34", "label": "Cuttings concentration", "unit": "%", "dp": 2, "hint": "Below 5 % is ideal"}
+      ]
+    },
+    {
+      "title": "Cuttings transport",
+      "items": [
+        {"type": "in", "cell": "H38", "label": "Cutting diameter", "unit": "in"},
+        {"type": "in", "cell": "H39", "label": "Cuttings density", "unit": "ppg"},
+        {"type": "out", "cell": "H40", "label": "Cutting slip velocity", "unit": "ft/min", "dp": 1},
+        {"type": "out", "cell": "H41", "label": "Cutting transport velocity", "unit": "ft/min", "dp": 1},
+        {"type": "out", "cell": "H36", "label": "Cutting transport ratio", "dp": 2, "strong": true, "hint": "Transport velocity / annular velocity"}
+      ]
+    },
+    {
+      "title": "Shale shaker screen",
+      "items": [
+        {"type": "in", "cell": "H44", "label": "PDC blades or TCI cutter rows"},
+        {"type": "in", "cell": "H45", "label": "RPM", "unit": "rpm"},
+        {"type": "in", "cell": "H48", "label": "Grinding factor"},
+        {"type": "out", "cell": "H46", "label": "Depth of cut", "unit": "in", "dp": 3},
+        {"type": "out", "cell": "H47", "label": "Smallest cutting at the bit", "unit": "μm", "dp": 0},
+        {"type": "out", "cell": "H49", "label": "Cutting size after grinding", "unit": "μm", "dp": 0},
+        {"type": "out", "cell": "H50", "label": "Target screen opening (D100)", "unit": "μm", "dp": 0},
+        {"type": "out", "cell": "H51", "label": "Shaker screen required", "strong": true}
+      ]
+    },
+    {
+      "title": "API screen sizes",
+      "items": [
+        {"type": "table", "firstRow": 50, "lastRow": 58, "readOnly": true, "columns": [
+          {"col": "N", "head": "Min cut point", "unit": "μm", "dp": 0},
+          {"col": "O", "head": "API screen", "kind": "text"},
+          {"col": "P", "head": "Nominal opening", "unit": "μm", "dp": 0}
+        ]}
+      ]
+    },
+    {
+      "title": "Angle factors (SPE 27486)",
+      "items": [
+        {"type": "table", "firstRow": 19, "lastRow": 36, "readOnly": true, "columns": [
+          {"col": "B", "head": "Hole angle", "unit": "deg", "dp": 0},
+          {"col": "C", "head": "Angle factor", "dp": 2}
+        ]}
+      ]
+    }
+  ],
+  "notes": [
+    "Transport index method, SPE 27486 (Luo, Bern, Chambers, Kellingray): TI = RF × AF × MW (SG).",
+    "RF is approximated from SPE 27486 figures 1a, 2a and 3a. Always cross-check with the actual charts for critical decisions.",
+    "TI above 1.5 means good cleaning. TI below 1.2 is marginal. TI below 1.0 is poor.",
+    "High-angle holes (above 60°) need a higher TI because cuttings beds form.",
+    "YP has more effect on hole cleaning than PV. Adjust YP first.",
+    "For oriented drilling (no rotation), increase the critical flow rate by 15–20 %.",
+    "YP comes from the Bingham plastic model. Power-law transport and slip-velocity formulas use the consistency and flow behaviour indices instead, so they contain no YP."
+  ]
+}

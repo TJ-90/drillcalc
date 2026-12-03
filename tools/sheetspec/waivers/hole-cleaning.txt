@@ -1,0 +1,9 @@
+# Duplicates of values already on the screen
+H21 duplicate: repeats C13 flow rate, shown in Well and mud
+H32 duplicate: repeats H19 critical flow rate, shown as the hero
+# Unused link
+C14 unused link: pump SPM from Input Data; no formula on this sheet uses it
+# Scratch work beside the sheet (no heading, feeds nothing shown)
+L6 scratch: unlabelled ratio of annular velocity to minimum velocity, off to the side of the results
+L18 scratch: unlabelled side calculation L18:O18 (9.4 in capacity), not part of the hole cleaning method
+N18 scratch: unlabelled side calculation L18:O18, not part of the hole cleaning method
