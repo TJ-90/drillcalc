@@ -1,0 +1,8 @@
+L5 duplicate of well type C14 (both link INPUT DATA J11); shown in the trajectory section
+E33 segment 1 length sum (surface to break-point 1); equals the break-point 1 MD shown in the trajectory table
+F44 duplicate of annulus volume C62 (both equal M56)
+C71 duplicate of MAASP C7 (=$C$7)
+G71 duplicate of configuration L4 (both link INPUT DATA N70)
+L71 duplicate of configuration check L6 (both link INPUT DATA N85)
+C80 duplicate of FCP L70 (=$L$70)
+G77 duplicate of FCP L70 (=$L$70)

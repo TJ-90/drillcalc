@@ -1,0 +1,659 @@
+{
+  "sheet": "Liner KILL SHEET",
+  "id": "liner-kill-sheet",
+  "title": "Kill Sheet — Liner",
+  "blurb": "Kill sheet with annulus volumes for liner and nested-liner wells",
+  "group": "Well control",
+  "icon": "layers",
+  "tint": "teal",
+  "hero": {
+    "cell": "C70",
+    "label": "Kill mud weight",
+    "unit": "ppg",
+    "dp": 2
+  },
+  "sections": [
+    {
+      "title": "Formation strength",
+      "footer": "Linked values come from INPUT DATA.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "C4",
+          "label": "LOT / FIT value (EMW)",
+          "unit": "ppg",
+          "dp": 2
+        },
+        {
+          "type": "link",
+          "cell": "C5",
+          "label": "Mud weight during LOT / FIT",
+          "unit": "ppg",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "C6",
+          "label": "LOT / FIT test pressure",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "C7",
+          "label": "MAASP",
+          "unit": "psi",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Well data",
+      "footer": "Linked values come from INPUT DATA. Casing values are for the innermost string, casing or liner.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "H4",
+          "label": "Current mud weight",
+          "unit": "ppg",
+          "dp": 2
+        },
+        {
+          "type": "link",
+          "cell": "H5",
+          "label": "Last casing size",
+          "unit": "in",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "H6",
+          "label": "Casing shoe MD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "H7",
+          "label": "Casing shoe TVD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "H8",
+          "label": "Hole size",
+          "unit": "in",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "H9",
+          "label": "Hole MD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "H10",
+          "label": "Hole TVD",
+          "unit": "ft",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Liner configuration",
+      "footer": "Set the configuration, liner tops and IDs in INPUT DATA.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "L4",
+          "label": "Configuration"
+        },
+        {
+          "type": "link",
+          "cell": "L6",
+          "label": "Configuration check"
+        },
+        {
+          "type": "out",
+          "cell": "L7",
+          "label": "Current liner top MD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "L8",
+          "label": "Parent liner top MD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "L9",
+          "label": "Parent string ID",
+          "unit": "in",
+          "dp": 3
+        },
+        {
+          "type": "out",
+          "cell": "L10",
+          "label": "Outer casing ID",
+          "unit": "in",
+          "dp": 3
+        },
+        {
+          "type": "link",
+          "cell": "L11",
+          "label": "Annulus geometry check"
+        }
+      ]
+    },
+    {
+      "title": "Pump and kill rate",
+      "footer": "Linked values come from INPUT DATA.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "C9",
+          "label": "Displacement in use",
+          "unit": "bbl/stk",
+          "dp": 4
+        },
+        {
+          "type": "link",
+          "cell": "C10",
+          "label": "Kill rate (SCR)",
+          "unit": "spm",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "C11",
+          "label": "KRP at kill rate",
+          "unit": "psi",
+          "dp": 0
+        }
+      ]
+    },
+    {
+      "title": "Trajectory",
+      "footer": "Uses the same directional break-points entered in INPUT DATA.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "C14",
+          "label": "Well type"
+        },
+        {
+          "type": "out",
+          "cell": "C15",
+          "label": "Active break-points",
+          "dp": 0
+        },
+        {
+          "type": "table",
+          "firstRow": 17,
+          "lastRow": 21,
+          "readOnly": true,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Break-point",
+              "kind": "text"
+            },
+            {
+              "col": "B",
+              "head": "MD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "C",
+              "head": "TVD",
+              "unit": "ft",
+              "dp": 0
+            }
+          ]
+        },
+        {
+          "type": "out",
+          "cell": "B22",
+          "label": "Depth check"
+        }
+      ]
+    },
+    {
+      "title": "Drill string",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 26,
+          "lastRow": 32,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Tubular",
+              "kind": "text"
+            },
+            {
+              "col": "J",
+              "head": "Length",
+              "unit": "ft",
+              "dp": 2
+            },
+            {
+              "col": "D",
+              "head": "Capacity",
+              "unit": "bbl/ft",
+              "dp": 4
+            },
+            {
+              "col": "K",
+              "head": "Volume",
+              "unit": "bbl",
+              "dp": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Annulus by wellbore zone",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 40,
+          "lastRow": 43,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Zone",
+              "kind": "text"
+            },
+            {
+              "col": "B",
+              "head": "From MD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "C",
+              "head": "To MD",
+              "unit": "ft",
+              "dp": 0
+            },
+            {
+              "col": "F",
+              "head": "Volume",
+              "unit": "bbl",
+              "dp": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Annulus length by tubular and zone",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 49,
+          "lastRow": 55,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Tubular",
+              "kind": "text"
+            },
+            {
+              "col": "E",
+              "head": "Open hole",
+              "unit": "ft",
+              "dp": 2
+            },
+            {
+              "col": "F",
+              "head": "Current string",
+              "unit": "ft",
+              "dp": 2
+            },
+            {
+              "col": "G",
+              "head": "Parent string",
+              "unit": "ft",
+              "dp": 2
+            },
+            {
+              "col": "H",
+              "head": "Outer casing",
+              "unit": "ft",
+              "dp": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Annulus volume by tubular and zone",
+      "footer": "These annulus tables also drive the vertical and deviated kill sheets and hydraulics.",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 49,
+          "lastRow": 55,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Tubular",
+              "kind": "text"
+            },
+            {
+              "col": "I",
+              "head": "Open hole",
+              "unit": "bbl",
+              "dp": 2
+            },
+            {
+              "col": "J",
+              "head": "Current string",
+              "unit": "bbl",
+              "dp": 2
+            },
+            {
+              "col": "K",
+              "head": "Parent string",
+              "unit": "bbl",
+              "dp": 2
+            },
+            {
+              "col": "L",
+              "head": "Outer casing",
+              "unit": "bbl",
+              "dp": 2
+            },
+            {
+              "col": "M",
+              "head": "Total",
+              "unit": "bbl",
+              "dp": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Volumes, strokes and time",
+      "items": [
+        {
+          "type": "out",
+          "cell": "C60",
+          "label": "Drill string volume",
+          "unit": "bbl",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "C61",
+          "label": "Surface to bit strokes",
+          "unit": "stk",
+          "dp": 0,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "D61",
+          "label": "Surface to bit time",
+          "unit": "min",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "C62",
+          "label": "Annulus volume",
+          "unit": "bbl",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "C63",
+          "label": "Bit to surface strokes",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "D63",
+          "label": "Bit to surface time",
+          "unit": "min",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "C65",
+          "label": "Total circulation volume",
+          "unit": "bbl",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "C64",
+          "label": "Total circulation strokes",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "D64",
+          "label": "Total circulation time",
+          "unit": "min",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "title": "Kick data",
+      "footer": "Linked values come from INPUT DATA.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "C69",
+          "label": "SIDPP",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "H69",
+          "label": "SICP",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "L69",
+          "label": "Pit gain",
+          "unit": "bbl",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "title": "Kill pressures",
+      "items": [
+        {
+          "type": "out",
+          "cell": "F70",
+          "label": "Kill mud weight",
+          "unit": "sg",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "I70",
+          "label": "ICP",
+          "unit": "psi",
+          "dp": 0,
+          "strong": true,
+          "hint": "SIDPP + KRP"
+        },
+        {
+          "type": "out",
+          "cell": "L70",
+          "label": "FCP",
+          "unit": "psi",
+          "dp": 0,
+          "strong": true,
+          "hint": "KRP × kill mud weight / mud weight"
+        }
+      ]
+    },
+    {
+      "title": "Circulating pressure at break-points",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 76,
+          "lastRow": 79,
+          "readOnly": true,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Point",
+              "kind": "text"
+            },
+            {
+              "col": "C",
+              "head": "Pressure",
+              "unit": "psi",
+              "dp": 1
+            }
+          ]
+        },
+        {
+          "type": "out",
+          "cell": "G76",
+          "label": "Break-point 4 CP",
+          "unit": "psi",
+          "dp": 1
+        }
+      ]
+    },
+    {
+      "title": "Segment strokes and pressure drop",
+      "footer": "Segment 1 runs from surface to break-point 1; segment 5 from break-point 4 to the bit.",
+      "items": [
+        {
+          "type": "out",
+          "cell": "E35",
+          "label": "Strokes to break-point 1",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "F35",
+          "label": "Strokes to break-point 2",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "G35",
+          "label": "Strokes to break-point 3",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "H35",
+          "label": "Strokes to break-point 4",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "I76",
+          "label": "Segment 1 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "J76",
+          "label": "Segment 2 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "K76",
+          "label": "Segment 3 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "L76",
+          "label": "Segment 4 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "M76",
+          "label": "Segment 5 drop per 100 strokes",
+          "unit": "psi",
+          "dp": 2
+        }
+      ]
+    },
+    {
+      "title": "Step-down schedule (wait and weight)",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 85,
+          "lastRow": 145,
+          "readOnly": true,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Strokes",
+              "unit": "stk",
+              "dp": 0
+            },
+            {
+              "col": "B",
+              "head": "DP pressure",
+              "unit": "psi",
+              "dp": 1
+            }
+          ],
+          "trim": true
+        },
+        {
+          "type": "chart",
+          "x": "A85:A145",
+          "series": [
+            {
+              "range": "B85:B145",
+              "label": "DP pressure"
+            }
+          ],
+          "xLabel": "Strokes",
+          "yLabel": "DP pressure, psi"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "Wait and weight: establish the selected SCR on the choke, record the actual ICP, then follow the strokes / drill pipe pressure schedule.",
+    "Handles vertical, build-and-hold, horizontal, S-shaped and build-hold-build profiles. Only the annular geometry changes for liner and nested-liner wells; the pressure step-down still uses TVD and string strokes.",
+    "Annulus volume is calculated separately for open hole, current liner or casing, parent liner or casing, and outer casing. Each drill string component is intersected with each MD interval, so a liner inside another liner is handled without averaging diameters.",
+    "Annulus volume and lag / cycle figures are valid for casing to surface, one liner inside casing, and an inner liner inside a parent liner.",
+    "Confirm all dimensions and directional survey depths before field use."
+  ]
+}
