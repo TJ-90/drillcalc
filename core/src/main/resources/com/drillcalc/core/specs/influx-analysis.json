@@ -1,0 +1,89 @@
+{
+  "sheet": "Influx Analysis",
+  "id": "influx-analysis",
+  "title": "Influx Analysis",
+  "blurb": "Fingerprint the kick from shut-in pressures and pit gain",
+  "group": "Well control",
+  "icon": "search",
+  "tint": "orange",
+  "hero": {"cell": "H15", "label": "Influx gradient", "unit": "psi/ft", "dp": 3},
+  "sections": [
+    {
+      "title": "Shut-in data",
+      "footer": "Linked values come from Well Control and Well & Hole input data. Wait for SIDPP and SICP to stabilize.",
+      "items": [
+        {"type": "in", "cell": "C6", "label": "SICP (stabilized)", "unit": "psi"},
+        {"type": "link", "cell": "C5", "label": "SIDPP (stabilized)", "unit": "psi", "dp": 0},
+        {"type": "link", "cell": "C7", "label": "Pit gain", "unit": "bbl", "dp": 0},
+        {"type": "link", "cell": "C8", "label": "Current mud weight", "unit": "ppg", "dp": 1}
+      ]
+    },
+    {
+      "title": "Well geometry",
+      "items": [
+        {"type": "link", "cell": "C9", "label": "Hole TVD", "unit": "ft", "dp": 0},
+        {"type": "link", "cell": "C10", "label": "Hole MD", "unit": "ft", "dp": 0},
+        {"type": "link", "cell": "C11", "label": "Hole size", "unit": "in", "dp": 2},
+        {"type": "link", "cell": "C12", "label": "Drill pipe OD", "unit": "in", "dp": 1},
+        {"type": "link", "cell": "C13", "label": "Drill collar OD (average)", "unit": "in", "dp": 2},
+        {"type": "out", "cell": "C14", "label": "Drill collar length", "unit": "ft", "dp": 0},
+        {"type": "link", "cell": "C15", "label": "LOT / FIT value (EMW)", "unit": "ppg", "dp": 1},
+        {"type": "link", "cell": "C16", "label": "Casing shoe TVD", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "H9", "label": "Annular capacity around DC", "unit": "bbl/ft", "dp": 4},
+        {"type": "out", "cell": "H10", "label": "Annular capacity around DP", "unit": "bbl/ft", "dp": 4}
+      ]
+    },
+    {
+      "title": "Influx type",
+      "items": [
+        {"type": "out", "cell": "H19", "label": "Influx identification", "strong": true},
+        {"type": "out", "cell": "H12", "label": "Influx height around DC", "unit": "ft", "dp": 1},
+        {"type": "out", "cell": "H13", "label": "Mud hydrostatic above influx", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H14", "label": "Influx hydrostatic", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H16", "label": "Influx density", "unit": "ppg", "dp": 2},
+        {"type": "out", "cell": "H36", "label": "Estimated gas surface pressure", "unit": "psi", "dp": 0, "hint": "Approximate"}
+      ]
+    },
+    {
+      "title": "Kill mud weight",
+      "items": [
+        {"type": "out", "cell": "H5", "label": "Bottom hole pressure", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H6", "label": "Kill mud weight", "unit": "ppg", "dp": 2, "strong": true},
+        {"type": "out", "cell": "H7", "label": "Mud weight increase needed", "unit": "ppg", "dp": 2}
+      ]
+    },
+    {
+      "title": "Risk assessment",
+      "items": [
+        {"type": "out", "cell": "C19", "label": "Kill mud weight within limit?", "hint": "Limit is the shoe LOT / FIT"},
+        {"type": "out", "cell": "C20", "label": "Kill mud weight margin", "hint": "Below LOT / FIT at shoe", "unit": "ppg", "dp": 2},
+        {"type": "out", "cell": "C21", "label": "Can circulate out safely?"},
+        {"type": "out", "cell": "C23", "label": "Recommended action"}
+      ]
+    },
+    {
+      "title": "Kill operation limits",
+      "items": [
+        {"type": "out", "cell": "H29", "label": "MAASP, current mud weight", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H30", "label": "MAASP, kill mud weight", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H31", "label": "Fracture pressure at shoe", "unit": "psi", "dp": 0}
+      ]
+    },
+    {
+      "title": "Influx gradient reference",
+      "items": [
+        {"type": "table", "firstRow": 22, "lastRow": 26, "readOnly": true, "columns": [
+          {"col": "G", "head": "Influx", "kind": "text"},
+          {"col": "H", "head": "Gradient", "unit": "psi/ft", "kind": "text"}
+        ]}
+      ]
+    }
+  ],
+  "notes": [
+    "SIDPP must be stabilized (wait for gas migration to stop) for accurate analysis.",
+    "Gas kicks have the highest casing pressure during the kill and need the most careful MAASP monitoring.",
+    "Saltwater kicks are easier to kill but point to a permeable formation, with possible losses.",
+    "If SICP keeps rising after shut-in, gas is migrating. Consider the volumetric method.",
+    "An influx gradient below 0.1 psi/ft strongly suggests gas. Prepare for gas at surface during the kill."
+  ]
+}
