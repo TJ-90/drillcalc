@@ -11,18 +11,25 @@ possible bug: a drilling engineer acts on what the screen shows.
     (two-way map between `WellData` and INPUT DATA cells), `SheetInputs` (saved inputs).
   - `spec/` — `SheetSpec` model. One JSON spec per sheet in `core/src/main/resources/com/drillcalc/core/specs/`.
   - `DrillCalc.kt`, `Model.kt` — hand-built engine and `WellData` model for the twelve "Essentials" screens.
+  - `NumberInput.kt` — how typed and pasted numbers are read. Every number field calls `NumberInput.edit`.
   - `core/src/main/resources/com/drillcalc/core/workbook/` — the exported workbook. Generated. Never edit by hand.
 - `app/` — Compose UI. `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/components/` holds shared rows and
   input fields. `data/AppViewModel.kt` owns all state.
 - `tools/workbook/` — export, dump and scenario scripts. `tools/sheetspec/` — spec validator, drafter, previewer.
   `tools/ci/` — wait for a CI build and drive a phone over adb.
 - A sheet calculator is data, not code. To change what a sheet shows, edit its spec. Do not add per-sheet Kotlin.
+- The *Loss monitoring* sheet is left out on purpose. Do not add a spec for it unless asked.
 
 ## Build & Run
 
 - The APK is built by GitHub Actions only (`.github/workflows/android.yml`). Do not install the Android SDK or try
   to build `:app` locally.
-- Branch builds use the app id `com.drillcalc.app.dev` and `app/dev.keystore`. Pushes to `main` publish a Release.
+- Branch builds use the app id `com.drillcalc.app.dev` and `app/dev.keystore`. Pushes to `main` publish a Release
+  named `1.1.<run number>`.
+- Releases are signed with the keystore in the `DRILLCALC_KEYSTORE_BASE64`, `DRILLCALC_KEYSTORE_PASSWORD`,
+  `DRILLCALC_KEY_ALIAS` and `DRILLCALC_KEY_PASSWORD` secrets. While those are unset, each release gets a key made
+  for that build and cannot install over the previous release. Do not rely on the cached debug key. Say so when
+  handing over a release link.
 - Python tools run from the repo root with the project venv: `.venv/bin/python` (needs `openpyxl`, `pillow`).
 - Wait for the CI build of HEAD and install it on the attached phone: `tools/ci/phone.sh`
 
@@ -32,13 +39,18 @@ possible bug: a drilling engineer acts on what the screen shows.
   `JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew -PcoreOnly :core:test`
 - `-PcoreOnly` skips `:app`, so the tests run without the Android SDK.
 - `WorkbookParityTest` — every formula cell must equal the value Excel saved in the workbook.
-- `WorkbookScenarioTest` — the engine against the workbook recalculated in LibreOffice with changed inputs.
+- `WorkbookScenarioTest` — the engine against the workbook recalculated in LibreOffice with eleven sets of changed
+  inputs.
 - `WellDataCellsTest` — the Essentials engine and the workbook formulas must agree on INPUT DATA.
 - `SheetSpecsTest` — every bundled spec loads and evaluates.
+- `NumberInputTest` — typed keys, pasted text and the grouped text a box shows at rest.
+- CI runs the core tests, `validate.py --strict` and the validator's own tests before it builds the APK.
 - After editing or adding a spec: `.venv/bin/python tools/sheetspec/validate.py --strict --write-index`
 - After editing the validator: `bash tools/sheetspec/tests/run.sh`
 - After the workbook file changes: `.venv/bin/python tools/workbook/export.py`, then
   `.venv/bin/python tools/workbook/scenarios.py` (needs `soffice` locally or on `$LO_HOST`), then the core tests.
+- After adding or editing a scenario in `tools/workbook/scenarios.py`: run it and commit the regenerated
+  `workbook-scenarios/` files in the same commit. A scenario that is defined but not in `index.json` is not tested.
 - `:app` cannot be compiled locally. Push, then read compile errors with `tools/ci/phone.sh`.
 - Check UI changes on a real device: `tools/ci/tour.sh <calculator-id> 3 out.png`, and
   `tools/ci/crawl.sh <out-dir>` to open every sheet calculator and report crashes.
@@ -48,6 +60,8 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Write a spec by following `tools/sheetspec/AUTHORING.md`. Labels in sentence case, units in the `unit` field,
   oilfield acronyms in capitals.
 - Blue input boxes mean "editable". Results are plain text. Keep that distinction in any new component.
+- A cell in error shows its Excel code (`#DIV/0!`), not a dash. Show a unit only beside a number.
+- A `link` cell that the sheet means to be typed over takes `"override": true` in its spec.
 - Commit one sheet spec per commit so a single sheet can be reverted.
 - Commit subject in the imperative, describing what changed for the user. No type prefixes.
 
@@ -60,6 +74,11 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Never edit files under `workbook/`, `workbook-expected/` or `workbook-scenarios/` by hand. Regenerate them.
 - Never drop an input or result from a spec to pass validation. Show it, or add a waiver with a real reason in
   `tools/sheetspec/waivers/<id>.txt`.
+- A `hint`, `footer` or note in a spec is a claim about the workbook. Check it against the exported formulas in
+  `workbook/<sheet>.json` before writing it. A false note misleads as much as a wrong number.
+- Do not change `NumberInput` without a test for the new case. Two rules must keep holding: the grouped text a
+  box shows at rest (`6,892`) reads back as the same number, and a key that cannot extend the number changes
+  nothing (a comma typed after `10.5` leaves `10.5`).
 - Do not add dependencies to `core/`. Do not use Android APIs in `core/`.
 - Engine changes need a test in `WorkbookEngineTest` that asserts the value Excel would give, derived from Excel's
   documented behaviour, not from the engine's own output.
@@ -67,3 +86,5 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Do not commit a release keystore or any secret. `app/dev.keystore` is the only key in the repository, and it only
   signs the `.dev` app id.
 - Do not push to `main` unless asked. Every push to `main` publishes a public Release.
+- Do not approve your own change to `core/` or to number entry. Have it reviewed independently before it reaches
+  `main`.
