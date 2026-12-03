@@ -331,9 +331,13 @@ fun OptionalNumberField(
         value = shown,
         onValueChange = { next ->
             if (focused) {
-                val t = NumberInput.sanitize(next.text, integer, signed)
+                val t = NumberInput.edit(editing.text, next.text, integer, signed)
                 val changed = t != editing.text
-                editing = if (t == next.text) next else TextFieldValue(t, TextRange(t.length))
+                editing = when {
+                    t == next.text -> next
+                    changed -> TextFieldValue(t, TextRange(t.length))
+                    else -> editing            // an ignored key leaves the text and the caret where they were
+                }
                 if (changed) {
                     val number = t.toDoubleOrNull()?.takeIf { it.isFinite() }
                     if (number != null) onValueChange(number) else if (t.isEmpty() && clearable) onValueChange(null)

@@ -5,7 +5,8 @@ import org.junit.Test
 
 class NumberInputTest {
 
-    private fun read(text: String) = NumberInput.sanitize(text, signed = true)
+    private fun read(text: String) = NumberInput.parse(text, signed = true)
+    private fun key(previous: String, next: String) = NumberInput.edit(previous, next, signed = true)
 
     /** The app shows 6892 as "6,892"; that text coming back through the field must not become 6.892. */
     @Test
@@ -15,6 +16,7 @@ class NumberInputTest {
         assertEquals("-1234.5", read("-1,234.5"))
         assertEquals("1234567", read("1,234,567"))
         assertEquals("123456", read("1,23,456"))
+        assertEquals("1234567.8", read("1,234,567.8"))
     }
 
     @Test
@@ -26,10 +28,11 @@ class NumberInputTest {
     }
 
     @Test
-    fun withBothSeparatorsTheLaterOneIsTheDecimalMark() {
+    fun dotsAreGroupingOnlyInThreesBeforeADecimalComma() {
         assertEquals("1234.5", read("1.234,5"))
         assertEquals("12345.67", read("12.345,67"))
-        assertEquals("1234567.8", read("1,234,567.8"))
+        assertEquals("10.5", read("10.5,"))
+        assertEquals("1.2", read("1.2,"))
     }
 
     @Test
@@ -39,37 +42,90 @@ class NumberInputTest {
         assertEquals("1234", read("1,234 m3"))
         assertEquals("1234.5", read("1,234.5 m3"))
         assertEquals("18", read("18 lb/100ft2"))
-        assertEquals("9", read("9 5/8"))
-        assertEquals("5", read("5-1/2"))
         assertEquals("18.625", read("18.625 in"))
+        assertEquals("10.5", read("approx. 10.5"))
+        assertEquals("-5", read("--5"))
     }
 
     @Test
-    fun typingOneKeyAtATime() {
-        assertEquals("", read(""))
-        assertEquals("-", read("-"))
-        assertEquals("12.", read("12."))
-        assertEquals("12.", read("12,"))
-        assertEquals("18.625", read("18.625"))
-        assertEquals("-3", read("\u22123"))
-        assertEquals("1.2", read("1.2."))
+    fun casingSizesWrittenAsFractions() {
+        assertEquals("9.625", read("9 5/8"))
+        assertEquals("5.5", read("5-1/2"))
+        assertEquals("13.375", read("13 3/8 in"))
+        assertEquals("0.875", read("7/8"))
+        assertEquals("7", read("7"))
+    }
+
+    @Test
+    fun spacesAndApostrophesBetweenThousands() {
+        assertEquals("12500", read("12 500"))
+        assertEquals("1234.5", read("1 234,5"))
+        assertEquals("1234.5", read("1'234.5"))
     }
 
     @Test
     fun digitsOfOtherKeyboardsAreReadAsNumbers() {
-        assertEquals("12.5", read("\u0661\u0662\u066B\u0665"))
-        assertEquals("1234", read("\u0661\u066C\u0662\u0663\u0664"))
-        assertEquals("42", read("\uFF14\uFF12"))
+        assertEquals("12.5", read("١٢٫٥"))
+        assertEquals("1234", read("١٬٢٣٤"))
+        assertEquals("42", read("４２"))
+        assertEquals("12.5", read("１２．５"))
+        assertEquals("-3", read("−3"))
     }
 
     @Test
-    fun signAndDecimalsFollowTheFieldKind() {
-        assertEquals("3", NumberInput.sanitize("-3"))
-        assertEquals("12", NumberInput.sanitize("12.5", integer = true))
+    fun typingOneKeyAtATime() {
+        assertEquals("1", key("", "1"))
+        assertEquals("-", key("", "-"))
+        assertEquals("-5", key("-", "-5"))
+        assertEquals("-5", key("5", "-5"))
+        assertEquals(".", key("", "."))
+        assertEquals("12.", key("12", "12."))
+        assertEquals("12.", key("12", "12,"))
+        assertEquals("12.5", key("12.", "12.5"))
+        assertEquals("1.", key("1", "1,"))
+        assertEquals("1", key("12", "1"))
+        assertEquals("", key("1", ""))
+    }
+
+    /** With 10.5 in the box, a comma must not turn it into 105. */
+    @Test
+    fun aKeyThatCannotExtendTheNumberChangesNothing() {
+        assertEquals("10.5", key("10.5", "10.5,"))
+        assertEquals("10.5", key("10.5", "10.5."))
+        assertEquals("12.5", key("12.5", "1.2.5"))
+        assertEquals("0.5", key("0.5", "0.5,"))
+        assertEquals("125", key("125", "12 5"))
+        assertEquals("125", key("125", "125x"))
+        assertEquals("12", key("12", "1-2"))
+        assertEquals("-5", key("-5", "--5"))
+        assertEquals("125", NumberInput.edit("125", "12.5", integer = true))
+        assertEquals("5", NumberInput.edit("5", "-5"))
+    }
+
+    /** Tapping a box hands back the grouped text it shows at rest; the number in it must not change. */
+    @Test
+    fun theGroupedTextShownAtRestReadsBackAsTheSameNumber() {
+        assertEquals("6892", key("6892", "6,892"))
+        assertEquals("-6892", key("-6892", "-6,892"))
+        assertEquals("1234.5", key("1234.5", "1,234.5"))
+        assertEquals("1234567.891", key("1234567.891", "1,234,567.891"))
+        assertEquals("6892", NumberInput.edit("6892", "6,892", integer = true))
+        assertEquals("0.00001234567891", key("0.00001234567891", "0.00001234567891"))
     }
 
     @Test
-    fun longInputStopsAtFourteenCharacters() {
-        assertEquals("12345678901234", read("1234567890123456789"))
+    fun pasteOverWhatIsThere() {
+        assertEquals("1234.5", key("15.5", "1,234.5 psi"))
+        assertEquals("9.625", key("", "9 5/8"))
+        assertEquals("12", NumberInput.edit("", "12.5", integer = true))
+    }
+
+    /** A paste too long to be an entry is refused; cutting it short would give a number 100,000 times smaller. */
+    @Test
+    fun anOverLongPasteIsRefused() {
+        assertEquals("15.5", key("15.5", "1234567890123456789"))
+        assertEquals("12345678901234", key("1234567890123", "12345678901234"))
+        assertEquals("12345678901234", key("12345678901234", "123456789012345"))
+        assertEquals("0.0000123456789", key("0.00001234567891", "0.0000123456789"))
     }
 }
