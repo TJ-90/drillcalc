@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -110,6 +111,11 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
     var confirmReset by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
     var query by rememberSaveable { mutableStateOf("") }
+    // A row in Favourites or Recent has the shared-element keys of its own [from] prefix; every other row uses the plain ones.
+    fun open(id: String, from: String = "") {
+        vm.tappedFrom = from
+        onOpen(id)
+    }
     val searching = query.isNotBlank()
     val scrolled by remember { derivedStateOf { grid.firstVisibleItemIndex > 0 || grid.firstVisibleItemScrollOffset > 120 } }
 
@@ -204,21 +210,25 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
             }
             if (!searching) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "well") {
-                    Box(Modifier.entrance(0, playIntro)) { WellHeroCard(vm) { onOpen(Modules.Well.id) } }
+                    Box(Modifier.entrance(0, playIntro)) { WellHeroCard(vm) { open(Modules.Well.id) } }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "control") {
-                    Box(Modifier.entrance(1, playIntro)) { WellControlCard(vm) { onOpen(Modules.Control.id) } }
+                    Box(Modifier.entrance(1, playIntro)) { WellControlCard(vm) { open(Modules.Control.id) } }
                 }
             }
             if (searching) {
                 val hits = searchHits(query, d)
                 items(hits, key = { "hit-" + it.module.id }, span = { GridItemSpan(maxLineSpan) }) { hit ->
-                    ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb) { onOpen(hit.opens) }
+                    ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb) { open(hit.opens) }
                 }
                 if (hits.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "nohits") {
                     Text("No calculator matches “${query.trim()}”.", style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(8.dp))
                 }
             } else {
+                val favourites = vm.favourites.mapNotNull { Modules.byId(it) }
+                val recents = vm.recents.filter { it !in vm.favourites }.take(RECENTS_SHOWN).mapNotNull { Modules.byId(it) }
+                shortcutSection("Favourites", FAVOURITE_KEYS, favourites, d, playIntro) { id, from -> open(id, from) }
+                shortcutSection("Recent", RECENT_KEYS, recents, d, playIntro) { id, from -> open(id, from) }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "calcs") {
                     GroupHeader("Essentials")
                 }
@@ -226,7 +236,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                     val index = Modules.grid.indexOf(spec) + 2
                     val s = summaries.getValue(spec.id)
                     Box(Modifier.entrance(index, playIntro)) {
-                        ModuleTile(spec, s) { onOpen(spec.id) }
+                        ModuleTile(spec, s) { open(spec.id) }
                     }
                 }
                 Groups.all.forEach { group ->
@@ -237,7 +247,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                             Column(Modifier.clip(RoundedCornerShape(Dimens.tileRadius)).background(c.card)) {
                                 members.forEachIndexed { i, m ->
                                     if (i > 0) Hairline(Modifier.padding(start = 62.dp))
-                                    ModuleRow(m, RoundedCornerShape(0.dp), blurbFor(m, d)) { onOpen(opensFor(m, d)) }
+                                    ModuleRow(m, RoundedCornerShape(0.dp), blurbFor(m, d)) { open(opensFor(m, d)) }
                                 }
                             }
                         }
@@ -325,6 +335,31 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
     }
 }
 
+private const val RECENTS_SHOWN = 4
+private const val FAVOURITE_KEYS = "fav-"
+private const val RECENT_KEYS = "recent-"
+
+/** A header and one grouped list of rows, shown only when there is something in it. */
+private fun LazyGridScope.shortcutSection(
+    title: String,
+    keyPrefix: String,
+    entries: List<ModuleSpec>,
+    d: WellData,
+    playIntro: Boolean,
+    open: (String, String) -> Unit,
+) {
+    if (entries.isEmpty()) return
+    item(span = { GridItemSpan(maxLineSpan) }, key = "$title-header") { GroupHeader(title) }
+    item(span = { GridItemSpan(maxLineSpan) }, key = "$title-rows") {
+        Column(Modifier.entrance(2, playIntro).clip(RoundedCornerShape(Dimens.tileRadius)).background(Theme.colors.card)) {
+            entries.forEachIndexed { i, m ->
+                if (i > 0) Hairline(Modifier.padding(start = 62.dp))
+                ModuleRow(m, RoundedCornerShape(0.dp), blurbFor(m, d), keyPrefix) { open(opensFor(m, d), keyPrefix) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun GroupHeader(title: String) {
     Text(
@@ -391,22 +426,22 @@ private fun searchHits(query: String, d: WellData): List<Hit> {
 
 /** A calculator as a list row: icon, title and one line of description. */
 @Composable
-private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, blurb: String = m.blurb, onOpen: () -> Unit) {
+private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, blurb: String = m.blurb, keyPrefix: String = "", onOpen: () -> Unit) {
     val c = Theme.colors
     Row(
         Modifier
             .fillMaxWidth()
             .pressable(scaleDown = 0.985f, onClick = onOpen)
-            .sharedCard(m.id, shape)
+            .sharedCard(keyPrefix + m.id, shape)
             .clip(shape)
             .background(c.card)
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ModuleIcon(m.icon, m.tintOf(c), 34.dp, Modifier.sharedPiece("icon-${m.id}"))
+        ModuleIcon(m.icon, m.tintOf(c), 34.dp, Modifier.sharedPiece("icon-$keyPrefix${m.id}"))
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
-            Text(m.title, style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title-${m.id}"))
+            Text(m.title, style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title-$keyPrefix${m.id}"))
             Text(blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))

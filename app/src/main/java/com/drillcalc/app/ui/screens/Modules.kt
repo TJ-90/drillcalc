@@ -39,10 +39,15 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.drillcalc.app.data.AppViewModel
+import com.drillcalc.app.ui.components.Favourites
 import com.drillcalc.app.ui.components.Formula
+import com.drillcalc.app.ui.components.LocalFavourites
+import com.drillcalc.app.ui.components.LocalSharedKeyPrefix
 import com.drillcalc.app.ui.components.ModuleScaffold
 import com.drillcalc.app.ui.theme.AppColors
 import com.drillcalc.app.ui.theme.Theme
@@ -161,6 +166,14 @@ fun ModuleScreen(spec: ModuleSpec, onBack: () -> Unit, formulas: List<Formula>, 
 
 @Composable
 fun ModuleHost(id: String, vm: AppViewModel, onBack: () -> Unit) {
+    val favourites = remember(vm) { Favourites(vm::isFavourite, vm::toggleFavourite) }
+    CompositionLocalProvider(LocalFavourites provides favourites, LocalSharedKeyPrefix provides vm.tappedFrom) {
+        Calculator(id, vm, onBack)
+    }
+}
+
+@Composable
+private fun Calculator(id: String, vm: AppViewModel, onBack: () -> Unit) {
     when (id) {
         Modules.Well.id -> WellScreen(vm, onBack)
         Modules.Control.id -> WellControlScreen(vm, onBack)

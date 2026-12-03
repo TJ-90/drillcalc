@@ -76,6 +76,7 @@ fun DrillCalcApp(vm: AppViewModel, initial: String? = null) {
     val focus = LocalFocusManager.current
     val close = {
         focus.clearFocus()
+        open?.let(vm::noteClosed)
         open = null
     }
     BackHandler(enabled = open != null) { close() }

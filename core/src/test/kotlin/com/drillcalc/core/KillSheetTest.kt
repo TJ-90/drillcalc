@@ -48,6 +48,13 @@ class KillSheetTest {
     }
 
     @Test
+    fun theThreeSheetsAreOneEntry() {
+        KillSheet.entries.forEach { assertEquals(KillSheet.ENTRY_ID, HomeEntries.entryId(it.id)) }
+        assertEquals("mud", HomeEntries.entryId("mud"))
+        assertEquals("fit-calc", HomeEntries.entryId("fit-calc"))
+    }
+
+    @Test
     fun sheetsAreLookedUpById() {
         assertEquals(KillSheet.LINER, KillSheet.byId("liner-kill-sheet"))
         assertNull(KillSheet.byId(KillSheet.ENTRY_ID))
@@ -57,5 +64,29 @@ class KillSheetTest {
     fun theBundledSpecsHaveTheIdsTheEnumNames() {
         val bundled = com.drillcalc.core.spec.SheetSpecs.all.map { it.id }.toSet()
         KillSheet.entries.forEach { assertEquals(it.id, true, it.id in bundled) }
+    }
+
+    @Test
+    fun toggleAddsAtTheEndThenRemoves() {
+        val one = HomeEntries.toggled(emptyList(), "mud")
+        val two = HomeEntries.toggled(one, "jar")
+        assertEquals(listOf("mud", "jar"), two)
+        assertEquals(listOf("jar"), HomeEntries.toggled(two, "mud"))
+    }
+
+    @Test
+    fun recentsKeepTheLatestFirstWithoutRepeats() {
+        var recents = emptyList<String>()
+        for (id in listOf("a", "b", "c", "a", "d", "e")) recents = HomeEntries.withRecent(recents, id, limit = 4)
+        assertEquals(listOf("e", "d", "a", "c"), recents)
+    }
+
+    @Test
+    fun savedIdsLoseWhatIsNoLongerKnown() {
+        val text = HomeEntries.encode(listOf("mud", "gone", "jar", "mud"))
+        assertEquals(listOf("mud", "jar"), HomeEntries.decode(text) { it != "gone" })
+        assertEquals(emptyList<String>(), HomeEntries.decode(null) { true })
+        assertEquals(emptyList<String>(), HomeEntries.decode("not json") { true })
+        assertEquals(emptyList<String>(), HomeEntries.decode("{\"a\":1}") { true })
     }
 }

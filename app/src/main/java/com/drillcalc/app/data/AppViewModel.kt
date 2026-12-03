@@ -8,8 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.drillcalc.app.ui.screens.Modules
 import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.core.DrillCalc
+import com.drillcalc.core.HomeEntries
 import com.drillcalc.core.Results
 import com.drillcalc.core.WellData
 import com.drillcalc.core.WellDataJson
@@ -46,6 +48,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun chooseTheme(mode: ThemeMode) {
         themeMode = mode
         prefs.edit().putString(KEY_THEME, mode.name).apply()
+    }
+
+    // ---- Favourites and recents: entry ids, where the three kill sheets are the one "kill-sheet" ----
+
+    /** In the order starred. Not part of the well data, so resetting to the workbook leaves them alone. */
+    var favourites: List<String> by mutableStateOf(HomeEntries.decode(prefs.getString(KEY_FAVOURITES, null)) { isKnownEntry(it) })
+        private set
+
+    /** Most recently closed first; Home shows the first few that are not favourites. */
+    var recents: List<String> by mutableStateOf(HomeEntries.decode(prefs.getString(KEY_RECENTS, null)) { isKnownEntry(it) })
+        private set
+
+    /** Shared-element key prefix of the Home row last tapped; see [com.drillcalc.app.ui.components.LocalSharedKeyPrefix]. */
+    var tappedFrom: String by mutableStateOf("")
+
+    private fun isKnownEntry(id: String) = HomeEntries.entryId(id) == id && Modules.byId(id) != null
+
+    fun isFavourite(id: String): Boolean = HomeEntries.entryId(id) in favourites
+
+    fun toggleFavourite(id: String) {
+        favourites = HomeEntries.toggled(favourites, HomeEntries.entryId(id))
+        prefs.edit().putString(KEY_FAVOURITES, HomeEntries.encode(favourites)).apply()
+    }
+
+    /** Called as a calculator closes, not as it opens, so Home does not reorder under the screen that is opening. */
+    fun noteClosed(id: String) {
+        val entry = HomeEntries.entryId(id)
+        if (!isKnownEntry(entry)) return
+        recents = HomeEntries.withRecent(recents, entry, RECENTS_KEPT)
+        prefs.edit().putString(KEY_RECENTS, HomeEntries.encode(recents)).apply()
     }
 
     // ---- Sheet calculators: the workbook's own formulas, run by the engine in :core ----
@@ -138,5 +170,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY = "well_data_v1"
         const val KEY_THEME = "theme_mode"
         const val KEY_SHEETS = "sheet_inputs_v1"
+        const val KEY_FAVOURITES = "favourites_v1"
+        const val KEY_RECENTS = "recents_v1"
+
+        /** More than Home shows, so a favourite among them does not leave the list short. */
+        const val RECENTS_KEPT = 8
     }
 }

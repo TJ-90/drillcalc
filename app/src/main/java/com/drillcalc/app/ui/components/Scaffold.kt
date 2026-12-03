@@ -25,11 +25,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +55,11 @@ import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
 
 data class Formula(val title: String, val expression: String, val note: String? = null)
+
+/** The favourite star in a calculator's navigation bar. Without one provided the star is not shown. */
+class Favourites(val isFavourite: (String) -> Boolean, val toggle: (String) -> Unit)
+
+val LocalFavourites = compositionLocalOf<Favourites?> { null }
 
 /** iOS-style rounded-square app icon with a soft vertical gradient. */
 @Composable
@@ -89,11 +97,15 @@ fun ModuleScaffold(
     val range = with(LocalDensity.current) { 56.dp.toPx() }
     val progress = (scroll.value / range).coerceIn(0f, 1f)
     var showInfo by remember { mutableStateOf(false) }
+    val favourites = LocalFavourites.current
+    val hasInfo = formulas.isNotEmpty() || notes.isNotEmpty()
+    // The same calculator can be a row in Favourites and in Recent; the key says which one this screen grew from.
+    val sharedKey = LocalSharedKeyPrefix.current + id
 
     Box(
         Modifier
             .fillMaxSize()
-            .sharedCard(id, RoundedCornerShape(Dimens.tileRadius))
+            .sharedCard(sharedKey, RoundedCornerShape(Dimens.tileRadius))
             .background(c.background),
     ) {
         Column(
@@ -111,9 +123,9 @@ fun ModuleScaffold(
                     .graphicsLayer { alpha = 1f - progress * 0.9f },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ModuleIcon(icon, tint, 36.dp, Modifier.sharedPiece("icon-$id"))
+                ModuleIcon(icon, tint, 36.dp, Modifier.sharedPiece("icon-$sharedKey"))
                 Spacer(Modifier.width(11.dp))
-                Text(title, style = AppType.largeTitle, color = c.label, modifier = Modifier.sharedPiece("title-$id"))
+                Text(title, style = AppType.largeTitle, color = c.label, modifier = Modifier.sharedPiece("title-$sharedKey"))
             }
             if (subtitle != null) {
                 Text(
@@ -154,17 +166,24 @@ fun ModuleScaffold(
                     color = c.label,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 52.dp).graphicsLayer { alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f) },
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = if (favourites != null && hasInfo) 92.dp else 52.dp).graphicsLayer { alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f) },
                 )
-                if (formulas.isNotEmpty() || notes.isNotEmpty()) {
-                    Box(
-                        Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(end = 8.dp)
-                            .pressable(scaleDown = 0.9f) { showInfo = true }
-                            .padding(8.dp),
-                    ) {
-                        Icon(Icons.Outlined.Info, "Formulas", tint = c.accent, modifier = Modifier.size(24.dp))
+                Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (favourites != null) {
+                        val starred = favourites.isFavourite(id)
+                        Box(Modifier.pressable(scaleDown = 0.9f) { favourites.toggle(id) }.padding(8.dp)) {
+                            Icon(
+                                if (starred) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                if (starred) "Remove from favourites" else "Add to favourites",
+                                tint = if (starred) c.yellow else c.accent,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                    if (hasInfo) {
+                        Box(Modifier.pressable(scaleDown = 0.9f) { showInfo = true }.padding(8.dp)) {
+                            Icon(Icons.Outlined.Info, "Formulas", tint = c.accent, modifier = Modifier.size(24.dp))
+                        }
                     }
                 }
             }
