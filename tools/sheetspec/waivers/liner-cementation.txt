@@ -1,0 +1,5 @@
+AA23:AE29 Unlabelled scratch calculation off to the side (lengths, ODs, IDs and a 94 bbl sum); nothing in the sheet reads it
+C22 Repeat of top of tail (=Q26), already shown
+C23 Repeat of top of lead (=Q4), already shown
+E26 Lead slurry volume converted to cuft; total cuft (E28) is shown
+P33 Text label built from casing size (=C5&"in FC AT"), not a result

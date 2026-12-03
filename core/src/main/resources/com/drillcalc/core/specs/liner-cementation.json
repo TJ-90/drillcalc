@@ -1,0 +1,137 @@
+{
+  "sheet": "Liner cementation",
+  "id": "liner-cementation",
+  "title": "Liner Cementation",
+  "blurb": "Slurry volumes, sacks and displacement for a liner job",
+  "group": "Cementing",
+  "icon": "layers",
+  "tint": "teal",
+  "hero": {"cell": "C28", "label": "Total slurry volume", "unit": "bbl", "dp": 1},
+  "sections": [
+    {
+      "title": "Liner",
+      "items": [
+        {"type": "in", "cell": "C5", "label": "Liner size", "unit": "in"},
+        {"type": "in", "cell": "C8", "label": "Liner weight", "unit": "ppf"},
+        {"type": "in", "cell": "C9", "label": "Liner ID", "unit": "in"},
+        {"type": "in", "cell": "Q36", "label": "Liner shoe depth", "unit": "ft"},
+        {"type": "in", "cell": "Q33", "label": "Landing collar depth", "unit": "ft"},
+        {"type": "in", "cell": "Q8", "label": "Top of liner", "unit": "ft"}
+      ]
+    },
+    {
+      "title": "Previous casing",
+      "items": [
+        {"type": "in", "cell": "C19", "label": "Previous casing size", "unit": "in"},
+        {"type": "in", "cell": "C20", "label": "Previous casing weight", "unit": "ppf"},
+        {"type": "in", "cell": "C21", "label": "Previous casing ID", "unit": "in"},
+        {"type": "in", "cell": "Q10", "label": "Previous casing shoe depth", "unit": "ft"}
+      ]
+    },
+    {
+      "title": "Open hole and drill pipe",
+      "items": [
+        {"type": "in", "cell": "Q29", "label": "Open hole size", "unit": "in"},
+        {"type": "in", "cell": "C11", "label": "Open hole excess", "hint": "Fraction, 0.50 = 50%"},
+        {"type": "in", "cell": "Q23", "label": "Mud weight in well", "unit": "ppg"},
+        {"type": "in", "cell": "C32", "label": "Drill pipe OD", "unit": "in"},
+        {"type": "in", "cell": "C33", "label": "Drill pipe ID", "unit": "in"},
+        {"type": "in", "cell": "C34", "label": "Drill pipe capacity", "unit": "bbl/ft"}
+      ]
+    },
+    {
+      "title": "Slurry design",
+      "footer": "Top of lead is set from the top of liner. For a single slurry top of lead equals top of tail.",
+      "items": [
+        {"type": "out", "cell": "Q4", "label": "Top of lead", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "Q26", "label": "Top of tail", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "C25", "label": "Cement required above liner top", "unit": "ft", "dp": 0},
+        {"type": "in", "cell": "C12", "label": "Lead slurry yield", "unit": "cuft/sk"},
+        {"type": "in", "cell": "C14", "label": "Lead slurry weight", "unit": "ppg"},
+        {"type": "in", "cell": "F51", "label": "Lite cement weight", "unit": "lb/cuft"},
+        {"type": "in", "cell": "C13", "label": "Tail slurry yield", "unit": "cuft/sk"},
+        {"type": "in", "cell": "C15", "label": "Tail slurry weight", "unit": "ppg"}
+      ]
+    },
+    {
+      "title": "Capacities",
+      "items": [
+        {"type": "out", "cell": "C37", "label": "Liner in open hole annulus", "unit": "bbl/ft", "dp": 4},
+        {"type": "out", "cell": "C39", "label": "Liner in casing annulus", "unit": "bbl/ft", "dp": 4},
+        {"type": "out", "cell": "C41", "label": "Drill pipe in casing annulus", "unit": "bbl/ft", "dp": 4, "hint": "Above the liner top"},
+        {"type": "out", "cell": "C38", "label": "Liner capacity", "unit": "bbl/ft", "dp": 4},
+        {"type": "out", "cell": "C42", "label": "Open hole capacity", "unit": "bbl/ft", "dp": 4},
+        {"type": "out", "cell": "C40", "label": "Shoe track capacity", "unit": "bbl"}
+      ]
+    },
+    {
+      "title": "Slurry and displacement volumes",
+      "items": [
+        {"type": "out", "cell": "C26", "label": "Lead slurry volume", "unit": "bbl"},
+        {"type": "out", "cell": "C27", "label": "Tail slurry volume", "unit": "bbl"},
+        {"type": "out", "cell": "E28", "label": "Total slurry in cubic feet", "unit": "cuft", "dp": 0},
+        {"type": "out", "cell": "C29", "label": "Displacement volume", "unit": "bbl", "strong": true}
+      ]
+    },
+    {
+      "title": "Cement quantities",
+      "items": [
+        {"type": "out", "cell": "C52", "label": "Lead cement", "unit": "sacks", "dp": 0},
+        {"type": "out", "cell": "C53", "label": "Lead cement mass", "unit": "tonnes", "dp": 1},
+        {"type": "out", "cell": "E52", "label": "Lite cement volume", "unit": "cuft", "dp": 0},
+        {"type": "out", "cell": "C57", "label": "Tail cement", "unit": "sacks", "dp": 0, "strong": true},
+        {"type": "out", "cell": "C58", "label": "Tail cement mass", "unit": "tonnes", "dp": 1}
+      ]
+    },
+    {
+      "title": "Float collar check",
+      "items": [
+        {"type": "out", "cell": "C45", "label": "Differential pressure", "unit": "psi", "dp": 0, "strong": true}
+      ]
+    },
+    {
+      "title": "Pump rates and spacers",
+      "items": [
+        {"type": "in", "cell": "R15", "label": "Water volume", "unit": "bbl", "hint": "Chemical wash"},
+        {"type": "in", "cell": "Q15", "label": "Water rate", "unit": "bpm"},
+        {"type": "in", "cell": "R16", "label": "Spacer volume", "unit": "bbl"},
+        {"type": "in", "cell": "Q16", "label": "Spacer rate", "unit": "bpm"},
+        {"type": "in", "cell": "Q17", "label": "Lead cement rate", "unit": "bpm"},
+        {"type": "in", "cell": "Q18", "label": "Tail cement rate", "unit": "bpm"},
+        {"type": "in", "cell": "Q19", "label": "Displacement rate", "unit": "bpm"}
+      ]
+    },
+    {
+      "title": "Job time",
+      "items": [
+        {"type": "out", "cell": "S15", "label": "Water time", "unit": "min", "dp": 1},
+        {"type": "out", "cell": "S16", "label": "Spacer time", "unit": "min", "dp": 1},
+        {"type": "out", "cell": "S17", "label": "Lead cement time", "unit": "min", "dp": 1},
+        {"type": "out", "cell": "S18", "label": "Tail cement time", "unit": "min", "dp": 1},
+        {"type": "out", "cell": "S19", "label": "Displacement time", "unit": "min", "dp": 1},
+        {"type": "out", "cell": "T19", "label": "Total pumping time", "unit": "min", "dp": 1, "strong": true}
+      ]
+    },
+    {
+      "title": "Slurry additives",
+      "footer": "Quantity = concentration x lead cement sacks. Type a chemical name over XXX.",
+      "items": [
+        {"type": "table", "firstRow": 60, "lastRow": 60, "columns": [
+          {"col": "Q", "head": "Chemical", "kind": "text"},
+          {"col": "R", "head": "Conc."},
+          {"col": "S", "head": "Qty", "dp": 0}
+        ]},
+        {"type": "table", "firstRow": 63, "lastRow": 67, "columns": [
+          {"col": "Q", "head": "Chemical", "kind": "text"},
+          {"col": "R", "head": "Conc."},
+          {"col": "S", "head": "Qty", "dp": 0}
+        ]}
+      ]
+    }
+  ],
+  "notes": [
+    "Fill in the yellow input cells. Leave lead yield at 0 for a single-slurry job.",
+    "Tail slurry volume includes the cement above the liner top (drill pipe in casing annulus).",
+    "Displacement is the drill pipe volume down to the liner top plus the liner volume above the landing collar."
+  ]
+}
