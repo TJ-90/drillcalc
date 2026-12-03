@@ -92,6 +92,7 @@ import androidx.compose.ui.unit.dp
 import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
+import com.drillcalc.core.NumberInput
 
 // ------------------------------------------------------------------ motion & haptics
 
@@ -247,29 +248,6 @@ private fun RowLabel(label: String, sub: String?, linked: Boolean, modifier: Mod
 
 // ------------------------------------------------------------------ number entry
 
-private val GROUPED = Regex("""-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?""")
-
-/**
- * Typed or pasted text reduced to a plain number. A comma is a thousands separator when the text is grouped
- * the way the app displays numbers ("6,892", "1,234.5"); otherwise it is read as a decimal comma ("12,5").
- */
-private fun sanitize(raw: String, integer: Boolean, signed: Boolean = false): String {
-    // Units or currency pasted with the number ("1,234 psi") must not change how its commas are read.
-    val text = raw.replace('\u2212', '-').filter { it.isDigit() || it == ',' || it == '.' || it == '-' }
-    val plain = if (GROUPED.matches(text) || ('.' in text && ',' in text)) text.replace(",", "") else text.replace(',', '.')
-    val sb = StringBuilder()
-    var dot = false
-    for (ch in plain) {
-        when {
-            ch.isDigit() -> sb.append(ch)
-            ch == '.' && !integer && !dot -> { dot = true; sb.append(ch) }
-            ch == '-' && signed && sb.isEmpty() -> sb.append(ch)
-        }
-        if (sb.length >= 14) break
-    }
-    return sb.toString()
-}
-
 /**
  * Enter on a hardware keyboard ends editing and goes no further. Unhandled, the key reaches the next focusable
  * control, which is the Back button, and the calculator closes.
@@ -353,7 +331,7 @@ fun OptionalNumberField(
         value = shown,
         onValueChange = { next ->
             if (focused) {
-                val t = sanitize(next.text, integer, signed)
+                val t = NumberInput.sanitize(next.text, integer, signed)
                 val changed = t != editing.text
                 editing = if (t == next.text) next else TextFieldValue(t, TextRange(t.length))
                 if (changed) {
