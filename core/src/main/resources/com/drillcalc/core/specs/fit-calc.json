@@ -94,7 +94,8 @@
           "cell": "D6",
           "label": "Hole volume",
           "unit": "bbl",
-          "dp": 0
+          "dp": 0,
+          "hint": "The workbook assumes a 12.375 in hole"
         },
         {
           "type": "out",
