@@ -1,0 +1,87 @@
+{
+  "sheet": "LINER HYDRAULICING FORCE",
+  "id": "liner-hydraulicing-force",
+  "title": "Liner Hydraulicing Force",
+  "blurb": "Will the liner float while pumping cement?",
+  "group": "Casing & liner",
+  "icon": "swap",
+  "tint": "teal",
+  "hero": {"cell": "I10", "label": "Net force while pumping", "unit": "klbs", "dp": 1},
+  "sections": [
+    {
+      "title": "Liner",
+      "items": [
+        {"type": "in", "cell": "B2", "label": "Liner OD", "unit": "in"},
+        {"type": "in", "cell": "B3", "label": "Liner weight", "unit": "ppf"},
+        {"type": "in", "cell": "B4", "label": "Liner length, top to shoe", "unit": "ft"},
+        {"type": "in", "cell": "B5", "label": "Shoe track", "unit": "ft"},
+        {"type": "out", "cell": "B7", "label": "Liner body excl. shoe track", "unit": "ft", "dp": 0},
+        {"type": "in", "cell": "B6", "label": "Liner top (hanger) depth", "unit": "ft", "hint": "MD"}
+      ]
+    },
+    {
+      "title": "Running string",
+      "footer": "Strings are listed from the liner hanger upward. Unused strings are ignored.",
+      "items": [
+        {"type": "in", "cell": "B1", "label": "Number of strings above liner", "kind": "choice", "choices": ["1", "2", "3"]},
+        {"type": "in", "cell": "B8", "label": "String 1 OD", "unit": "in"},
+        {"type": "in", "cell": "B9", "label": "String 1 weight", "unit": "ppf"},
+        {"type": "in", "cell": "B10", "label": "String 1 length", "unit": "ft"},
+        {"type": "in", "cell": "B11", "label": "String 2 OD", "unit": "in"},
+        {"type": "in", "cell": "B12", "label": "String 2 weight", "unit": "ppf"},
+        {"type": "in", "cell": "B13", "label": "String 2 length", "unit": "ft"},
+        {"type": "in", "cell": "B14", "label": "String 3 OD", "unit": "in"},
+        {"type": "in", "cell": "B15", "label": "String 3 weight", "unit": "ppf"},
+        {"type": "in", "cell": "B16", "label": "String 3 length", "unit": "ft"},
+        {"type": "out", "cell": "C6", "label": "String lengths check", "hint": "Lengths must add up to the liner top"}
+      ]
+    },
+    {
+      "title": "Cement slurries",
+      "items": [
+        {"type": "in", "cell": "B17", "label": "Lead slurry length", "unit": "ft"},
+        {"type": "in", "cell": "B18", "label": "Lead slurry weight", "unit": "ppg"},
+        {"type": "out", "cell": "B19", "label": "Buoyancy factor, lead slurry", "dp": 4},
+        {"type": "in", "cell": "B20", "label": "Tail slurry length", "unit": "ft"},
+        {"type": "in", "cell": "B21", "label": "Tail slurry weight", "unit": "ppg"},
+        {"type": "out", "cell": "B22", "label": "Buoyancy factor, tail slurry", "dp": 4}
+      ]
+    },
+    {
+      "title": "Mud and pumping",
+      "items": [
+        {"type": "in", "cell": "B23", "label": "Mud weight in well", "unit": "ppg"},
+        {"type": "out", "cell": "B24", "label": "Buoyancy factor, mud", "dp": 4},
+        {"type": "in", "cell": "B26", "label": "Count pump pressure upward?", "kind": "choice", "choices": ["YES", "NO"]},
+        {"type": "in", "cell": "B25", "label": "Max circulating pump pressure", "unit": "psi"}
+      ]
+    },
+    {
+      "title": "Pressures at float collar",
+      "items": [
+        {"type": "out", "cell": "I1", "label": "Liner cross-sectional area", "unit": "sq in", "dp": 2},
+        {"type": "out", "cell": "I2", "label": "Hydrostatic outside", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "I3", "label": "Hydrostatic inside", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "I4", "label": "Differential pressure", "unit": "psi", "dp": 1, "hint": "Positive acts upward"}
+      ]
+    },
+    {
+      "title": "Forces and verdict",
+      "items": [
+        {"type": "out", "cell": "I6", "label": "Buoyed weight of liner", "unit": "klbs", "dp": 1},
+        {"type": "out", "cell": "I7", "label": "Buoyed weight of running string", "unit": "klbs", "dp": 1},
+        {"type": "out", "cell": "I8", "label": "Total downward buoyed weight", "unit": "klbs", "dp": 1},
+        {"type": "out", "cell": "I5", "label": "Upward force from differential", "unit": "klbs", "dp": 1},
+        {"type": "out", "cell": "I9", "label": "Upward force from pump pressure", "unit": "klbs", "dp": 1},
+        {"type": "out", "cell": "I11", "label": "Net force without pumps", "unit": "klbs", "dp": 1, "strong": true, "hint": "Positive means downward"},
+        {"type": "out", "cell": "I12", "label": "Pressure needed to float liner", "unit": "psi", "dp": 0, "strong": true},
+        {"type": "out", "cell": "I13", "label": "Buoyed hookload running in", "unit": "klbs", "dp": 1, "hint": "All mud in the hole"},
+        {"type": "out", "cell": "I14", "label": "Verdict", "strong": true, "hint": "Based on net force without pumps"}
+      ]
+    }
+  ],
+  "notes": [
+    "Net force is positive when it acts downward. A negative net force means the liner tends to float.",
+    "Set the number of strings above the liner to match the running string; the string lengths must add up to the liner top depth."
+  ]
+}
