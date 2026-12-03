@@ -115,15 +115,28 @@ object WellsJson {
      * are kept; a well with a missing or empty name is called "Well N" by its place in the list, and an active id
      * that no longer names a well falls back to the first.
      */
-    fun decode(text: String): Wells? {
-        val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return null
+    fun decode(text: String): Wells? = parse(text).wells
+
+    /**
+     * Whether saving over [text] (what was stored under the wells key) would lose something: it holds text but
+     * [decode] reads none of it, or leaves a well out. The caller keeps a copy before the first save.
+     */
+    fun losesData(text: String?): Boolean = !text.isNullOrBlank() && parse(text).let { it.wells == null || it.skipped }
+
+    private class Parsed(val wells: Wells?, val skipped: Boolean)
+
+    private fun parse(text: String): Parsed {
+        val root = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return Parsed(null, true)
         val seen = mutableSetOf<String>()
-        val wells = (root["wells"] as? JsonArray).orEmpty()
+        val entries = (root["wells"] as? JsonArray).orEmpty()
+        val wells = entries
             .mapIndexedNotNull { i, e -> runCatching { well(e, i + 1) }.getOrNull() }
             .filter { seen.add(it.id) }
-        if (wells.isEmpty()) return null
-        val active = root["active"]?.jsonPrimitive?.contentOrNull
-        return Wells(wells, wells.firstOrNull { it.id == active }?.id ?: wells.first().id)
+        val skipped = wells.size < entries.size
+        if (wells.isEmpty()) return Parsed(null, true)
+        // A stored "active" of the wrong shape is no reason to lose the wells; it falls back to the first.
+        val active = (root["active"] as? JsonPrimitive)?.contentOrNull
+        return Parsed(Wells(wells, wells.firstOrNull { it.id == active }?.id ?: wells.first().id), skipped)
     }
 
     private fun well(e: JsonElement, position: Int): SavedWell? {

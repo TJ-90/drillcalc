@@ -4,9 +4,11 @@ import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.SheetInputs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WellsTest {
@@ -123,6 +125,32 @@ class WellsTest {
         val wells = WellsJson.decode(text)!!
         assertEquals(listOf("w1"), wells.list.map { it.id })
         assertEquals(edited, wells.active.data)
+    }
+
+    @Test
+    fun aNonPrimitiveActiveFallsBackToTheFirstWell() {
+        val good = WellsJson.encode(Wells.single(edited))
+        for (active in listOf("{}", "[1]", "null")) {
+            val wells = WellsJson.decode(good.replace("\"active\":\"w1\"", "\"active\":$active"))!!
+            assertEquals("w1", wells.activeId)
+        }
+    }
+
+    @Test
+    fun aSavedListIsFlaggedWhenSavingOverItWouldLoseAWell() {
+        val good = WellsJson.encode(Wells.single(edited))
+        val bad = "{\"id\":\"bad\",\"name\":\"Bad\",\"data\":{\"holeSize\":\"x\"}}"
+        assertFalse(WellsJson.losesData(null))
+        assertFalse(WellsJson.losesData(""))
+        assertFalse(WellsJson.losesData(good))
+        // One of two unreadable: the readable one is kept, and the flag says the other would be erased.
+        val oneOfTwo = good.replace("\"wells\":[", "\"wells\":[$bad,")
+        assertTrue(WellsJson.losesData(oneOfTwo))
+        assertEquals(listOf("w1"), WellsJson.decode(oneOfTwo)!!.list.map { it.id })
+        // All unreadable, or not even JSON.
+        assertTrue(WellsJson.losesData("""{"wells":[$bad]}"""))
+        assertNull(WellsJson.decode("""{"wells":[$bad]}"""))
+        assertTrue(WellsJson.losesData("not json"))
     }
 
     @Test
