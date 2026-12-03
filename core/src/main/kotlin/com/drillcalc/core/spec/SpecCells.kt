@@ -7,15 +7,18 @@ private val LINK = Regex("""^'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+)$""")
 
 /** The cell an address in this spec names: "C5" is on the spec's sheet, "Other Sheet!B7" on another. */
 fun SheetSpec.ref(cell: String): CellRef =
-    if ('!' in cell) CellRef(cell.substringBeforeLast('!'), cell.substringAfterLast('!')) else CellRef(sheet, cell)
+    if ('!' in cell) CellRef(sheetName(cell.substringBeforeLast('!')), cell.substringAfterLast('!')) else CellRef(sheet, cell)
+
+/** A sheet name as the workbook has it: Excel quotes names with spaces ('INPUT DATA'!A1) and the quotes are not part of it. */
+private fun sheetName(written: String): String = written.removeSurrounding("'")
 
 /** The cells of a one-column or one-row range such as "B15:B45". */
 fun SheetSpec.range(range: String): List<CellRef> {
-    val sheetName = if ('!' in range) range.substringBeforeLast('!') else sheet
+    val onSheet = if ('!' in range) sheetName(range.substringBeforeLast('!')) else sheet
     val m = RANGE.matchEntire(range.substringAfterLast('!')) ?: return emptyList()
     val (c1, r1, c2, r2) = m.destructured
-    return if (c1 == c2) (r1.toInt()..r2.toInt()).map { CellRef(sheetName, "$c1$it") }
-    else (columnNumber(c1)..columnNumber(c2)).map { CellRef(sheetName, "${columnLetters(it)}$r1") }
+    return if (c1 == c2) (r1.toInt()..r2.toInt()).map { CellRef(onSheet, "$c1$it") }
+    else (columnNumber(c1)..columnNumber(c2)).map { CellRef(onSheet, "${columnLetters(it)}$r1") }
 }
 
 private fun columnNumber(letters: String): Int = letters.fold(0) { acc, ch -> acc * 26 + (ch - 'A' + 1) }
@@ -38,6 +41,11 @@ fun SheetSpec.cells(): List<CellRef> = buildList {
         is Output -> add(ref(item.cell))
         is Link -> add(ref(item.cell))
         is Check -> add(ref(item.cell))
+        is Pick -> {
+            add(ref(item.cell))
+            addAll(range(item.value))
+            item.by.forEach { addAll(range(it.range)) }
+        }
         is Table -> for (row in item.firstRow..item.lastRow) for (col in item.columns) add(CellRef(sheet, "${col.col}$row"))
         is Chart -> {
             addAll(range(item.x))

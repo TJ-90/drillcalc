@@ -27,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,6 +90,7 @@ import com.drillcalc.core.spec.Item
 import com.drillcalc.core.spec.Link
 import com.drillcalc.core.spec.Note
 import com.drillcalc.core.spec.Output
+import com.drillcalc.core.spec.Pick
 import com.drillcalc.core.spec.Section
 import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.Table
@@ -95,6 +98,7 @@ import com.drillcalc.core.spec.ReportSource
 import com.drillcalc.core.spec.Reports
 import com.drillcalc.core.spec.cells
 import com.drillcalc.core.spec.linkTarget
+import com.drillcalc.core.spec.pickTable
 import com.drillcalc.core.spec.range
 import com.drillcalc.core.spec.ref
 import com.drillcalc.core.spec.visibleRows
@@ -307,7 +311,13 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
                         Text(footer, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 7.dp))
                     }
                 } else {
-                    InsetGroup(header = header, footer = footer) { block.forEach { item -> row { RowItem(item, state) } } }
+                    InsetGroup(header = header, footer = footer) {
+                        block.forEach { item ->
+                            // A table-driven pick is one row per column it narrows by.
+                            if (item is Pick) item.by.indices.forEach { level -> row("pick-${item.cell}-$level") { PickRow(item, level, state) } }
+                            else row { RowItem(item, state) }
+                        }
+                    }
                 }
             }
         }
@@ -369,7 +379,7 @@ private fun RowItem(item: Item, state: SheetState) {
             }
         }
         is Note -> Text(item.text, style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp))
-        is Table, is Chart, is Check -> Unit
+        is Table, is Chart, is Check, is Pick -> Unit
     }
 }
 
@@ -389,6 +399,63 @@ private fun InputRow(label: String, unit: String?, hint: String?, kind: String, 
         "text" -> TextFieldRow(label, (current as? CellValue.Text)?.s ?: (current as? CellValue.Num)?.let { current.display(4) } ?: "", { state.setText(ref, it) }, maxLength = 40)
         "datetime" -> DateTimeRow(label, current.number()) { state.setNumber(ref, it) }
         else -> OptionalNumberRow(label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked)
+    }
+}
+
+/** A pick-row value: numbers with thousands separators ("2,000"), text as is. */
+private fun CellValue?.pickText(): String = when (this) {
+    is CellValue.Num -> fmtInputGrouped(v)
+    is CellValue.Text -> s.ifBlank { DASH }
+    else -> DASH
+}
+
+/**
+ * One picker of a [Pick]: the current choice in a blue box, and a menu of what the earlier pickers leave on offer.
+ * Choosing writes the chosen table row's entry into the pick's cell; the other pickers follow the new row.
+ */
+@Composable
+private fun PickRow(pick: Pick, level: Int, state: SheetState) {
+    val c = Theme.colors
+    val haptics = rememberHaptics()
+    val by = pick.by[level]
+    val ref = state.spec.ref(pick.cell)
+    val table = remember(state.values) { state.spec.pickTable(pick, state.values) }
+    val choices = table.choicesOf(table.rowOf(state.input(ref)))
+    val options = table.options(level, choices)
+    val current = choices[level]
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(enabled = options.isNotEmpty()) { open = true }
+                .heightIn(min = Dimens.rowMinHeight)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(by.label, style = AppType.body, color = c.label, modifier = Modifier.weight(1f))
+            Text(current.pickText(), style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent, modifier = Modifier.inputBox(false))
+            if (current != null) by.unit?.let { unit -> Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp)) }
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.background(c.cardRaised)) {
+            options.forEach { option ->
+                val chosen = option.pickText() == current.pickText()
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            option.pickText(), style = AppType.numberBody,
+                            color = if (chosen) c.accent else c.label,
+                            fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    },
+                    onClick = {
+                        haptics.tick()
+                        open = false
+                        table.select(level, option, choices)?.let { state.set(ref, table.valueAt(it)) }
+                    },
+                )
+            }
+        }
     }
 }
 

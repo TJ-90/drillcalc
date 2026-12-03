@@ -100,6 +100,10 @@ object Reports {
             }
             is Link -> rows += linkRow(spec, item, s)
             is Check -> Unit      // shown at the top of a report, not among the rows
+            is Pick -> {
+                flush()
+                blocks += pickRows(spec, item, s)
+            }
             is Note -> {
                 flush()
                 blocks += ReportBlock.Text(item.text)
@@ -115,6 +119,19 @@ object Reports {
         }
         flush()
         return ReportSection(section.title, section.footer, blocks)
+    }
+
+    /** What was chosen at each picker, as inputs, under the name of the thing chosen. */
+    private fun pickRows(spec: SheetSpec, pick: Pick, s: ReportSource): ReportBlock.Rows {
+        val choices = spec.pickTable(pick, s.values).let { it.choicesOf(it.rowOf(s.input(spec.ref(pick.cell)))) }
+        return ReportBlock.Rows(
+            pick.by.mapIndexed { k, by ->
+                val v = choices[k]
+                val text = s.showInput(v, if (v is CellValue.Num) "number" else "choice").ifEmpty { EMPTY }
+                ReportRow(by.label, text, by.unit?.takeIf { text != EMPTY }, input = true)
+            },
+            title = pick.label,
+        )
     }
 
     private fun inputRow(label: String, unit: String?, hint: String?, kind: String, v: CellValue?, s: ReportSource): ReportRow {

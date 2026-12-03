@@ -99,6 +99,29 @@ data class Check(val cell: String, val level: CheckLevel = CheckLevel.WARN) : It
     fun message(value: CellValue?): String? = (value as? CellValue.Text)?.s?.trim()?.takeIf { it.isNotEmpty() }
 }
 
+/**
+ * An input chosen from a table instead of typed: [cell] receives the entry of the table row the user picks, from the
+ * [value] range. Each [by] entry is a column of that table, one picker per entry, narrowing in order (flange size,
+ * then the pressure ratings that size comes in). Ranges are as long as [value] and may name another sheet
+ * ("Sheet1!A2:A66"); see [PickTable] for how a choice becomes a row.
+ */
+@Serializable
+@SerialName("pick")
+data class Pick(
+    val cell: String,
+    /** What is being chosen, for the report and screen readers. */
+    val label: String,
+    val value: String,
+    val by: List<PickBy>,
+) : Item {
+    init {
+        require(by.isNotEmpty()) { "pick $cell needs at least one \"by\" column" }
+    }
+}
+
+@Serializable
+data class PickBy(val label: String, val range: String, val unit: String? = null)
+
 /** How serious a [Check] is: "warn" is amber, "stop" red. */
 @Serializable
 enum class CheckLevel {
