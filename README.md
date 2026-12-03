@@ -64,20 +64,25 @@ Checks, all run by CI before the APK is built:
 * **Every formula cell against Excel.** `WorkbookParityTest` evaluates all 12,889 formula cells with the workbook's
   saved inputs and compares each with the value Excel stored in the file (relative tolerance 1e-9). Two cells are
   excused because they are `=NOW()`.
-* **Every formula cell with changed inputs.** `WorkbookScenarioTest` runs eight sets of realistic changed inputs
-  (S-shaped and build-hold wells, liner in casing, liner in liner, a multi-component pill, water-based-mud
-  hydraulics, guard edge cases, and one or two inputs on every other calculator) and compares each formula cell with
-  the workbook recalculated by LibreOffice. A cell counts only where LibreOffice reproduces the value Excel saved
-  with the saved inputs; where LibreOffice and Excel are known to differ, `workbook-scenarios/exceptions.json` says
-  why. `python tools/workbook/scenarios.py` regenerates the values (it needs `soffice` locally or on `$LO_HOST`).
+* **Formula cells with changed inputs.** `WorkbookScenarioTest` runs eleven sets of changed inputs (S-shaped,
+  build-hold and deep horizontal wells, liner in casing, liner in liner, pills with several and with eight string
+  components, water-based-mud hydraulics, guard edge cases, fields left blank mid-edit, and a few inputs on every
+  other calculator) and compares 2,007 to 4,007 formula cells per set with the workbook recalculated by LibreOffice.
+  A cell counts only where LibreOffice reproduces the value Excel saved with the saved inputs (12,879 of 12,889
+  cells); where LibreOffice and Excel are known to differ, `workbook-scenarios/exceptions.json` says why (it is
+  empty today). The sets do not reach every branch of every formula: FIT pumping-record entries, for example, stay
+  at their saved values. `python tools/workbook/scenarios.py` regenerates the values (it needs `soffice` locally or
+  on `$LO_HOST`).
 * **Behaviour once inputs change.** `WorkbookEngineTest` covers edits flowing across sheets, `#DIV/0!` propagation,
   `IFERROR`, text typed into a number cell, blanks, and circular references.
 * **Hand-built screens vs the workbook.** `WellDataCellsTest` feeds changed inputs to both the Essentials engine
   and the workbook formulas and requires the same INPUT DATA results. `ExcelParityTest` holds 592 values from the
   workbook recalculated in four scenarios (casing, liner in casing, nested liner, no jar).
-* **Every spec.** `tools/sheetspec/validate.py --strict` checks each spec against the sheet (cell types, and that no
-  input or labelled result was left out without a written reason); `SheetSpecsTest` loads and evaluates every spec
-  the way the app does.
+* **Every spec.** `tools/sheetspec/validate.py --strict` checks each spec against the sheet: cell types, and that
+  the inputs and labelled results it can recognise are either shown or listed in `tools/sheetspec/waivers/` with a
+  reason. Recognition is a heuristic (cell fills, a label beside a result, hidden rows and columns skipped), so a
+  clean run does not prove that nothing on a sheet was missed. `SheetSpecsTest` loads and evaluates every spec the
+  way the app does.
 
 ```bash
 ./gradlew -PcoreOnly :core:test
@@ -87,14 +92,17 @@ Checks, all run by CI before the APK is built:
 
 ### Where the app differs from the workbook
 
-The numbers are the workbook's. The differences are in presentation:
+The numbers are the workbook's. The differences are in what is shown and how:
 
 | Workbook | App |
 |---|---|
 | Negative annular velocity when a pipe OD exceeds the hole or casing ID (`INPUT DATA!I44:J50`) | shown as "—" on the Lag & Cycle screen |
 | Jar presence is a YES/NO cell and "below the jar" is rows 49–50 | the Essentials screens take it from where the **Jar** component sits in the drill string; sheets that read INPUT DATA still see the workbook's seven-row table |
 | Drill string table has seven rows | the app allows at most seven components |
-| Cells meant to be overwritten that hold a link (for example Hole Cleaning caliper size) | shown as the linked value; edit the source |
+| Hole Cleaning caliper size holds a link to the bit size and is meant to be typed over | follows the bit size until a caliper size is typed; clearing the box follows it again |
+| A cell in error shows `#DIV/0!`, `#VALUE!`, `#N/A` | the same code is shown in place of the number |
+| Results that are broken or mislabelled in the workbook itself: Ver KILL SHEET cycle volume (`G53`, always `#VALUE!`), eight Flange-Slide rule part rows that read the wrong columns, the Gotnia base row that can never fill | not shown; each is listed with its reason in `tools/sheetspec/waivers/` |
+| Duplicates, unlabelled side calculations and schematic drawings | not shown; listed in `tools/sheetspec/waivers/` |
 | Unit labels that switch with a setting (Mud Engineering) | rows carry no unit |
 
 The workbook's own quirks are reproduced as they are, including the SPM→GPM factor of 159.59 ÷ 3.78 ≈ 42.22 gal/bbl

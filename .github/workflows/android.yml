@@ -57,6 +57,13 @@ jobs:
       - name: Test calculation engine against the workbook
         run: ./gradlew :core:test --stacktrace 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
 
+      # Every sheet spec against its sheet: cell types, and no input or result left out without a written reason.
+      - name: Validate sheet specs
+        run: |
+          python3 -m pip install --quiet openpyxl
+          python3 tools/sheetspec/validate.py --strict
+          PY=python3 bash tools/sheetspec/tests/run.sh
+
       - name: Build release APK
         env:
           DRILLCALC_KEYSTORE_PASSWORD: ${{ secrets.DRILLCALC_KEYSTORE_PASSWORD }}
