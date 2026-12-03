@@ -1,0 +1,219 @@
+{
+  "sheet": "Liner Cementation Gotnia",
+  "id": "liner-cementation-gotnia",
+  "title": "Liner Cementation (Gotnia)",
+  "blurb": "Liner cement volumes, displacement and thickening time",
+  "group": "Cementing",
+  "icon": "construction",
+  "tint": "blue",
+  "hero": {"cell": "C67", "label": "Total slurry volume", "unit": "bbl", "dp": 1},
+  "sections": [
+    {
+      "title": "Liner",
+      "items": [
+        {"type": "in", "cell": "C5", "label": "Liner OD", "unit": "in"},
+        {"type": "in", "cell": "C6", "label": "Liner nominal weight", "unit": "ppf"},
+        {"type": "in", "cell": "C7", "label": "Liner ID", "unit": "in"},
+        {"type": "in", "cell": "C8", "label": "Liner shoe depth", "unit": "ft", "hint": "MD, at TD"},
+        {"type": "in", "cell": "C9", "label": "Float collar depth", "unit": "ft", "hint": "MD, landing collar"},
+        {"type": "in", "cell": "C10", "label": "Liner top depth", "unit": "ft", "hint": "MD, hanger"},
+        {"type": "out", "cell": "C11", "label": "Shoe track length", "unit": "ft", "dp": 1}
+      ]
+    },
+    {
+      "title": "Previous casing",
+      "items": [
+        {"type": "in", "cell": "C14", "label": "Previous casing OD", "unit": "in"},
+        {"type": "in", "cell": "C15", "label": "Previous casing weight", "unit": "ppf"},
+        {"type": "in", "cell": "C16", "label": "Previous casing ID", "unit": "in"},
+        {"type": "in", "cell": "C17", "label": "Previous casing shoe depth", "unit": "ft", "hint": "MD"},
+        {"type": "out", "cell": "C18", "label": "Liner overlap", "unit": "ft", "dp": 0, "hint": "Previous shoe minus liner top"}
+      ]
+    },
+    {
+      "title": "Open hole",
+      "items": [
+        {"type": "in", "cell": "C21", "label": "Open hole diameter", "unit": "in", "hint": "Bit size or caliper OD"},
+        {"type": "in", "cell": "C22", "label": "Open hole excess", "hint": "Fraction, 0.50 = 50%"}
+      ]
+    },
+    {
+      "title": "Work string",
+      "footer": "Section 1 is at surface, the last section is at the liner running tool. Lengths must add up to the liner top depth.",
+      "items": [
+        {"type": "in", "cell": "C26", "label": "Sections in use", "kind": "choice", "choices": ["1", "2", "3"]},
+        {"type": "table", "firstRow": 28, "lastRow": 30, "layout": "cards", "titleColumn": "B", "columns": [
+          {"col": "B", "head": "Section", "kind": "text"},
+          {"col": "C", "head": "OD", "unit": "in", "dp": 3},
+          {"col": "D", "head": "ID", "unit": "in", "dp": 3},
+          {"col": "E", "head": "Length", "unit": "ft", "dp": 0},
+          {"col": "F", "head": "Capacity", "unit": "bbl/ft", "dp": 4},
+          {"col": "G", "head": "Internal volume", "unit": "bbl", "dp": 2}
+        ]},
+        {"type": "out", "cell": "C31", "label": "Active work string length", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "C33", "label": "Length check"},
+        {"type": "out", "cell": "C34", "label": "Work string internal volume", "unit": "bbl", "strong": true}
+      ]
+    },
+    {
+      "title": "Cement and fluids",
+      "items": [
+        {"type": "in", "cell": "C38", "label": "Top of tail", "unit": "ft", "hint": "Equal to top of cement for a single slurry"},
+        {"type": "in", "cell": "C39", "label": "Lead slurry yield", "unit": "cuft/sk"},
+        {"type": "in", "cell": "C40", "label": "Lead slurry density", "unit": "ppg"},
+        {"type": "in", "cell": "C41", "label": "Tail slurry yield", "unit": "cuft/sk"},
+        {"type": "in", "cell": "C42", "label": "Tail slurry density", "unit": "ppg"},
+        {"type": "in", "cell": "C43", "label": "Cement sack weight", "unit": "lb/sk"},
+        {"type": "in", "cell": "C44", "label": "Mix water requirement", "unit": "gal/sk"},
+        {"type": "in", "cell": "C45", "label": "Spacer ahead volume", "unit": "bbl"},
+        {"type": "in", "cell": "C48", "label": "Spacer behind volume", "unit": "bbl"},
+        {"type": "in", "cell": "C46", "label": "Mud weight in hole", "unit": "ppg"},
+        {"type": "in", "cell": "C47", "label": "Average pump rate", "unit": "bpm"}
+      ]
+    },
+    {
+      "title": "Cement volume basis",
+      "footer": "Pick the calculation mode. The include/exclude switches only apply in Volume requirement mode.",
+      "items": [
+        {"type": "in", "cell": "I37", "label": "Calculation mode", "kind": "choice", "choices": ["Volume requirement", "TOC depth"]},
+        {"type": "out", "cell": "I38", "label": "TOC depth input", "unit": "ft", "dp": 0, "hint": "TOC depth mode only"},
+        {"type": "in", "cell": "I39", "label": "Open hole annulus", "kind": "choice", "choices": ["Include", "Exclude"]},
+        {"type": "in", "cell": "I40", "label": "Open hole excess applied", "kind": "choice", "choices": ["Include", "Exclude"]},
+        {"type": "in", "cell": "I41", "label": "Liner overlap", "kind": "choice", "choices": ["Include", "Exclude"]},
+        {"type": "in", "cell": "I42", "label": "Interval above liner top", "kind": "choice", "choices": ["Include", "Exclude"]},
+        {"type": "in", "cell": "I43", "label": "Height above liner top", "unit": "ft"},
+        {"type": "in", "cell": "I44", "label": "Drill pipe above liner top", "kind": "choice", "choices": ["Yes", "No"], "hint": "No = full casing ID"},
+        {"type": "out", "cell": "C37", "label": "Top of cement used", "unit": "ft", "dp": 0, "strong": true},
+        {"type": "out", "cell": "I46", "label": "Annular cement volume", "unit": "bbl"}
+      ]
+    },
+    {
+      "title": "Capacity and annulus factors",
+      "items": [
+        {"type": "out", "cell": "C50", "label": "Liner internal capacity", "unit": "bbl/ft", "dp": 5},
+        {"type": "out", "cell": "C51", "label": "Liner in open hole annulus", "unit": "bbl/ft", "dp": 5},
+        {"type": "out", "cell": "C52", "label": "Liner in casing annulus", "unit": "bbl/ft", "dp": 5, "hint": "Overlap"},
+        {"type": "out", "cell": "C53", "label": "Bottom work string OD", "unit": "in", "dp": 3},
+        {"type": "out", "cell": "C54", "label": "Work string in casing annulus", "unit": "bbl/ft", "dp": 5, "hint": "Bottom section"},
+        {"type": "out", "cell": "C55", "label": "Previous casing capacity", "unit": "bbl/ft", "dp": 5, "hint": "No drill pipe"}
+      ]
+    },
+    {
+      "title": "Annular cement geometry",
+      "footer": "Lead and tail volumes are split at the top of tail.",
+      "items": [
+        {"type": "table", "firstRow": 58, "lastRow": 61, "layout": "cards", "titleColumn": "B", "columns": [
+          {"col": "B", "head": "Zone", "kind": "text"},
+          {"col": "C", "head": "Top", "unit": "ft", "dp": 0},
+          {"col": "D", "head": "Bottom", "unit": "ft", "dp": 0},
+          {"col": "E", "head": "Length", "unit": "ft", "dp": 0},
+          {"col": "F", "head": "Factor", "unit": "bbl/ft", "dp": 5},
+          {"col": "J", "head": "Lead volume", "unit": "bbl", "dp": 2},
+          {"col": "K", "head": "Tail volume", "unit": "bbl", "dp": 2}
+        ]}
+      ]
+    },
+    {
+      "title": "Slurry and cement quantities",
+      "items": [
+        {"type": "out", "cell": "C65", "label": "Lead slurry volume", "unit": "bbl", "dp": 1},
+        {"type": "out", "cell": "C66", "label": "Tail slurry volume", "unit": "bbl", "dp": 1},
+        {"type": "out", "cell": "E67", "label": "Total slurry in cubic feet", "unit": "cuft", "dp": 1},
+        {"type": "out", "cell": "C68", "label": "Lead cement", "unit": "sacks", "dp": 0},
+        {"type": "out", "cell": "C69", "label": "Tail cement", "unit": "sacks", "dp": 0},
+        {"type": "out", "cell": "C70", "label": "Total cement", "unit": "sacks", "dp": 0, "strong": true},
+        {"type": "out", "cell": "C71", "label": "Total cement mass", "unit": "tonnes"},
+        {"type": "out", "cell": "C72", "label": "Mix water", "unit": "bbl", "dp": 1}
+      ]
+    },
+    {
+      "title": "Displacement",
+      "footer": "Slow the pumps about 10 bbl before the calculated drill pipe dart landing volume.",
+      "items": [
+        {"type": "out", "cell": "J66", "label": "Dart landing volume", "unit": "bbl", "dp": 1, "hint": "Work string internal volume"},
+        {"type": "out", "cell": "J67", "label": "Mud to pump for dart landing", "unit": "bbl", "dp": 1},
+        {"type": "out", "cell": "J68", "label": "Displacement after latch", "unit": "bbl", "dp": 1},
+        {"type": "out", "cell": "J69", "label": "Total mud displacement", "unit": "bbl", "dp": 1},
+        {"type": "out", "cell": "C74", "label": "Total displacement to bump plug", "unit": "bbl", "dp": 1, "strong": true},
+        {"type": "out", "cell": "J76", "label": "Volume to pump for pressure rise", "unit": "bbl"}
+      ]
+    },
+    {
+      "title": "Float collar check",
+      "items": [
+        {"type": "out", "cell": "C75", "label": "Differential pressure", "unit": "psi", "dp": 0, "strong": true}
+      ]
+    },
+    {
+      "title": "Job time at average pump rate",
+      "items": [
+        {"type": "table", "firstRow": 79, "lastRow": 83, "layout": "cards", "titleColumn": "B", "columns": [
+          {"col": "B", "head": "Stage", "kind": "text"},
+          {"col": "C", "head": "Volume", "unit": "bbl", "dp": 1},
+          {"col": "D", "head": "Rate", "unit": "bpm", "dp": 1},
+          {"col": "E", "head": "Stage time", "unit": "min", "dp": 1},
+          {"col": "F", "head": "Cumulative time", "unit": "min", "dp": 1}
+        ]},
+        {"type": "out", "cell": "C84", "label": "Total volume pumped", "unit": "bbl", "dp": 1},
+        {"type": "out", "cell": "F84", "label": "Total pumping time", "unit": "min", "dp": 1, "strong": true}
+      ]
+    },
+    {
+      "title": "Volume pumped markers",
+      "items": [
+        {"type": "out", "cell": "C86", "label": "Total volume of string", "unit": "bbl", "dp": 1},
+        {"type": "out", "cell": "C87", "label": "Spacer out starts at", "unit": "bbl", "dp": 1, "hint": "Volume pumped"},
+        {"type": "out", "cell": "C88", "label": "Cement out starts at", "unit": "bbl", "dp": 1, "hint": "Volume pumped"}
+      ]
+    },
+    {
+      "title": "Pumping stage times",
+      "items": [
+        {"type": "in", "cell": "Q42", "label": "Batch mixing", "unit": "min"},
+        {"type": "out", "cell": "Q43", "label": "Pump spacer ahead", "unit": "min", "dp": 0},
+        {"type": "in", "cell": "N44", "label": "Shift to cement slurry", "unit": "min"},
+        {"type": "out", "cell": "Q45", "label": "Pump cement slurry", "unit": "min", "dp": 0},
+        {"type": "in", "cell": "N46", "label": "Release wiper dart", "unit": "min"},
+        {"type": "in", "cell": "N47", "label": "Pump cement, volume", "unit": "bbl"},
+        {"type": "out", "cell": "Q47", "label": "Pump cement, time", "unit": "min", "dp": 1},
+        {"type": "in", "cell": "N48", "label": "Shift to spacer", "unit": "min"},
+        {"type": "out", "cell": "Q49", "label": "Pump spacer", "unit": "min", "dp": 0},
+        {"type": "in", "cell": "N50", "label": "Shift to displace with mud", "unit": "min"},
+        {"type": "out", "cell": "Q51", "label": "Displace in landing string", "unit": "min", "dp": 0}
+      ]
+    },
+    {
+      "title": "Landing and rig operations",
+      "items": [
+        {"type": "in", "cell": "N52", "label": "Track shear LWP, volume", "unit": "bbl", "hint": "Displace in landing string"},
+        {"type": "in", "cell": "P52", "label": "Track shear LWP, rate", "unit": "bpm"},
+        {"type": "out", "cell": "Q52", "label": "Track shear LWP, time", "unit": "min", "dp": 1},
+        {"type": "in", "cell": "N53", "label": "LWP shear indication", "unit": "min"},
+        {"type": "out", "cell": "Q54", "label": "Displace cement in liner", "unit": "min", "dp": 0},
+        {"type": "in", "cell": "N55", "label": "Land plug at FC, volume", "unit": "bbl"},
+        {"type": "in", "cell": "P55", "label": "Land plug at FC, rate", "unit": "bpm"},
+        {"type": "out", "cell": "Q55", "label": "Land plug at FC, time", "unit": "min", "dp": 1},
+        {"type": "in", "cell": "N56", "label": "Bump plug and check back-flow", "unit": "min"},
+        {"type": "in", "cell": "N57", "label": "Set liner packer", "unit": "min"},
+        {"type": "in", "cell": "N58", "label": "Release liner running tools", "unit": "min"},
+        {"type": "out", "cell": "Q59", "label": "Reverse circulate 2 x DP volume", "unit": "min", "dp": 0},
+        {"type": "in", "cell": "N60", "label": "POOH 10 stands slowly", "unit": "ft", "hint": "Then flow check"},
+        {"type": "in", "cell": "P60", "label": "POOH speed", "unit": "ft/min"},
+        {"type": "out", "cell": "Q60", "label": "POOH time", "unit": "min", "dp": 0}
+      ]
+    },
+    {
+      "title": "Thickening time required",
+      "items": [
+        {"type": "out", "cell": "Q61", "label": "Total job time", "unit": "min", "dp": 1},
+        {"type": "in", "cell": "Q62", "label": "Safety factor", "unit": "hrs"},
+        {"type": "out", "cell": "Q63", "label": "Minimum thickening time (70 Bc)", "unit": "hrs", "dp": 1, "strong": true}
+      ]
+    }
+  ],
+  "notes": [
+    "Fill only the input cells. Choose the cement volume mode first: Volume requirement uses the include/exclude switches, TOC depth uses the top of cement directly.",
+    "Work string lengths must add up to the liner top depth. The length check reads OK when they do.",
+    "Slow the pumps about 10 bbl before the calculated drill pipe dart landing volume."
+  ]
+}

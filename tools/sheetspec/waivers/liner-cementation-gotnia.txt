@@ -1,0 +1,4 @@
+I45 Repeat of top of cement used (=C37), shown in the cement volume basis section
+J65 Repeat of spacer behind volume (=C48), already an input
+J70 Repeat of total displacement to bump plug (=C74), shown in the displacement section
+C73 Repeat of spacer ahead volume (=C45), already an input
