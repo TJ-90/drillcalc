@@ -247,14 +247,15 @@ private fun RowLabel(label: String, sub: String?, linked: Boolean, modifier: Mod
 
 // ------------------------------------------------------------------ number entry
 
-private val GROUPED = Regex("""-?\d{1,3}(,\d{3})+(\.\d*)?""")
+private val GROUPED = Regex("""-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?""")
 
 /**
  * Typed or pasted text reduced to a plain number. A comma is a thousands separator when the text is grouped
  * the way the app displays numbers ("6,892", "1,234.5"); otherwise it is read as a decimal comma ("12,5").
  */
 private fun sanitize(raw: String, integer: Boolean, signed: Boolean = false): String {
-    val text = raw.trim().replace('\u2212', '-')
+    // Units or currency pasted with the number ("1,234 psi") must not change how its commas are read.
+    val text = raw.replace('\u2212', '-').filter { it.isDigit() || it == ',' || it == '.' || it == '-' }
     val plain = if (GROUPED.matches(text) || ('.' in text && ',' in text)) text.replace(",", "") else text.replace(',', '.')
     val sb = StringBuilder()
     var dot = false

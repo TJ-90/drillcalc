@@ -502,6 +502,8 @@ private fun NozzleSection(d: WellData, vm: AppViewModel, tfa: Double?) {
     val c = Theme.colors
     InsetGroup(header = "Bit nozzles", footer = "Bit pressure drop uses this flow rate and the current mud weight (${fmt(d.mudWeight, 1)} ppg).") {
         row { NumberRow("Flow rate", d.bitFlowRate, { v -> vm.update { it.copy(bitFlowRate = v) } }, "gpm") }
+        // Bits & LCM has twelve nozzle cells, so twelve is the most the bit can carry here too.
+        val total = d.nozzles.sumOf { it.count }
         d.nozzles.forEachIndexed { i, g ->
             row("n$i") {
                 Column {
@@ -512,13 +514,13 @@ private fun NozzleSection(d: WellData, vm: AppViewModel, tfa: Double?) {
                                 w.copy(nozzleSlots = null, nozzles = if (n <= 0) w.nozzles.filterIndexed { k, _ -> k != i } else w.nozzles.mapIndexed { k, x -> if (k == i) x.copy(count = n) else x })
                             }
                         },
-                        min = 0, max = 12,
+                        min = 0, max = (12 - (total - g.count)).coerceAtLeast(g.count),
                     )
                     NumberRow("Size", g.size32, { v -> vm.update { w -> w.copy(nozzleSlots = null, nozzles = w.nozzles.mapIndexed { k, x -> if (k == i) x.copy(size32 = v) else x }) } }, "/32″")
                 }
             }
         }
-        row("addnozzle") {
+        if (total < 12) row("addnozzle") {
             TextRow("Add nozzle size", "＋", valueColor = c.accent, onClick = {
                 vm.update { w -> w.copy(nozzleSlots = null, nozzles = w.nozzles + NozzleGroup(1, 12.0)) }
             })

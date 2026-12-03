@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -376,13 +377,14 @@ private fun TableView(table: Table, state: SheetState) {
 private fun GridTable(table: Table, rows: List<Int>, state: SheetState) {
     val c = Theme.colors
     // Four columns of numbers do not fit a narrow phone without clipping digits; scroll sideways instead.
-    val wide = table.columns.size > 3
+    val wide = table.columns.size > 3 || table.columns.any { it.kind == "datetime" }
     val scroll = rememberScrollState()
     Card(padding = 0.dp) {
-        Column(if (wide) Modifier.horizontalScroll(scroll) else Modifier.fillMaxWidth()) {
+        // Sized to its widest row, so the row separators span the table instead of collapsing to nothing.
+        Column(if (wide) Modifier.horizontalScroll(scroll).width(IntrinsicSize.Max) else Modifier.fillMaxWidth()) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.Bottom) {
                 table.columns.forEachIndexed { i, col ->
-                    GridCell(i, wide) {
+                    GridCell(i, wide, col) {
                         Text(
                             col.head + (col.unit?.let { ", $it" } ?: ""),
                             style = AppType.caption.copy(fontWeight = FontWeight.SemiBold), color = c.secondaryLabel,
@@ -394,7 +396,7 @@ private fun GridTable(table: Table, rows: List<Int>, state: SheetState) {
             rows.forEach { row ->
                 Hairline(Modifier.padding(start = 16.dp))
                 Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    table.columns.forEachIndexed { i, col -> GridCell(i, wide) { TableCell(col, CellRef(state.spec.sheet, "${col.col}$row"), state, table.readOnly) } }
+                    table.columns.forEachIndexed { i, col -> GridCell(i, wide, col) { TableCell(col, CellRef(state.spec.sheet, "${col.col}$row"), state, table.readOnly) } }
                 }
             }
         }
@@ -403,9 +405,14 @@ private fun GridTable(table: Table, rows: List<Int>, state: SheetState) {
 
 /** A grid cell: fixed width when the table scrolls sideways, an equal share of the row otherwise. */
 @Composable
-private fun RowScope.GridCell(index: Int, wide: Boolean, content: @Composable () -> Unit) {
+private fun RowScope.GridCell(index: Int, wide: Boolean, col: SpecColumn, content: @Composable () -> Unit) {
     val align = if (index == 0) Alignment.CenterStart else Alignment.CenterEnd
-    val width = if (wide) Modifier.width(if (index == 0) 124.dp else 104.dp) else Modifier.weight(if (index == 0) 1.6f else 1f)
+    val fixed = when {
+        col.kind == "datetime" -> 176.dp      // room for 2026-05-26 19:30
+        index == 0 -> 124.dp
+        else -> 104.dp
+    }
+    val width = if (wide) Modifier.width(fixed) else Modifier.weight(if (index == 0) 1.6f else 1f)
     Box(width.padding(horizontal = if (wide) 6.dp else 4.dp), contentAlignment = align) { content() }
 }
 
