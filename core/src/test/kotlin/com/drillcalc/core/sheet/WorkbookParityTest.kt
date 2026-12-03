@@ -57,6 +57,26 @@ class WorkbookParityTest {
         }
     }
 
+    /**
+     * Wall time to evaluate every formula cell with [calc] (first use in this JVM: includes loading and
+     * parsing every sheet), then one small sheet with a fresh Calc, as after an input edit.
+     */
+    private fun time(wb: Workbook, calc: Calc): String {
+        var t = System.nanoTime()
+        var cells = 0
+        for (sheet in wb.sheetNames) for (addr in wb.formulaCells(sheet)) {
+            runCatching { calc.value(sheet, addr) }
+            cells++
+        }
+        val fullMs = (System.nanoTime() - t) / 1e6
+        val small = "Kick Tolerance"
+        t = System.nanoTime()
+        val fresh = wb.calc()
+        val smallCells = wb.formulaCells(small).onEach { runCatching { fresh.value(small, it) } }.size
+        val smallMs = (System.nanoTime() - t) / 1e6
+        return String.format("TIMING all %d formula cells, cold: %.0f ms; %s (%d cells) with a fresh Calc: %.2f ms", cells, fullMs, small, smallCells, smallMs)
+    }
+
     @Test
     fun everyFormulaCellMatchesExcel() {
         val json = Json
@@ -64,6 +84,7 @@ class WorkbookParityTest {
         val excused = json.parseToJsonElement(resource("/com/drillcalc/core/workbook-expected/parity-exceptions.json")).jsonObject
         val wb = Workbook.bundled()
         val calc = wb.calc()
+        val timing = time(wb, calc)
         val report = StringBuilder()
         var total = 0
         var bad = 0
@@ -101,6 +122,7 @@ class WorkbookParityTest {
         }
         println(report)
         println("TOTAL $total formula cells, $bad wrong, ${usedExcuses.size} excused")
+        println(timing)
         assertTrue("excused cells that now match (remove them from parity-exceptions.json): $stale", stale.isEmpty())
         val unknown = excused.keys - usedExcuses
         assertTrue("parity-exceptions.json names cells that are not formula cells: $unknown", unknown.isEmpty())
