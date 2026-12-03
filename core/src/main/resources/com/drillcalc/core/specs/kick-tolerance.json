@@ -2,7 +2,7 @@
   "sheet": "Kick Tolerance",
   "id": "kick-tolerance",
   "title": "Kick Tolerance",
-  "blurb": "Largest gas influx the shoe can take",
+  "blurb": "Largest gas kick the shoe can take",
   "group": "Well control",
   "icon": "shield",
   "tint": "red",
@@ -60,8 +60,7 @@
           "type": "in",
           "cell": "C11",
           "label": "Hole MD",
-          "unit": "ft",
-          "hint": "No formula in the workbook uses this value"
+          "unit": "ft"
         },
         {
           "type": "link",
@@ -99,9 +98,9 @@
         {
           "type": "in",
           "cell": "C17",
-          "label": "Safety factor on mud weight",
+          "label": "Kick intensity",
           "unit": "ppg",
-          "hint": "No formula in the workbook uses this value"
+          "hint": "Formation pressure above mud weight. 0 for a swabbed kick"
         }
       ]
     },
@@ -146,6 +145,13 @@
         },
         {
           "type": "out",
+          "cell": "H12",
+          "label": "Formation pressure at TD",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "out",
           "cell": "H10",
           "label": "Annular capacity around DP",
           "unit": "bbl/ft",
@@ -172,8 +178,22 @@
         },
         {
           "type": "out",
+          "cell": "H19",
+          "label": "Open hole length per ft of TVD",
+          "unit": "ft/ft",
+          "dp": 3
+        },
+        {
+          "type": "out",
           "cell": "H15",
-          "label": "Kick tolerance around DP",
+          "label": "Volume at shoe, around DP",
+          "unit": "bbl",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "H17",
+          "label": "Shoe volume corrected to bottom",
           "unit": "bbl",
           "dp": 1,
           "strong": true
@@ -181,25 +201,27 @@
         {
           "type": "out",
           "cell": "H16",
-          "label": "Kick tolerance around DC",
+          "label": "Volume at bottom, DC then DP",
           "unit": "bbl",
-          "dp": 1
+          "dp": 1,
+          "strong": true
         },
         {
           "type": "out",
           "cell": "H20",
-          "label": "Max kill mud weight (no influx)",
+          "label": "Max shut-in formation pressure",
           "unit": "ppg",
           "dp": 2
         },
         {
           "type": "out",
           "cell": "H21",
-          "label": "Mud weight increase available",
+          "label": "Max kick intensity, no influx",
           "unit": "ppg",
           "dp": 2
         }
-      ]
+      ],
+      "footer": "Kick tolerance is the smaller of the two volumes in bold."
     },
     {
       "title": "Sensitivity vs depth",
@@ -230,14 +252,15 @@
           ]
         }
       ],
-      "footer": "In the workbook every row uses the shoe depth, so the tolerance does not change down the table."
+      "footer": "Kick tolerance at each hole depth below the shoe, with the same kick intensity."
     }
   ],
   "notes": [
-    "Kick tolerance is the largest influx volume the well can take without exceeding fracture pressure at the shoe.",
-    "Assumes a gas influx (worst case). For oil or water kicks the tolerance is larger.",
+    "Kick tolerance is the largest gas influx at bottom that can be shut in and circulated out without exceeding fracture pressure at the shoe.",
+    "Kick intensity is the formation pressure above the current mud weight. Use 0 for a swabbed kick.",
+    "The answer is the smaller of two limits: the influx around the drill collars at bottom, and the influx at the shoe corrected to bottom-hole pressure.",
+    "Assumes a gas influx (worst case). Temperature and gas compressibility are ignored.",
     "Gas gradient is typically 0.05 – 0.15 psi/ft depending on depth and composition.",
-    "Kick tolerance decreases as you drill deeper past the shoe — monitor continuously.",
-    "If kick tolerance is below 20 bbl, consider setting intermediate casing."
+    "Kick tolerance decreases as you drill deeper past the shoe. Monitor it continuously."
   ]
 }
