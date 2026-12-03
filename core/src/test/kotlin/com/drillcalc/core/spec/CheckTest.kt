@@ -47,6 +47,14 @@ class CheckTest {
     }
 
     @Test
+    fun aStopInErrorSaysItCouldNotCheckWhereAWarningStaysQuiet() {
+        assertEquals("Could not check (#N/A)", Check("K3", CheckLevel.STOP).message(CellValue.Err("#N/A")))
+        assertNull(Check("K3", CheckLevel.WARN).message(CellValue.Err("#N/A")))
+        assertEquals("Stop pumping", Check("K3", CheckLevel.STOP).message(CellValue.Text("Stop pumping")))
+        assertNull(Check("K3", CheckLevel.STOP).message(CellValue.Text("")))
+    }
+
+    @Test
     fun aReportListsOnlyTheMessagesBeingRaised() {
         val s = spec(
             """{"type": "check", "cell": "K1"}""", """{"type": "check", "cell": "K2", "level": "stop"}""",

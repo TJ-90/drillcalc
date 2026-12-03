@@ -95,8 +95,14 @@ data class Link(
 @Serializable
 @SerialName("check")
 data class Check(val cell: String, val level: CheckLevel = CheckLevel.WARN) : Item {
-    /** The text to show for the cell's current [value], or null when there is nothing to warn about. */
-    fun message(value: CellValue?): String? = (value as? CellValue.Text)?.s?.trim()?.takeIf { it.isNotEmpty() }
+    /**
+     * The text to show for the cell's current [value], or null when there is nothing to warn about. A stop whose
+     * cell is in error says so: its silence would read as "all clear". A warning stays quiet on an error.
+     */
+    fun message(value: CellValue?): String? = when {
+        value is CellValue.Err && level == CheckLevel.STOP -> "Could not check (${value.code})"
+        else -> (value as? CellValue.Text)?.s?.trim()?.takeIf { it.isNotEmpty() }
+    }
 }
 
 /**
