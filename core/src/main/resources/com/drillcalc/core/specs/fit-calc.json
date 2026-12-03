@@ -138,7 +138,7 @@
   },
   {
    "title": "Pumping record",
-   "footer": "Enter the strokes you plan to pump; volume and expected pressure follow.",
+   "footer": "Enter the strokes pumped and the pressure read at each step; volume and expected pressure follow.",
    "items": [
     {
      "type": "table",
@@ -153,13 +153,19 @@
       },
       {
        "col": "B",
-       "head": "Volume",
+       "head": "Pumped volume",
        "unit": "bbl",
        "dp": 1
       },
       {
        "col": "C",
-       "head": "Expected",
+       "head": "Expected pressure",
+       "unit": "psi",
+       "dp": 0
+      },
+      {
+       "col": "D",
+       "head": "Actual pressure",
        "unit": "psi",
        "dp": 0
       }
@@ -168,109 +174,7 @@
    ]
   },
   {
-   "title": "Actual pressure",
-   "footer": "Pressure read at the strokes in the same row of the pumping record.",
-   "items": [
-    {
-     "type": "in",
-     "cell": "D15",
-     "label": "Actual pressure, step 1",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D16",
-     "label": "Actual pressure, step 2",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D17",
-     "label": "Actual pressure, step 3",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D18",
-     "label": "Actual pressure, step 4",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D19",
-     "label": "Actual pressure, step 5",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D20",
-     "label": "Actual pressure, step 6",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D21",
-     "label": "Actual pressure, step 7",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D22",
-     "label": "Actual pressure, step 8",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D23",
-     "label": "Actual pressure, step 9",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D24",
-     "label": "Actual pressure, step 10",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D25",
-     "label": "Actual pressure, step 11",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D26",
-     "label": "Actual pressure, step 12",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D27",
-     "label": "Actual pressure, step 13",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D28",
-     "label": "Actual pressure, step 14",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D29",
-     "label": "Actual pressure, step 15",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "D30",
-     "label": "Actual pressure, step 16",
-     "unit": "psi"
-    }
-   ]
-  },
-  {
-   "title": "Expected pressure vs volume",
+   "title": "Actual vs expected pressure",
    "items": [
     {
      "type": "chart",
@@ -281,6 +185,10 @@
       {
        "range": "C15:C45",
        "label": "Expected pressure"
+      },
+      {
+       "range": "D15:D45",
+       "label": "Actual pressure"
       }
      ]
     }

@@ -1,1244 +1,259 @@
 {
- "sheet": "Volumetric Method",
- "id": "volumetric-method",
- "title": "Volumetric Method",
- "blurb": "Bleed schedule for gas migration when you cannot circulate",
- "group": "Well control",
- "icon": "water",
- "tint": "blue",
- "hero": {
-  "cell": "C22",
-  "label": "Bleed volume per step, open hole",
-  "unit": "bbl",
-  "dp": 1
- },
- "sections": [
-  {
-   "title": "Shut-in and well data",
-   "footer": "Linked values come from Well Control and Well & Hole input data.",
-   "items": [
-    {
-     "type": "link",
-     "cell": "C5",
-     "label": "SIDPP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "link",
-     "cell": "C6",
-     "label": "SICP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "link",
-     "cell": "C7",
-     "label": "Current mud weight",
-     "unit": "ppg",
-     "dp": 1
-    },
-    {
-     "type": "link",
-     "cell": "C8",
-     "label": "Hole TVD",
-     "unit": "ft",
-     "dp": 0
-    },
-    {
-     "type": "link",
-     "cell": "C9",
-     "label": "Casing shoe TVD",
-     "unit": "ft",
-     "dp": 0
-    },
-    {
-     "type": "link",
-     "cell": "C10",
-     "label": "LOT / FIT value (EMW)",
-     "unit": "ppg",
-     "dp": 1
-    },
-    {
-     "type": "link",
-     "cell": "C16",
-     "label": "Pit gain",
-     "unit": "bbl",
-     "dp": 0
-    }
-   ]
+  "sheet": "Volumetric Method",
+  "id": "volumetric-method",
+  "title": "Volumetric Method",
+  "blurb": "Bleed schedule for gas migration when you cannot circulate",
+  "group": "Well control",
+  "icon": "water",
+  "tint": "blue",
+  "hero": {
+    "cell": "C22",
+    "label": "Bleed volume per step, open hole",
+    "unit": "bbl",
+    "dp": 1
   },
-  {
-   "title": "Bleed plan",
-   "items": [
+  "sections": [
     {
-     "type": "in",
-     "cell": "C14",
-     "label": "Safety margin",
-     "unit": "psi",
-     "hint": "Work or trip margin"
+      "title": "Shut-in and well data",
+      "footer": "Linked values come from Well Control and Well & Hole input data.",
+      "items": [
+        {
+          "type": "link",
+          "cell": "C5",
+          "label": "SIDPP",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "C6",
+          "label": "SICP",
+          "unit": "psi",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "C7",
+          "label": "Current mud weight",
+          "unit": "ppg",
+          "dp": 1
+        },
+        {
+          "type": "link",
+          "cell": "C8",
+          "label": "Hole TVD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "C9",
+          "label": "Casing shoe TVD",
+          "unit": "ft",
+          "dp": 0
+        },
+        {
+          "type": "link",
+          "cell": "C10",
+          "label": "LOT / FIT value (EMW)",
+          "unit": "ppg",
+          "dp": 1
+        },
+        {
+          "type": "link",
+          "cell": "C16",
+          "label": "Pit gain",
+          "unit": "bbl",
+          "dp": 0
+        }
+      ]
     },
     {
-     "type": "in",
-     "cell": "C15",
-     "label": "Pressure increment per step",
-     "unit": "psi"
+      "title": "Bleed plan",
+      "items": [
+        {
+          "type": "in",
+          "cell": "C14",
+          "label": "Safety margin",
+          "unit": "psi",
+          "hint": "Work or trip margin"
+        },
+        {
+          "type": "in",
+          "cell": "C15",
+          "label": "Pressure increment per step",
+          "unit": "psi"
+        },
+        {
+          "type": "out",
+          "cell": "C24",
+          "label": "Max allowable SICP",
+          "unit": "psi",
+          "dp": 0,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "C11",
+          "label": "MAASP",
+          "unit": "psi",
+          "dp": 0,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "C19",
+          "label": "BHP from SIDPP",
+          "unit": "psi",
+          "dp": 0
+        }
+      ]
     },
     {
-     "type": "out",
-     "cell": "C24",
-     "label": "Max allowable SICP",
-     "unit": "psi",
-     "dp": 0,
-     "strong": true
+      "title": "Annulus and bleed volumes",
+      "items": [
+        {
+          "type": "out",
+          "cell": "C12",
+          "label": "Annulus capacity, open hole",
+          "unit": "bbl/ft",
+          "dp": 4,
+          "hint": "Around DP"
+        },
+        {
+          "type": "out",
+          "cell": "C13",
+          "label": "Annulus capacity, cased hole",
+          "unit": "bbl/ft",
+          "dp": 4,
+          "hint": "Tightest cased zone, around DP"
+        },
+        {
+          "type": "out",
+          "cell": "C20",
+          "label": "Hydrostatic per bbl, open hole",
+          "unit": "psi/bbl"
+        },
+        {
+          "type": "out",
+          "cell": "C21",
+          "label": "Hydrostatic per bbl, cased hole",
+          "unit": "psi/bbl"
+        },
+        {
+          "type": "out",
+          "cell": "C23",
+          "label": "Bleed per step, cased hole",
+          "unit": "bbl"
+        }
+      ]
     },
     {
-     "type": "out",
-     "cell": "C11",
-     "label": "MAASP",
-     "unit": "psi",
-     "dp": 0,
-     "strong": true
+      "title": "Procedure",
+      "items": [
+        {
+          "type": "note",
+          "text": "1. Record SICP after shut-in and gas migration stabilizes."
+        },
+        {
+          "type": "note",
+          "text": "2. Allow SICP to rise by the safety margin plus one pressure increment."
+        },
+        {
+          "type": "note",
+          "text": "3. Bleed mud to reduce SICP by exactly one increment."
+        },
+        {
+          "type": "note",
+          "text": "4. SICP should now be the safety margin above the initial SICP."
+        },
+        {
+          "type": "note",
+          "text": "5. Wait for gas to migrate. SICP will rise again."
+        },
+        {
+          "type": "note",
+          "text": "6. When SICP rises by another increment, bleed again."
+        },
+        {
+          "type": "note",
+          "text": "7. Repeat until gas reaches surface. Track each step below."
+        },
+        {
+          "type": "note",
+          "text": "8. Never let SICP exceed MAASP."
+        }
+      ]
     },
     {
-     "type": "out",
-     "cell": "C19",
-     "label": "BHP from SIDPP",
-     "unit": "psi",
-     "dp": 0
+      "title": "Bleed tracking",
+      "footer": "One row per bleed step. Scroll sideways for all columns.",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 6,
+          "lastRow": 30,
+          "layout": "grid",
+          "columns": [
+            {
+              "col": "G",
+              "head": "Step",
+              "dp": 0,
+              "kind": "label"
+            },
+            {
+              "col": "H",
+              "head": "Time",
+              "kind": "datetime"
+            },
+            {
+              "col": "I",
+              "head": "SICP before bleed",
+              "unit": "psi",
+              "dp": 0
+            },
+            {
+              "col": "J",
+              "head": "SICP after bleed",
+              "unit": "psi",
+              "dp": 0
+            },
+            {
+              "col": "K",
+              "head": "Volume bled",
+              "unit": "bbl",
+              "dp": 1
+            },
+            {
+              "col": "L",
+              "head": "Cumulative volume bled",
+              "unit": "bbl",
+              "dp": 1
+            },
+            {
+              "col": "M",
+              "head": "Estimated BHP",
+              "unit": "psi",
+              "dp": 0
+            },
+            {
+              "col": "N",
+              "head": "MAASP check",
+              "kind": "text"
+            },
+            {
+              "col": "O",
+              "head": "Remarks",
+              "kind": "text"
+            }
+          ]
+        }
+      ]
     }
-   ]
-  },
-  {
-   "title": "Annulus and bleed volumes",
-   "items": [
-    {
-     "type": "out",
-     "cell": "C12",
-     "label": "Annulus capacity, open hole",
-     "unit": "bbl/ft",
-     "dp": 4,
-     "hint": "Around DP"
-    },
-    {
-     "type": "out",
-     "cell": "C13",
-     "label": "Annulus capacity, cased hole",
-     "unit": "bbl/ft",
-     "dp": 4,
-     "hint": "Tightest cased zone, around DP"
-    },
-    {
-     "type": "out",
-     "cell": "C20",
-     "label": "Hydrostatic per bbl, open hole",
-     "unit": "psi/bbl"
-    },
-    {
-     "type": "out",
-     "cell": "C21",
-     "label": "Hydrostatic per bbl, cased hole",
-     "unit": "psi/bbl"
-    },
-    {
-     "type": "out",
-     "cell": "C23",
-     "label": "Bleed per step, cased hole",
-     "unit": "bbl"
-    }
-   ]
-  },
-  {
-   "title": "Procedure",
-   "items": [
-    {
-     "type": "note",
-     "text": "1. Record SICP after shut-in and gas migration stabilizes."
-    },
-    {
-     "type": "note",
-     "text": "2. Allow SICP to rise by the safety margin plus one pressure increment."
-    },
-    {
-     "type": "note",
-     "text": "3. Bleed mud to reduce SICP by exactly one increment."
-    },
-    {
-     "type": "note",
-     "text": "4. SICP should now be the safety margin above the initial SICP."
-    },
-    {
-     "type": "note",
-     "text": "5. Wait for gas to migrate. SICP will rise again."
-    },
-    {
-     "type": "note",
-     "text": "6. When SICP rises by another increment, bleed again."
-    },
-    {
-     "type": "note",
-     "text": "7. Repeat until gas reaches surface. Track each step below."
-    },
-    {
-     "type": "note",
-     "text": "8. Never let SICP exceed MAASP."
-    }
-   ]
-  },
-  {
-   "title": "Step 1",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I6",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J6",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K6",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L6",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M6",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N6",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 2",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I7",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J7",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K7",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L7",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M7",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N7",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 3",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I8",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J8",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K8",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L8",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M8",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N8",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 4",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I9",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J9",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K9",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L9",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M9",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N9",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 5",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I10",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J10",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K10",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L10",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M10",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N10",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 6",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I11",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J11",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K11",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L11",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M11",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N11",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 7",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I12",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J12",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K12",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L12",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M12",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N12",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 8",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I13",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J13",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K13",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L13",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M13",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N13",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 9",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I14",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J14",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K14",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L14",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M14",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N14",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 10",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I15",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J15",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K15",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L15",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M15",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N15",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 11",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I16",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J16",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K16",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L16",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M16",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N16",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 12",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I17",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J17",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K17",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L17",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M17",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N17",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 13",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I18",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J18",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K18",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L18",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M18",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N18",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 14",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I19",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J19",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K19",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L19",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M19",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N19",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 15",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I20",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J20",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K20",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L20",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M20",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N20",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 16",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I21",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J21",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K21",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L21",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M21",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N21",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 17",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I22",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J22",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K22",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L22",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M22",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N22",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 18",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I23",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J23",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K23",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L23",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M23",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N23",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 19",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I24",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J24",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K24",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L24",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M24",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N24",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 20",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I25",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J25",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K25",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L25",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M25",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N25",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 21",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I26",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J26",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K26",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L26",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M26",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N26",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 22",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I27",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J27",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K27",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L27",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M27",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N27",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 23",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I28",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J28",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K28",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L28",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M28",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N28",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 24",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I29",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J29",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K29",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L29",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M29",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N29",
-     "label": "MAASP check"
-    }
-   ]
-  },
-  {
-   "title": "Step 25",
-   "items": [
-    {
-     "type": "in",
-     "cell": "I30",
-     "label": "SICP before bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "J30",
-     "label": "SICP after bleed",
-     "unit": "psi"
-    },
-    {
-     "type": "in",
-     "cell": "K30",
-     "label": "Volume bled",
-     "unit": "bbl"
-    },
-    {
-     "type": "out",
-     "cell": "L30",
-     "label": "Cumulative volume bled",
-     "unit": "bbl",
-     "dp": 1
-    },
-    {
-     "type": "out",
-     "cell": "M30",
-     "label": "Estimated BHP",
-     "unit": "psi",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "N30",
-     "label": "MAASP check"
-    }
-   ]
-  }
- ],
- "notes": [
-  "For gas migration control when circulation is not possible: stuck pipe, plugged nozzle, no drill string.",
-  "Bleed one pressure increment of mud each time SICP has risen by the safety margin plus one increment.",
-  "Never let SICP exceed MAASP. WARNING shows above max allowable SICP, EXCEEDED above MAASP."
- ]
+  ],
+  "notes": [
+    "For gas migration control when circulation is not possible: stuck pipe, plugged nozzle, no drill string.",
+    "Bleed one pressure increment of mud each time SICP has risen by the safety margin plus one increment.",
+    "Never let SICP exceed MAASP. WARNING shows above max allowable SICP, EXCEEDED above MAASP."
+  ]
 }
