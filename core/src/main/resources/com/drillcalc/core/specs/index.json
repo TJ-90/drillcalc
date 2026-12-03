@@ -1,3 +1,27 @@
 [
-  "kick-tolerance"
+ "fasdrill",
+ "fit-calc",
+ "influx-analysis",
+ "kick-tolerance",
+ "step-down-fasdrill",
+ "volumetric-method",
+ "gotnia-calc",
+ "mud-engg-calc",
+ "balanced-cement-plug",
+ "liner-cementation",
+ "liner-cementation-gotnia",
+ "stab-in-fc-cmt",
+ "wiper-plug-cementation",
+ "csg-hydraulicing-force",
+ "casing-landing-calc",
+ "liner-hydraulicing-force",
+ "pipe-stretch-calculator",
+ "fishing-stringshot-backoff",
+ "stuck-pipe-identification",
+ "whipstock",
+ "whipstock-fishing",
+ "directional-wells",
+ "flange-slide-rule",
+ "chemical-properties",
+ "tds-stack-up"
 ]
