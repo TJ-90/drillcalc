@@ -1,6 +1,5 @@
 # args: --strict
 # exit: 1
-ERROR bad-waiver H16 unlisted result
 ERROR bad-waiver H21 unlisted result
 ERROR bad-waiver waivers:2 waiver needs a reason
 ERROR bad-waiver waivers:3 bad waiver address

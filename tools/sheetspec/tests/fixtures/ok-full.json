@@ -91,6 +91,18 @@
      "type": "out",
      "cell": "H21",
      "label": "MW increase"
+    },
+    {
+     "type": "in",
+     "cell": "C11",
+     "label": "Hole MD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "C17",
+     "label": "Kick intensity",
+     "unit": "ppg"
     }
    ]
   }

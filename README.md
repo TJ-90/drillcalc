@@ -61,9 +61,10 @@ only says which cells to show and what to call them.
 
 Checks, all run by CI before the APK is built:
 
-* **Every formula cell against Excel.** `WorkbookParityTest` evaluates all 12,889 formula cells with the workbook's
-  saved inputs and compares each with the value Excel stored in the file (relative tolerance 1e-9). Two cells are
-  excused because they are `=NOW()`.
+* **Every formula cell against the workbook.** `WorkbookParityTest` evaluates all 12,911 formula cells with the
+  workbook's saved inputs and compares each with the value stored in the file (relative tolerance 1e-9). Two cells
+  are excused because they are `=NOW()`. The stored values are Excel's, except for the cells a workbook fix moved
+  (see below): those hold LibreOffice's recalculation until the workbook is next saved from Excel.
 * **Formula cells with changed inputs.** `WorkbookScenarioTest` runs eleven sets of changed inputs (S-shaped,
   build-hold and deep horizontal wells, liner in casing, liner in liner, pills with several and with eight string
   components, water-based-mud hydraulics, guard edge cases, fields left blank mid-edit, and a few inputs on every
@@ -101,12 +102,32 @@ The numbers are the workbook's. The differences are in what is shown and how:
 | Drill string table has seven rows | the app allows at most seven components |
 | Hole Cleaning caliper size holds a link to the bit size and is meant to be typed over | follows the bit size until a caliper size is typed; clearing the box follows it again |
 | A cell in error shows `#DIV/0!`, `#VALUE!`, `#N/A` | sheet calculators show the same code in place of the number; the Essentials screens show "—". A circular reference, which Excel reports with a warning, shows `#CIRC!` |
-| Results that are broken or mislabelled in the workbook itself: Ver KILL SHEET cycle volume (`G53`, always `#VALUE!`), eight Flange-Slide rule part rows that read the wrong columns, the Gotnia base row that can never fill | not shown; each is listed with its reason in `tools/sheetspec/waivers/` |
+| A result that cannot fill in the workbook itself: the Gotnia base row | not shown; listed with its reason in `tools/sheetspec/waivers/` |
 | Duplicates, unlabelled side calculations and schematic drawings | not shown; listed in `tools/sheetspec/waivers/` |
 | Unit labels that switch with a setting (Mud Engineering) | rows carry no unit |
 
-The workbook's own quirks are reproduced as they are, including the SPM→GPM factor of 159.59 ÷ 3.78 ≈ 42.22 gal/bbl
-(the exact figure is 42, so GPM reads about 0.5 % high).
+### Corrections made to the workbook
+
+The app never corrects a number itself. Mistakes found in the workbook are fixed in the workbook, so Excel and the
+phone keep agreeing. `tools/workbook/original/` holds the file as received. `tools/workbook/fixes.py` lists every
+correction with the reason and a hand calculation, and `tools/workbook/fix.py` rebuilds `ALL_IN_1_KILL_SHEET.xlsx`
+from the two, rewriting only the cells a fix names. It refuses to write when a value moves on a sheet no fix
+declared, or when the recalculated value differs from the hand calculation.
+
+| Sheet | Was | Now |
+|---|---|---|
+| Kick Tolerance | swabbed kick only, read at the shoe, larger of two cases (93.3 bbl with the saved inputs); a depth table that did not vary; a "max kill mud weight" below the mud weight in the hole | kick intensity is an input, the influx is limited by the open hole and corrected to bottom-hole pressure, and the smaller limit is reported (13.4 bbl at 0.5 ppg, 63.5 bbl swabbed) |
+| Ver KILL SHEET | open hole volume held a space, so two totals were `#VALUE!` | summed like the strokes beside it |
+| Ver, Dev and Liner KILL SHEET | step-down schedule stopped before the bit on a long string | the step grows from 100 strokes when the rows would run out |
+| FIT CALC | hole volume used a fixed 12.375 in | the size is an input |
+| Mud Engg Calc | SG-scale example densities under a ppg unit | the same muds in ppg |
+| Liner and Wiper plug cementation | tail slurry in cubic feet typed as 516.53 | follows the tail volume |
+| Flange-Slide rule | five part rows read the flange table three columns too far left; ratings mixed `5000` and `"10M"` | rows match their captions; ratings are psi numbers |
+| Several sheets | no warning for inputs that cannot be right | a cell in column AA holds a sentence when they are not |
+
+Left as received because they may be deliberate: the SPM→GPM factor of 159.59 ÷ 3.78 ≈ 42.22 gal/bbl (the exact
+figure is 42, so GPM reads about 0.5 % high), the fixed factors in the FIT expected-pressure curve, and the Gotnia
+rows that compare MD with TVD.
 
 ### Adding or changing a sheet
 

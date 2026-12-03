@@ -165,7 +165,7 @@
       ]
     },
     {
-      "title": "Ring numbers",
+      "title": "Ring gaskets",
       "items": [
         {
           "type": "out",
@@ -178,6 +178,80 @@
           "cell": "D13",
           "label": "Pressure energized ring number",
           "dp": 2
+        },
+        {
+          "type": "out",
+          "cell": "D14",
+          "label": "Standard ring dash number",
+          "hint": "Ring part 702001"
+        },
+        {
+          "type": "out",
+          "cell": "D15",
+          "label": "Energized ring part number"
+        },
+        {
+          "type": "out",
+          "cell": "D16",
+          "label": "Energized ring dash number"
+        }
+      ]
+    },
+    {
+      "title": "Bolting",
+      "items": [
+        {
+          "type": "out",
+          "cell": "H17",
+          "label": "Number of bolts",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "H18",
+          "label": "Bolt size",
+          "unit": "in"
+        },
+        {
+          "type": "out",
+          "cell": "H19",
+          "label": "Bolt circle",
+          "unit": "in"
+        },
+        {
+          "type": "out",
+          "cell": "H20",
+          "label": "Bolt circle",
+          "unit": "mm",
+          "dp": 1
+        },
+        {
+          "type": "out",
+          "cell": "D21",
+          "label": "Stud length",
+          "unit": "in"
+        },
+        {
+          "type": "out",
+          "cell": "D19",
+          "label": "Stud bolt part number"
+        },
+        {
+          "type": "out",
+          "cell": "D20",
+          "label": "Stud bolt dash number"
+        },
+        {
+          "type": "out",
+          "cell": "D17",
+          "label": "Nut dash number",
+          "hint": "Nut part 2709000"
+        },
+        {
+          "type": "out",
+          "cell": "D18",
+          "label": "Wrench dash number",
+          "hint": "Wrench part 713114"
         }
       ]
     }

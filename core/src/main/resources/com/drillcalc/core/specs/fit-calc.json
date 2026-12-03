@@ -24,6 +24,13 @@
         },
         {
           "type": "in",
+          "cell": "B5",
+          "label": "Casing or hole ID",
+          "unit": "in",
+          "hint": "Sets the volume being compressed"
+        },
+        {
+          "type": "in",
           "cell": "B7",
           "label": "FIT equivalent mud weight",
           "unit": "ppg"
@@ -94,8 +101,7 @@
           "cell": "D6",
           "label": "Hole volume",
           "unit": "bbl",
-          "dp": 0,
-          "hint": "The workbook assumes a 12.375 in hole"
+          "dp": 0
         },
         {
           "type": "out",
@@ -139,7 +145,7 @@
     },
     {
       "title": "Pumping record",
-      "footer": "Enter the strokes pumped and the pressure read at each step; volume and expected pressure follow. In the workbook the expected pressure follows the mud compressibility for the first eight rows; later rows use fixed factors (200,000 and 300,000), and the hole volume assumes a 12.375 in hole.",
+      "footer": "Enter the strokes pumped and the pressure read at each step; volume and expected pressure follow. In the workbook the expected pressure follows the mud compressibility for the first eight rows; later rows use fixed factors (200,000 and 300,000).",
       "items": [
         {
           "type": "table",

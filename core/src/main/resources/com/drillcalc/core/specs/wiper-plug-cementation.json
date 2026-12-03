@@ -204,6 +204,13 @@
         },
         {
           "type": "out",
+          "cell": "E27",
+          "label": "Tail slurry volume",
+          "unit": "cuft",
+          "dp": 0
+        },
+        {
+          "type": "out",
           "cell": "E25",
           "label": "Total slurry in cubic feet",
           "unit": "cuft",

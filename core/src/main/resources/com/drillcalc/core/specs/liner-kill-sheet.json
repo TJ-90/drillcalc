@@ -614,6 +614,13 @@
       "title": "Step-down schedule (wait and weight)",
       "items": [
         {
+          "type": "out",
+          "cell": "D84",
+          "label": "Strokes per step",
+          "unit": "stk",
+          "dp": 0
+        },
+        {
           "type": "table",
           "firstRow": 85,
           "lastRow": 145,
@@ -647,7 +654,7 @@
           "yLabel": "DP pressure, psi"
         }
       ],
-      "footer": "The workbook's schedule has a fixed number of rows. If its last row is more than one stroke short of the surface to bit strokes, it stops before the bit."
+      "footer": "Steps are 100 strokes, or the next hundred that lets the schedule reach the bit on a long string."
     }
   ],
   "notes": [

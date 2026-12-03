@@ -38,7 +38,8 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Run after every change to `core/` or to a spec; do not ask for approval:
   `JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew -PcoreOnly :core:test`
 - `-PcoreOnly` skips `:app`, so the tests run without the Android SDK.
-- `WorkbookParityTest` — every formula cell must equal the value Excel saved in the workbook.
+- `WorkbookParityTest` — every formula cell must equal the value saved in the workbook (Excel's, or
+  LibreOffice's for a cell a fix moved until the workbook is next saved from Excel).
 - `WorkbookScenarioTest` — the engine against the workbook recalculated in LibreOffice with eleven sets of changed
   inputs.
 - `WellDataCellsTest` — the Essentials engine and the workbook formulas must agree on INPUT DATA.
@@ -47,8 +48,11 @@ possible bug: a drilling engineer acts on what the screen shows.
 - CI runs the core tests, `validate.py --strict` and the validator's own tests before it builds the APK.
 - After editing or adding a spec: `.venv/bin/python tools/sheetspec/validate.py --strict --write-index`
 - After editing the validator: `bash tools/sheetspec/tests/run.sh`
-- After the workbook file changes: `.venv/bin/python tools/workbook/export.py`, then
-  `.venv/bin/python tools/workbook/scenarios.py` (needs `soffice` locally or on `$LO_HOST`), then the core tests.
+- After changing `tools/workbook/fixes.py`: `.venv/bin/python tools/workbook/fix.py` (it runs the export), then
+  `.venv/bin/python tools/workbook/scenarios.py`, then the core tests. Both need `soffice` locally or on
+  `$LO_HOST`, and must not run at the same time.
+- After the owner saves the workbook from Excel: copy it to `tools/workbook/original/` only if they changed it on
+  purpose; otherwise run `.venv/bin/python tools/workbook/export.py` to take Excel's recalculated values.
 - After adding or editing a scenario in `tools/workbook/scenarios.py`: run it and commit the regenerated
   `workbook-scenarios/` files in the same commit. A scenario that is defined but not in `index.json` is not tested.
 - `:app` cannot be compiled locally. Push, then read compile errors with `tools/ci/phone.sh`.
@@ -67,8 +71,15 @@ possible bug: a drilling engineer acts on what the screen shows.
 
 ## Guardrails
 
-- Never change a formula's result to "fix" the workbook. The app reproduces the workbook exactly, including its
-  quirks (for example the 42.22 gal/bbl factor in `INPUT DATA!U32`). Report workbook errors instead.
+- The app shows what the workbook's formulas give. Never correct a number in app code or in a spec. A mistake in
+  the workbook is fixed in the workbook: add an entry to `tools/workbook/fixes.py` with a hand calculation in
+  `expect`, then run `.venv/bin/python tools/workbook/fix.py`. It rebuilds `ALL_IN_1_KILL_SHEET.xlsx` from
+  `tools/workbook/original/` (the workbook as received; never edit it) and refuses to write when a value moves
+  on a sheet no fix declares or an expectation is missed.
+- Never edit `ALL_IN_1_KILL_SHEET.xlsx` by hand or with openpyxl (it drops the charts). Use only functions the
+  engine has in a fix; `WorkbookParityTest` fails on any other.
+- Do not fix what the owner has not agreed to. Still as received by choice: the 42.22 gal/bbl factor in
+  `INPUT DATA!U32`, the fixed factors in the FIT expected-pressure curve, the Gotnia rows that compare MD with TVD.
 - Never loosen `WorkbookParityTest` or `WorkbookScenarioTest`: no tolerance changes, no skipped cells. A cell that
   cannot match needs an entry with a specific reason in the test's exceptions file.
 - Never edit files under `workbook/`, `workbook-expected/` or `workbook-scenarios/` by hand. Regenerate them.

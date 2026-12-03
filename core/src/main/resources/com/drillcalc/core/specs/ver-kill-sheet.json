@@ -465,8 +465,15 @@
     },
     {
       "title": "Step-down schedule (wait and weight)",
-      "footer": "Reset the stroke counter after pumping the surface line volume. The workbook's schedule has a fixed number of rows. If its last row is more than one stroke short of the surface to bit strokes, it stops before the bit.",
+      "footer": "Reset the stroke counter after pumping the surface line volume. Steps are 100 strokes, or the next hundred that lets the schedule reach the bit on a long string.",
       "items": [
+        {
+          "type": "out",
+          "cell": "D67",
+          "label": "Strokes per step",
+          "unit": "stk",
+          "dp": 0
+        },
         {
           "type": "table",
           "firstRow": 68,

@@ -96,3 +96,133 @@ fix('kick-tolerance-method', 'Kick Tolerance',
             'H21': (16.5 - 15.5) * 5778 / 9036,
             'C22': 0.0, 'C27': kt_by_hand(5778 + 1000)[4], 'C33': kt_by_hand(5778 + 2200)[4],
             'D27': kt_by_hand(5778 + 1000)[4] * 0.159})
+
+
+# ------------------------------------------------------------------------------------- reading the original
+import functools, os
+import openpyxl
+
+ORIGINAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'original', 'ALL_IN_1_KILL_SHEET.xlsx')
+
+
+@functools.lru_cache(maxsize=None)
+def received():
+    """The workbook as received, for fixes that rewrite a run of similar cells."""
+    return openpyxl.load_workbook(ORIGINAL)
+
+
+def rewritten(sheet, col, rows, old, new):
+    """The formulas of col over rows as received, with one piece of text replaced in each."""
+    out = {}
+    for r in rows:
+        text = received()[sheet][f'{col}{r}'].value
+        assert isinstance(text, str) and text.count(old) == 1, (sheet, col, r, text)
+        out[f'{col}{r}'] = text.replace(old, new)
+    return out
+
+
+# --------------------------------------------------------------------------------- Kill sheet step-down schedules
+# Every schedule stepped 100 strokes a row and had a fixed number of rows, so it stopped short of the bit on a long
+# string (about 3,300 strokes on the vertical sheet). The step is now 100 strokes, or the next hundred that lets
+# the rows reach the bit. The row budgets leave room for the extra rows the break-points add.
+fix('ver-schedule-reaches-bit', 'Ver KILL SHEET',
+    why='The step-down schedule stopped after 33 rows of 100 strokes, before the bit on strings over 3,300 strokes.',
+    cells={'C67': 'STK / STEP', 'D67': '=MAX(100,ROUNDUP($I$32/3300,0)*100)',
+           **rewritten('Ver KILL SHEET', 'A', range(69, 102), '+100,', '+$D$67,')},
+    style={'C67': 'A67', 'D67': 'A68'},
+    expect={'D67': 100.0, 'A69': 100.0, 'A78': 953.5709035849848})
+
+fix('dev-schedule-reaches-bit', 'Dev KILL SHEET',
+    why='The step-down schedule stopped after 34 rows, before the bit on long strings.',
+    cells={'A66': 'STROKES PER STEP', 'B66': '=MAX(100,ROUNDUP($I$40/2900,0)*100)',
+           **rewritten('Dev KILL SHEET', 'A', range(70, 104), '+100,', '+$B$66,')},
+    style={'A66': 'A68', 'B66': 'A69'},
+    expect={'B66': 100.0, 'A70': 100.0})
+
+fix('liner-schedule-reaches-bit', 'Liner KILL SHEET',
+    why='The step-down schedule stopped after 60 rows, before the bit on long strings.',
+    cells={'C84': 'STROKES PER STEP', 'D84': '=MAX(100,ROUNDUP($I$35/5500,0)*100)',
+           **rewritten('Liner KILL SHEET', 'A', range(86, 146), '+100,', '+$D$84,')},
+    expect={'D84': 100.0, 'A86': 100.0})
+
+
+# ------------------------------------------------------------------------------------------------- FIT CALC
+fix('fit-hole-size', 'FIT CALC',
+    why='The hole volume used a fixed 12.375 in inside the formula. It is now an input beside the depth.',
+    cells={'A5': 'Casing / hole ID (in)', 'B5': 12.375, 'D6': '=B6*(B5^2)/1029.4'},
+    style={'A5': 'A6', 'B5': 'B6'},
+    expect={'D6': 8955 * 12.375 ** 2 / 1029.4})
+
+
+# -------------------------------------------------------------------------------------------- Mud Engg Calc
+# The density unit is ppg, as everywhere else in the workbook, but eleven calculators still held example
+# densities on the SG scale (1.5, 1.7, 1.45), giving negative barite weights. The examples are now in ppg.
+SG_PER_PPG = 1 / 8.345404452
+LIGHT, HEAVY, CONTAMINATED = 12.5, 14.2, 12.1
+fix('mud-example-densities', 'Mud Engg Calc',
+    why='Example densities were SG-scale numbers under a ppg unit, so the saved results were nonsense '
+        '(negative barite, a mud "weighing" 1.99). They are now ppg values of the same muds.',
+    cells={**{c: LIGHT for c in ('B14', 'B22', 'B47', 'B62', 'B70', 'B78', 'B88', 'B96', 'B106', 'B112', 'B123')},
+           **{c: HEAVY for c in ('B15', 'B23', 'B49', 'B124')}, 'B97': CONTAMINATED},
+    expect={'F16': 100 + 100 * (HEAVY - LIGHT) * SG_PER_PPG / (4.2 - HEAVY * SG_PER_PPG),     # weight up 100 bbl
+            'F123': 20 * (HEAVY - LIGHT) / LIGHT})                                           # slug flow back
+
+
+# ------------------------------------------------------------------------------------------------ Cementing
+fix('liner-cement-tail-cuft', 'Liner cementation',
+    why='Tail slurry in cubic feet was a typed 516.53 beside formulas for lead and total. It now follows the '
+        'tail volume like its neighbours.',
+    cells={'E27': '=C27*5.6145'}, expect={'E27': 125.83396060229259 * 5.6145})
+
+fix('wiper-cement-tail-cuft', 'Wiper plug Cementation',
+    why='Tail slurry in cubic feet was a typed 516.53 beside formulas for lead and total.',
+    cells={'E27': '=C27*5.6145'}, expect={'E27': 68.66209569215079 * 5.6145})
+
+
+# ------------------------------------------------------------------------------------------ Flange slide rule
+# Five part rows read three columns to the left of where their data sits in the flange table: the "dash #" rows
+# showed dimensions (79.4 mm, 3/8, 9.5) and the part number sat a row low. Shifting them three columns right makes
+# every row agree with its caption: ring dash numbers (-23-02), ring part number (702002 / 702003), nut and
+# wrench dash numbers. Inferred from the table's own contents; not checked against a Cameron catalogue.
+fix('flange-part-columns', 'Flange-Slide rule',
+    why='Rows 14 to 18 read the flange table three columns too far left, so values did not match their captions.',
+    cells={'D14': '=Sheet1!AE69', 'D15': '=Sheet1!AF69&""', 'D16': '=Sheet1!AG69', 'D17': '=Sheet1!AH69',
+           'D18': '=Sheet1!AI69', 'D19': '=Sheet1!AJ69&""',          # part numbers are names, not quantities
+           'G17': 'No. of bolts', 'G18': 'Bolt size (in)', 'G19': 'Bolt circle (in)', 'G20': 'Bolt circle (mm)'},
+    style={g: 'E17' for g in ('G17', 'G18', 'G19', 'G20')},
+    expect={'D14': 'N.A', 'D15': '702003', 'D16': '-16-92', 'D17': '-11-01', 'D18': '06', 'D19': '5914'})
+
+# Ratings were 2000 / 3000 / 5000 as numbers but "10M" / "15M" / "20M" as text. All psi numbers now, so a flange
+# can be found by size and rating.
+RATING_PSI = {'10M': 10000, '15M': 15000, '20M': 20000}
+fix('flange-ratings-in-psi', 'Sheet1',
+    why='Pressure ratings mixed numbers (2000) and text ("10M") in one column.',
+    cells={f'D{r}': RATING_PSI[v] for r in range(2, 67)
+           if (v := received()['Sheet1'][f'D{r}'].value) in RATING_PSI},
+    expect={'D69': 10000})
+
+
+# -------------------------------------------------------------------------------------------------- Warnings
+# Cells that hold a sentence when the inputs do not make sense and nothing otherwise. Column AA is unused on these
+# sheets. Excel shows them too.
+fix('kick-tolerance-warnings', 'Kick Tolerance', why='Warnings for inputs that cannot be right.',
+    cells={'AA1': '=IF(C5>=C6,"Mud weight is at or above the LOT / FIT value. There is no margin at the shoe.","")',
+           'AA2': '=IF(C8<=C9,"Hole TVD is not below the casing shoe TVD.","")',
+           'AA3': '=IF(OR(C13>=C12,C14>=C12),"A pipe OD is not smaller than the hole size.","")',
+           'AA4': '=IF(C11-C10<C8-C9,"The open hole is shorter in MD than in TVD. Check the hole and shoe depths.","")',
+           'AA5': '=IF(AND(ISNUMBER(H18),H18<20),"Kick tolerance is below 20 bbl. Consider setting casing before drilling ahead.","")'},
+    expect={'AA5': 'Kick tolerance is below 20 bbl. Consider setting casing before drilling ahead.'})
+
+for sheet, sidpp, sicp in (('Ver KILL SHEET', 'C57', 'G57'), ('Dev KILL SHEET', 'B52', 'F52'), ('Liner KILL SHEET', 'C69', 'H69')):
+    fix(f'{sheet.split()[0].lower()}-kill-warnings', sheet, why='Warnings for shut-in readings that need attention.',
+        cells={'AA1': f'=IF({sicp}>C7,"SICP is above MAASP.","")',
+               'AA2': f'=IF({sicp}<{sidpp},"SICP is below SIDPP. Check the readings.","")'},
+        expect={'AA1': 'SICP is above MAASP.'})
+
+fix('hole-cleaning-warning', 'Hole Cleaning', why='Warning when the pump rate cannot clean the hole.',
+    cells={'AA1': '=IF(AND(ISNUMBER(H19),ISNUMBER(C13),C13<H19),"Flow rate is below the critical flow rate.","")'})
+
+DENSITIES = 'B14,B15,B22,B23,B31,B32,B34,B39,B40,B42,B47,B49,B62,B70,B78,B88,B96,B97,B106,B112,B123,B124'
+fix('mud-unit-warning', 'Mud Engg Calc', why='Warning when the densities typed do not fit the unit chosen.',
+    cells={'AA1': f'=IF(AND($B$2="ppg",MIN({DENSITIES})<3),"A density is below 3 with the unit on ppg. Check for SG values.",'
+                  f'IF(AND($B$2="SG",MAX({DENSITIES})>3),"A density is above 3 with the unit on SG. Check for ppg values.",""))'})

@@ -203,6 +203,8 @@ def main():
     lo_new = scenarios.values(os.path.join(out, 'fix-fixed.xlsx'), new_cells)
 
     declared = {s for fix in FIXES for s in [fix['sheet'], *fix.get('also', [])]}
+    # Rewriting a formula drops its saved value, so these get one back even when the value did not move.
+    rewritten = {(fix['sheet'], a) for fix in FIXES for a, v in fix['cells'].items() if isinstance(v, str) and v.startswith('=')}
     moved, stray, unsure = {}, [], []
     for sheet, addrs in new_cells.items():
         xml = parts[where[sheet]].decode()
@@ -210,8 +212,10 @@ def main():
             new = lo_new[sheet][a]
             known = a in lo_old.get(sheet, {})
             if known and scenarios.same(lo_old[sheet][a], new):
+                if (sheet, a) in rewritten:
+                    xml = set_saved(xml, a, new)
                 continue
-            if known and not scenarios.same(excel[sheet][a], lo_old[sheet][a]):
+            if known and (sheet, a) not in rewritten and not scenarios.same(excel[sheet][a], lo_old[sheet][a]):
                 unsure.append(f'{sheet}!{a}')        # LibreOffice never reproduced Excel here: saved value kept
                 continue
             moved.setdefault(sheet, {})[a] = (excel[sheet].get(a) if known else None, new)
@@ -234,6 +238,10 @@ def main():
             got = lo_new[sheet].get(addr)
             if not scenarios.same(want, got):
                 failed.append(f'{fix["id"]}: {sheet}!{addr} is {got!r}, the hand calculation says {want!r}')
+    for sheet, a in sorted(rewritten):
+        cell = re.search(CELL % a, parts[where[sheet]].decode(), re.S).group(0)
+        if '<v>' not in cell:
+            failed.append(f'{sheet}!{a} was rewritten and has no saved value')
     if failed:
         sys.exit('NOT WRITTEN\n  ' + '\n  '.join(failed))
 
