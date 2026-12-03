@@ -1,203 +1,203 @@
 {
- "sheet": "FIT CALC",
- "id": "fit-calc",
- "title": "FIT / LOT",
- "blurb": "Pressure and volume to expect while pumping a FIT",
- "group": "Well control",
- "icon": "compress",
- "tint": "teal",
- "hero": {
-  "cell": "B9",
-  "label": "Required pressure",
-  "unit": "psi",
-  "dp": 0
- },
- "sections": [
-  {
-   "title": "Test data",
-   "items": [
-    {
-     "type": "in",
-     "cell": "B6",
-     "label": "Depth TVD",
-     "unit": "ft"
-    },
-    {
-     "type": "in",
-     "cell": "B7",
-     "label": "FIT equivalent mud weight",
-     "unit": "ppg"
-    },
-    {
-     "type": "in",
-     "cell": "B8",
-     "label": "Mud weight",
-     "unit": "ppg"
-    },
-    {
-     "type": "in",
-     "cell": "B11",
-     "label": "Volume per stroke",
-     "unit": "bbl"
-    }
-   ]
+  "sheet": "FIT CALC",
+  "id": "fit-calc",
+  "title": "FIT / LOT",
+  "blurb": "Pressure and volume to expect while pumping a FIT",
+  "group": "Well control",
+  "icon": "compress",
+  "tint": "teal",
+  "hero": {
+    "cell": "B9",
+    "label": "Required pressure",
+    "unit": "psi",
+    "dp": 0
   },
-  {
-   "title": "Mud composition",
-   "footer": "Oil fraction: for OBM enter the oil share of the oil/water ratio; for WBM enter 0.",
-   "items": [
+  "sections": [
     {
-     "type": "in",
-     "cell": "B2",
-     "label": "Oil fraction in OWR",
-     "hint": "WBM: enter 0"
+      "title": "Test data",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B6",
+          "label": "Depth TVD",
+          "unit": "ft"
+        },
+        {
+          "type": "in",
+          "cell": "B7",
+          "label": "FIT equivalent mud weight",
+          "unit": "ppg"
+        },
+        {
+          "type": "in",
+          "cell": "B8",
+          "label": "Mud weight",
+          "unit": "ppg"
+        },
+        {
+          "type": "in",
+          "cell": "B11",
+          "label": "Volume per stroke",
+          "unit": "bbl"
+        }
+      ]
     },
     {
-     "type": "in",
-     "cell": "B3",
-     "label": "Solids fraction",
-     "hint": "Volume fraction, 0 to 1"
+      "title": "Mud composition",
+      "footer": "Oil fraction: for OBM enter the oil share of the oil/water ratio; for WBM enter 0.",
+      "items": [
+        {
+          "type": "in",
+          "cell": "B2",
+          "label": "Oil fraction in OWR",
+          "hint": "WBM: enter 0"
+        },
+        {
+          "type": "in",
+          "cell": "B3",
+          "label": "Solids fraction",
+          "hint": "Volume fraction, 0 to 1"
+        },
+        {
+          "type": "in",
+          "cell": "F2",
+          "label": "Oil compressibility (Co)",
+          "unit": "1/psi"
+        },
+        {
+          "type": "in",
+          "cell": "F3",
+          "label": "Water compressibility (Cw)",
+          "unit": "1/psi"
+        },
+        {
+          "type": "in",
+          "cell": "F4",
+          "label": "Solids compressibility (Cs)",
+          "unit": "1/psi"
+        }
+      ]
     },
     {
-     "type": "in",
-     "cell": "F2",
-     "label": "Oil compressibility (Co)",
-     "unit": "1/psi"
+      "title": "Expected response",
+      "items": [
+        {
+          "type": "out",
+          "cell": "B10",
+          "label": "Expected volume",
+          "unit": "bbl",
+          "dp": 2,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "D6",
+          "label": "Hole volume",
+          "unit": "bbl",
+          "dp": 0
+        },
+        {
+          "type": "out",
+          "cell": "I2",
+          "label": "Effective compressibility (Ce)",
+          "unit": "1/psi",
+          "dp": 8
+        },
+        {
+          "type": "out",
+          "cell": "D2",
+          "label": "Oil fraction (Fo)",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "D3",
+          "label": "Water fraction (Fw)",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "D4",
+          "label": "Solids fraction (Fs)",
+          "dp": 4
+        },
+        {
+          "type": "out",
+          "cell": "I3",
+          "label": "Approx funnel viscosity",
+          "hint": "Rule of thumb from mud weight"
+        },
+        {
+          "type": "out",
+          "cell": "I4",
+          "label": "Approx solids content",
+          "hint": "Rule of thumb from mud weight",
+          "dp": 1
+        }
+      ]
     },
     {
-     "type": "in",
-     "cell": "F3",
-     "label": "Water compressibility (Cw)",
-     "unit": "1/psi"
+      "title": "Pumping record",
+      "footer": "Enter the strokes pumped and the pressure read at each step; volume and expected pressure follow. In the workbook the expected pressure follows the mud compressibility for the first eight rows; later rows use fixed factors (200,000 and 300,000), and the hole volume assumes a 12.375 in hole.",
+      "items": [
+        {
+          "type": "table",
+          "firstRow": 15,
+          "lastRow": 45,
+          "grow": true,
+          "columns": [
+            {
+              "col": "A",
+              "head": "Strokes",
+              "dp": 0
+            },
+            {
+              "col": "B",
+              "head": "Pumped volume",
+              "unit": "bbl",
+              "dp": 1
+            },
+            {
+              "col": "C",
+              "head": "Expected pressure",
+              "unit": "psi",
+              "dp": 0
+            },
+            {
+              "col": "D",
+              "head": "Actual pressure",
+              "unit": "psi",
+              "dp": 0
+            }
+          ]
+        }
+      ]
     },
     {
-     "type": "in",
-     "cell": "F4",
-     "label": "Solids compressibility (Cs)",
-     "unit": "1/psi"
+      "title": "Actual vs expected pressure",
+      "items": [
+        {
+          "type": "chart",
+          "x": "B15:B45",
+          "xLabel": "Pumped volume (bbl)",
+          "yLabel": "Pressure (psi)",
+          "series": [
+            {
+              "range": "C15:C45",
+              "label": "Expected pressure"
+            },
+            {
+              "range": "D15:D45",
+              "label": "Actual pressure"
+            }
+          ]
+        }
+      ]
     }
-   ]
-  },
-  {
-   "title": "Expected response",
-   "items": [
-    {
-     "type": "out",
-     "cell": "B10",
-     "label": "Expected volume",
-     "unit": "bbl",
-     "dp": 2,
-     "strong": true
-    },
-    {
-     "type": "out",
-     "cell": "D6",
-     "label": "Hole volume",
-     "unit": "bbl",
-     "dp": 0
-    },
-    {
-     "type": "out",
-     "cell": "I2",
-     "label": "Effective compressibility (Ce)",
-     "unit": "1/psi",
-     "dp": 8
-    },
-    {
-     "type": "out",
-     "cell": "D2",
-     "label": "Oil fraction (Fo)",
-     "dp": 4
-    },
-    {
-     "type": "out",
-     "cell": "D3",
-     "label": "Water fraction (Fw)",
-     "dp": 4
-    },
-    {
-     "type": "out",
-     "cell": "D4",
-     "label": "Solids fraction (Fs)",
-     "dp": 4
-    },
-    {
-     "type": "out",
-     "cell": "I3",
-     "label": "Approx funnel viscosity",
-     "hint": "Rule of thumb from mud weight"
-    },
-    {
-     "type": "out",
-     "cell": "I4",
-     "label": "Approx solids content",
-     "hint": "Rule of thumb from mud weight",
-     "dp": 1
-    }
-   ]
-  },
-  {
-   "title": "Pumping record",
-   "footer": "Enter the strokes pumped and the pressure read at each step; volume and expected pressure follow.",
-   "items": [
-    {
-     "type": "table",
-     "firstRow": 15,
-     "lastRow": 45,
-     "grow": true,
-     "columns": [
-      {
-       "col": "A",
-       "head": "Strokes",
-       "dp": 0
-      },
-      {
-       "col": "B",
-       "head": "Pumped volume",
-       "unit": "bbl",
-       "dp": 1
-      },
-      {
-       "col": "C",
-       "head": "Expected pressure",
-       "unit": "psi",
-       "dp": 0
-      },
-      {
-       "col": "D",
-       "head": "Actual pressure",
-       "unit": "psi",
-       "dp": 0
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "title": "Actual vs expected pressure",
-   "items": [
-    {
-     "type": "chart",
-     "x": "B15:B45",
-     "xLabel": "Pumped volume (bbl)",
-     "yLabel": "Pressure (psi)",
-     "series": [
-      {
-       "range": "C15:C45",
-       "label": "Expected pressure"
-      },
-      {
-       "range": "D15:D45",
-       "label": "Actual pressure"
-      }
-     ]
-    }
-   ]
-  }
- ],
- "notes": [
-  "Fill in the yellow boxes of the workbook only: depth, FIT EMW, mud weight and the oil/solids fractions.",
-  "Pump in steps and compare the actual pressure after each step with the expected pressure. A line that follows the expected curve means no leak-off.",
-  "Expected volume and the expected pressure curve use the effective compressibility of the mud (oil, water and solids)."
- ]
+  ],
+  "notes": [
+    "Fill in the yellow boxes of the workbook only: depth, FIT EMW, mud weight and the oil/solids fractions.",
+    "Pump in steps and compare the actual pressure after each step with the expected pressure. A line that follows the expected curve means no leak-off.",
+    "Expected volume and the expected pressure curve use the effective compressibility of the mud (oil, water and solids)."
+  ]
 }
