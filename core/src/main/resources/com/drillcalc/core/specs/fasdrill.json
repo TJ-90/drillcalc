@@ -1,0 +1,727 @@
+{
+ "sheet": "FASDRILL",
+ "id": "fasdrill",
+ "title": "FASDRILL",
+ "blurb": "Cement squeeze through a Fasdrill / EZSV: volumes, pressures, time",
+ "group": "Well control",
+ "icon": "hardware",
+ "tint": "indigo",
+ "hero": {
+  "cell": "R28",
+  "label": "Max applied surface pressure",
+  "unit": "psi",
+  "dp": 0
+ },
+ "sections": [
+  {
+   "title": "Hole and string",
+   "items": [
+    {
+     "type": "in",
+     "cell": "B1",
+     "label": "Open hole size",
+     "unit": "in"
+    },
+    {
+     "type": "in",
+     "cell": "B2",
+     "label": "Previous casing ID",
+     "unit": "in"
+    },
+    {
+     "type": "in",
+     "cell": "B3",
+     "label": "Drill pipe size",
+     "unit": "in"
+    },
+    {
+     "type": "in",
+     "cell": "B11",
+     "label": "Drill pipe capacity",
+     "unit": "bbl/ft",
+     "hint": "Internal capacity"
+    }
+   ]
+  },
+  {
+   "title": "Depths",
+   "items": [
+    {
+     "type": "in",
+     "cell": "B6",
+     "label": "Current hole depth, MD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "C6",
+     "label": "Current hole depth, TVD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "B7",
+     "label": "Previous casing shoe, MD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "C7",
+     "label": "Previous casing shoe, TVD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "B8",
+     "label": "Fasdrill / EZSV set depth, MD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "C8",
+     "label": "Fasdrill / EZSV set depth, TVD",
+     "unit": "ft"
+    }
+   ]
+  },
+  {
+   "title": "Cement plan",
+   "items": [
+    {
+     "type": "out",
+     "cell": "B20",
+     "label": "Mud behind volume",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "in",
+     "cell": "C20",
+     "label": "Mud behind weight",
+     "unit": "ppg"
+    },
+    {
+     "type": "in",
+     "cell": "B21",
+     "label": "Spacer behind volume",
+     "unit": "bbl"
+    },
+    {
+     "type": "in",
+     "cell": "C21",
+     "label": "Spacer behind weight",
+     "unit": "ppg"
+    },
+    {
+     "type": "in",
+     "cell": "B22",
+     "label": "Cement volume",
+     "unit": "bbl"
+    },
+    {
+     "type": "in",
+     "cell": "C22",
+     "label": "Cement weight",
+     "unit": "ppg"
+    },
+    {
+     "type": "in",
+     "cell": "B23",
+     "label": "Spacer ahead volume, in DP",
+     "unit": "bbl"
+    },
+    {
+     "type": "in",
+     "cell": "C23",
+     "label": "Spacer ahead weight, in DP",
+     "unit": "ppg"
+    },
+    {
+     "type": "in",
+     "cell": "B24",
+     "label": "Spacer ahead volume, casing",
+     "unit": "bbl"
+    },
+    {
+     "type": "in",
+     "cell": "C24",
+     "label": "Spacer ahead weight, casing",
+     "unit": "ppg"
+    }
+   ]
+  },
+  {
+   "title": "Capacities and volumes",
+   "items": [
+    {
+     "type": "out",
+     "cell": "B12",
+     "label": "Casing capacity",
+     "unit": "bbl/ft",
+     "dp": 4
+    },
+    {
+     "type": "out",
+     "cell": "B13",
+     "label": "Open hole capacity",
+     "unit": "bbl/ft",
+     "dp": 4
+    },
+    {
+     "type": "out",
+     "cell": "B14",
+     "label": "Open hole x DP capacity",
+     "unit": "bbl/ft",
+     "dp": 4
+    },
+    {
+     "type": "out",
+     "cell": "B15",
+     "label": "Casing x DP capacity",
+     "unit": "bbl/ft",
+     "dp": 4
+    },
+    {
+     "type": "out",
+     "cell": "B18",
+     "label": "Total string volume",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "Q9",
+     "label": "Casing volume, Fasdrill to shoe",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "Q11",
+     "label": "Displacement, string and casing",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "T8",
+     "label": "Annulus volume to Fasdrill",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "T9",
+     "label": "Total annulus and string volume",
+     "unit": "bbl",
+     "dp": 1
+    }
+   ]
+  },
+  {
+   "title": "Injectivity test",
+   "footer": "Allow about 200 psi for friction loss of the cementing unit.",
+   "items": [
+    {
+     "type": "in",
+     "cell": "Q15",
+     "label": "Mud weight in string",
+     "unit": "ppg"
+    },
+    {
+     "type": "in",
+     "cell": "Q16",
+     "label": "Maximum EMW",
+     "unit": "ppg"
+    },
+    {
+     "type": "out",
+     "cell": "R15",
+     "label": "Hydrostatic, string weight",
+     "unit": "psi",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "R16",
+     "label": "Hydrostatic, maximum EMW",
+     "unit": "psi",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "R17",
+     "label": "Injectivity max applied pressure",
+     "unit": "psi",
+     "dp": 1,
+     "strong": true
+    }
+   ]
+  },
+  {
+   "title": "Squeeze start",
+   "footer": "Enter the TVD where each fluid column ends, measured from surface (ask MLU).",
+   "items": [
+    {
+     "type": "in",
+     "cell": "G8",
+     "label": "Mud behind column, bottom TVD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "G9",
+     "label": "Spacer behind column, bottom TVD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "G21",
+     "label": "Cement column, bottom TVD",
+     "unit": "ft"
+    },
+    {
+     "type": "in",
+     "cell": "G23",
+     "label": "Spacer ahead column, bottom TVD",
+     "unit": "ft"
+    },
+    {
+     "type": "out",
+     "cell": "Q19",
+     "label": "Back pressure before sting-in",
+     "unit": "psi",
+     "dp": 0,
+     "hint": "Positive means back pressure"
+    },
+    {
+     "type": "out",
+     "cell": "S26",
+     "label": "Equivalent string mud weight",
+     "unit": "ppg",
+     "dp": 1
+    },
+    {
+     "type": "table",
+     "firstRow": 23,
+     "lastRow": 28,
+     "readOnly": true,
+     "columns": [
+      {
+       "col": "P",
+       "head": "Column",
+       "kind": "text"
+      },
+      {
+       "col": "Q",
+       "head": "Mud weight",
+       "unit": "ppg",
+       "dp": 1
+      },
+      {
+       "col": "R",
+       "head": "Hydrostatic",
+       "unit": "psi",
+       "dp": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Squeeze end",
+   "items": [
+    {
+     "type": "table",
+     "firstRow": 31,
+     "lastRow": 33,
+     "readOnly": true,
+     "columns": [
+      {
+       "col": "P",
+       "head": "Column",
+       "kind": "text"
+      },
+      {
+       "col": "Q",
+       "head": "Mud weight",
+       "unit": "ppg",
+       "dp": 1
+      },
+      {
+       "col": "R",
+       "head": "Hydrostatic",
+       "unit": "psi",
+       "dp": 0
+      }
+     ]
+    },
+    {
+     "type": "out",
+     "cell": "V35",
+     "label": "Pressure drop, start to end",
+     "unit": "psi",
+     "dp": 0,
+     "hint": "Start minus end of squeeze"
+    },
+    {
+     "type": "out",
+     "cell": "V36",
+     "label": "Pressure drop per 10 bbl",
+     "unit": "psi",
+     "dp": 1
+    }
+   ]
+  },
+  {
+   "title": "Squeeze volumes",
+   "items": [
+    {
+     "type": "out",
+     "cell": "V28",
+     "label": "Volume to squeeze below Fasdrill",
+     "unit": "bbl",
+     "dp": 0,
+     "hint": "Displaces cement below the Fasdrill / EZSV"
+    },
+    {
+     "type": "out",
+     "cell": "V30",
+     "label": "Volume, Fasdrill to shoe",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "V31",
+     "label": "Open hole volume below shoe",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "V41",
+     "label": "Cement before sting-in",
+     "unit": "bbl",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "V42",
+     "label": "Cement after sting-in",
+     "unit": "bbl",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "V43",
+     "label": "Tail spacer after sting-in",
+     "unit": "bbl",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "V44",
+     "label": "Displacement mud after sting-in",
+     "unit": "bbl",
+     "dp": 0
+    }
+   ]
+  },
+  {
+   "title": "Cement in the string",
+   "items": [
+    {
+     "type": "table",
+     "firstRow": 21,
+     "lastRow": 25,
+     "readOnly": true,
+     "layout": "cards",
+     "titleColumn": "U",
+     "columns": [
+      {
+       "col": "U",
+       "head": "Fluid",
+       "kind": "text"
+      },
+      {
+       "col": "V",
+       "head": "Volume",
+       "unit": "bbl",
+       "dp": 1
+      },
+      {
+       "col": "W",
+       "head": "Mud weight",
+       "unit": "ppg",
+       "dp": 1
+      },
+      {
+       "col": "X",
+       "head": "Length in DP",
+       "unit": "ft",
+       "dp": 0
+      },
+      {
+       "col": "Y",
+       "head": "Bottom depth",
+       "unit": "ft",
+       "dp": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Fasdrill differential pressure",
+   "items": [
+    {
+     "type": "in",
+     "cell": "Q43",
+     "label": "Fill-up mud weight after setting",
+     "unit": "ppg",
+     "hint": "Mud used to fill the well after setting the Fasdrill / EZSV"
+    },
+    {
+     "type": "in",
+     "cell": "Q44",
+     "label": "Rated differential pressure",
+     "unit": "psi"
+    },
+    {
+     "type": "out",
+     "cell": "Q45",
+     "label": "Max fill volume at 80% rating",
+     "unit": "bbl",
+     "dp": 1,
+     "hint": "Before differential exceeds 80% of rated pressure"
+    },
+    {
+     "type": "out",
+     "cell": "Q46",
+     "label": "Safe to fill?",
+     "dp": 2,
+     "strong": true
+    }
+   ]
+  },
+  {
+   "title": "Injectivity values",
+   "items": [
+    {
+     "type": "in",
+     "cell": "B27",
+     "label": "Injectivity base value"
+    },
+    {
+     "type": "in",
+     "cell": "C27",
+     "label": "Injectivity scaled value"
+    },
+    {
+     "type": "table",
+     "firstRow": 28,
+     "lastRow": 31,
+     "columns": [
+      {
+       "col": "A",
+       "head": "Rate",
+       "dp": 1
+      },
+      {
+       "col": "B",
+       "head": "Base",
+       "dp": 0
+      },
+      {
+       "col": "C",
+       "head": "Scaled",
+       "dp": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Pumping rates",
+   "items": [
+    {
+     "type": "in",
+     "cell": "C36",
+     "label": "Lead spacer rate",
+     "unit": "bbl/min"
+    },
+    {
+     "type": "in",
+     "cell": "C37",
+     "label": "Cement rate",
+     "unit": "bbl/min"
+    },
+    {
+     "type": "in",
+     "cell": "C38",
+     "label": "Tail spacer rate",
+     "unit": "bbl/min"
+    },
+    {
+     "type": "in",
+     "cell": "C39",
+     "label": "Mud rate",
+     "unit": "bbl/min"
+    },
+    {
+     "type": "in",
+     "cell": "C41",
+     "label": "Squeeze rate",
+     "unit": "bbl/min"
+    },
+    {
+     "type": "in",
+     "cell": "C44",
+     "label": "Flush rate",
+     "unit": "bbl/min"
+    }
+   ]
+  },
+  {
+   "title": "Pumped volumes",
+   "items": [
+    {
+     "type": "out",
+     "cell": "B36",
+     "label": "Lead spacer",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "B37",
+     "label": "Cement",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "B38",
+     "label": "Tail spacer",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "B39",
+     "label": "Mud",
+     "unit": "bbl",
+     "dp": 1
+    },
+    {
+     "type": "out",
+     "cell": "B41",
+     "label": "Squeeze",
+     "unit": "bbl",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "B44",
+     "label": "Flush",
+     "unit": "bbl",
+     "dp": 1
+    }
+   ]
+  },
+  {
+   "title": "Job time",
+   "items": [
+    {
+     "type": "in",
+     "cell": "D35",
+     "label": "Batch mix time",
+     "unit": "min"
+    },
+    {
+     "type": "out",
+     "cell": "D36",
+     "label": "Pump lead spacer",
+     "unit": "min",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "D37",
+     "label": "Pump cement",
+     "unit": "min",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "D38",
+     "label": "Pump tail spacer",
+     "unit": "min",
+     "dp": 0
+    },
+    {
+     "type": "out",
+     "cell": "D39",
+     "label": "Pump mud",
+     "unit": "min",
+     "dp": 0
+    },
+    {
+     "type": "in",
+     "cell": "D40",
+     "label": "Sting-in time",
+     "unit": "min"
+    },
+    {
+     "type": "out",
+     "cell": "D41",
+     "label": "Squeeze time",
+     "unit": "min",
+     "dp": 0
+    },
+    {
+     "type": "in",
+     "cell": "D43",
+     "label": "Sting out and connect back",
+     "unit": "min",
+     "hint": "Break, drop foam ball, connect back"
+    },
+    {
+     "type": "out",
+     "cell": "D44",
+     "label": "Flush string",
+     "unit": "min",
+     "dp": 0
+    },
+    {
+     "type": "in",
+     "cell": "D45",
+     "label": "Safety margin",
+     "unit": "min"
+    },
+    {
+     "type": "out",
+     "cell": "D42",
+     "label": "Time through squeeze",
+     "dp": 2,
+     "hint": "Before sting-out, flush and margin"
+    },
+    {
+     "type": "out",
+     "cell": "D46",
+     "label": "Total job time",
+     "unit": "hr",
+     "dp": 1,
+     "strong": true
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "Cement squeeze plan through a Fasdrill / EZSV set above the shoe.",
+  "Max applied surface pressure is what the pump can add at the start of the squeeze without exceeding the maximum EMW at the shoe.",
+  "Consider friction loss of the cementing unit, about 200 psi.",
+  "Check that the fill-up mud does not exceed 80% of the rated differential pressure across the Fasdrill / EZSV."
+ ]
+}

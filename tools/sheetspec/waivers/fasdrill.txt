@@ -1,0 +1,3 @@
+Q7 duplicate of drill pipe capacity (B11), shown there
+M8:M9 duplicates of the DP length figures in Y21:Y22, shown in the cement in the string cards
+V38 formula holds a fixed depth (14862) typed into the formula and its label, not driven by any input
