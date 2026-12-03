@@ -1,0 +1,2 @@
+D14:D21 Ring part, nut, wrench and stud rows read Sheet1 columns that hold dimensions or other dash numbers (D14 shows a 79.4 mm dimension under a ring label), so the values do not match their labels and would mislead.
+H17:H20 Unlabelled values whose Dash # and Part # captions sit in column E but read Sheet1 columns AM:AP, which do not match those captions; meaning is not documented.
