@@ -49,6 +49,20 @@ class BoreSceneTest {
     }
 
     @Test
+    fun aShoeBelowTheHoleDrawnOrAtSurfaceIsNotInTheDrawing() {
+        val tail = fluid("Tail slurry", FluidKind.TAIL, 8536.0, 9036.0)
+        // A tieback: the casing it runs inside is set deeper than the string being cemented.
+        val tieback = BoreScene.of(9036.0, BoreScene.Mark("Previous casing shoe", 9069.0), BoreScene.Pipe("Casing", 0.0, 9036.0), listOf(tail), emptyList(), "ft")!!
+        assertEquals(9069.0, tieback.shoe!!.depth, 0.0)
+        assertFalse(tieback.shoeInView)
+        assertEquals(listOf("Top of tail slurry"), tieback.callouts.map { it.label })
+        // "Set 0 if there is no previous casing": no shoe, so nothing is named at surface.
+        val none = BoreScene.of(9036.0, BoreScene.Mark("Previous casing shoe", 0.0), null, listOf(tail), emptyList(), "ft")!!
+        assertNull(none.shoe)
+        assertFalse(none.shoeInView)
+    }
+
+    @Test
     fun whatIsNamedCarriesTheSheetsOwnNumbersTopDown() {
         assertEquals(
             listOf("Previous casing shoe" to 5500.0, "Top of lead slurry" to 6000.0, "Top of tail slurry" to 8000.0, "Float collar" to 8920.0),

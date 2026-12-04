@@ -30,8 +30,11 @@ Unknown keys are errors.
   `choice` needs `choices`, and a text value in the workbook must be one of them. Use it where the sheet has a dropdown.
   `well` names the INPUT DATA cell that holds the same quantity for the whole well, in the same unit (`"well": "D9"`
   on a casing shoe MD). The screen then offers the well's value; it is written only when the user takes it. Use it
-  only where the meaning is the same beyond doubt: the hole size, the mud weight, hole MD and TVD, the innermost
-  string's OD, ID and shoe. Never across units, and never for a string the well does not hold (the liner about to be run).
+  only where the meaning is the same beyond doubt: the hole size, the current mud weight, hole MD and TVD, the
+  LOT / FIT value, the YP, and the innermost string's OD, ID and shoe where the sheet's "previous casing" can only be
+  that string. Never across units (the validator's `WELL_UNITS` table holds each cell's), and never for a string the
+  well does not hold (the liner about to be run). When in doubt, leave it out: FIT Calc's mud weight has no `well`
+  because the well holds two mud weights.
 - `out` {cell, label, unit?, dp?, strong?, hint?} : a formula cell.
 - `link` {cell, label, unit?, dp?, override?} : a cell that is exactly `='Other Sheet'!D15`. Anything else is `out`.
   `override: true` when the sheet means the cell to be typed over (a measured value replacing the nominal one).

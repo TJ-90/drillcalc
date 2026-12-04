@@ -21,7 +21,7 @@ possible bug: a drilling engineer acts on what the screen shows.
   - `NumberInput.kt` — how typed and pasted numbers are read. Every number field calls `NumberInput.edit`.
   - `core/src/main/resources/com/drillcalc/core/workbook/` — the exported workbook. Generated. Never edit by hand.
 - `app/` — Compose UI. `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/screens/FamilyScreen.kt` wraps
-  it for a family of sheets (the three kill sheets, the two hydraulicing-force sheets). `ui/screens/WellsSheet.kt`
+  it for each of the five families of sheets in `Families` (the three kill sheets are one). `ui/screens/WellsSheet.kt`
   switches, adds, renames and deletes wells. `share/ReportPdf.kt` draws a `Report` as an A4 PDF and shares it.
   `ui/viz/PlugDiagram.kt` draws a `PlugScene` and `ui/viz/BoreDiagram.kt` a `BoreScene`.
   `ui/components/` holds shared rows and input fields. `data/AppViewModel.kt` owns all state.
@@ -111,6 +111,13 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Well data is entered once: an input that is also well data names its INPUT DATA cell with `well`, and the screen
   offers the well's value. Never write it without the user asking: a sheet filled in yesterday must read the same.
 - A drawing (`plug`, `bore`) names only depths the sheet gives. It chooses the stretch of hole to draw, nothing else.
+  Its title and footer say exactly what is drawn: a drawing of one limit is not "the kick tolerance".
+- Scrolling must hold 120 Hz. Three rules, each from a measured fault:
+  - Never read a scroll position while composing. Read it in a `graphicsLayer` or draw lambda, or through
+    `derivedStateOf` when something appears or goes. Read in composition, every pixel scrolled recomposes the screen.
+  - A list row is its own lazy item. A group of rows built as one item is composed whole in one frame.
+  - A modifier or layer that only an animation needs exists only around that animation: one Home entry carries the
+    shared-element modifiers (`LocalSharedEntry`), and a number's digits get their rolling layers only while it changes.
 - The PDF report holds what the screen shows and nothing else. Change what it says in `Reports.build`, which is
   tested; `ReportPdf` only draws.
 - Commit one sheet spec per commit so a single sheet can be reverted.

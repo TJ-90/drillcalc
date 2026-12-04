@@ -12,6 +12,8 @@
     {"type": "in", "cell": "B9", "label": "Tapered string", "kind": "choice", "choices": ["Yes", "No"], "well": "D9"},
     {"type": "in", "cell": "B10", "label": "Upper drill pipe OD", "unit": "in", "well": "D2"},
     {"type": "in", "cell": "B17", "label": "Conversion", "detail": true, "well": "D3"},
-    {"type": "in", "cell": "B20", "label": "Bottom of plug depth", "unit": "ft", "well": "d4"}]}
+    {"type": "in", "cell": "B20", "label": "Bottom of plug depth", "unit": "ft", "well": "d4"},
+    {"type": "in", "cell": "B21", "label": "Target plug length", "unit": "ft", "well": "D3"},
+    {"type": "in", "cell": "B22", "label": "Target cement volume", "well": "D4"}]}
  ]
 }

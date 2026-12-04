@@ -49,6 +49,10 @@ FLUID_WHERE = ('annulus', 'string', 'hole')
 ITEM_F = {'in': INPUT_F, 'out': OUTPUT_F, 'link': LINK_F, 'table': TABLE_F, 'note': NOTE_F, 'chart': CHART_F,
           'check': CHECK_F, 'pick': PICK_F, 'plug': PLUG_F, 'bore': BORE_F}
 WELL_SHEET = 'INPUT DATA'
+# The INPUT DATA cells an input may name with "well", each with the unit it is entered in. Add a cell only after reading
+# its label and unit on the sheet; an input must carry the same unit, so a value is never offered across units.
+WELL_UNITS = {'D1': 'in', 'D3': 'ppg', 'D4': 'ft', 'D5': 'ft', 'D6': 'in', 'D8': 'in', 'D9': 'ft', 'D10': 'ft',
+              'D14': 'ppg', 'T23': 'lb/100ft²'}
 KEY_MAX = 6             # key results on screen at once: more than this is a second results section, not a summary
 
 # An entry of a tone or a "when": a comparison for a number, "*" for any text, else the start of the cell's text.
@@ -316,7 +320,11 @@ def validate_spec(path, wb, strict, refidx):
         if it.get('detail'):
             rep.err(cell, f'{where}.well: working is not well data; drop "detail" or "well"')
         val = src.value(well) if src is not None else None
-        if src is None or src.kind(well) != 'const' or not isinstance(val, (int, float)) or isinstance(val, bool):
+        if well not in WELL_UNITS:
+            rep.err(cell, f'{where}.well: {WELL_SHEET}!{well} is not a well input the validator knows; read its label and unit on the sheet, then add it to WELL_UNITS')
+        elif it.get('unit') != WELL_UNITS[well]:
+            rep.err(cell, f'{where}.well: unit "{it.get("unit")}" is not {WELL_SHEET}!{well}\'s "{WELL_UNITS[well]}"; a well value is never offered across units')
+        elif src is None or src.kind(well) != 'const' or not isinstance(val, (int, float)) or isinstance(val, bool):
             rep.err(cell, f'{where}.well: {WELL_SHEET}!{well} is not a number the user enters (saved value {val!r})')
 
     _dd = {}

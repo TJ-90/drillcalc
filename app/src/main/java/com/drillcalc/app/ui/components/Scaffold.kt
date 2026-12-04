@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -165,8 +166,12 @@ fun ModuleScaffold(
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, "Back", tint = c.accent, modifier = Modifier.size(20.dp))
                     // A long title needs the room once it moves into the bar; the chevron alone still reads as Back.
+                    // Whether it is there at all changes twice in a scroll, so that much may recompose; its fade is drawn.
                     val long = title.length > 14
-                    Text("DrillCalc", style = AppType.body, color = c.accent, modifier = Modifier.graphicsLayer { alpha = if (long) (1f - progress() * 2).coerceAtLeast(0f) else 1f })
+                    val backLabel by remember(long) { derivedStateOf { !long || progress() < 0.5f } }
+                    if (backLabel) {
+                        Text("DrillCalc", style = AppType.body, color = c.accent, modifier = Modifier.graphicsLayer { alpha = if (long) (1f - progress() * 2).coerceAtLeast(0f) else 1f })
+                    }
                 }
                 Text(
                     title,

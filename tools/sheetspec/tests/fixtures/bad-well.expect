@@ -1,8 +1,10 @@
 # exit: 1
 ERROR bad-well B6 .*well: "INPUT DATA!D8" must be an A1 address on INPUT DATA
-ERROR bad-well B7 .*well: INPUT DATA!D7 is not a number the user enters
+ERROR bad-well B7 .*well: INPUT DATA!D7 is not a well input the validator knows
 ERROR bad-well B9 .*well: only a number input can take a well value
-ERROR bad-well B10 .*well: INPUT DATA!D2 is not a number the user enters
+ERROR bad-well B10 .*well: INPUT DATA!D2 is not a well input the validator knows
 ERROR bad-well B17 .*well: working is not well data
 ERROR bad-well B20 .*well: "d4" must be an A1 address
+ERROR bad-well B21 .*well: unit "ft" is not INPUT DATA!D3's "ppg"
+ERROR bad-well B22 .*well: unit "None" is not INPUT DATA!D4's "ft"
 ! ERROR bad-well B5

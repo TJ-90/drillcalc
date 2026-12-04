@@ -26,7 +26,8 @@ data class BoreScene(
     /** A number the drawing names beside the hole: [value] is the sheet's, [at] the depth it is drawn beside. */
     data class Callout(val label: String, val value: Double, val at: Double)
 
-    val shoeInView: Boolean get() = shoe != null && shoe.depth in from..to
+    /** A shoe deeper than the hole drawn (a tieback run inside the casing) is below the view: the drawing is all casing. */
+    val shoeInView: Boolean get() = shoe != null && shoe.depth in from..to && shoe.depth <= bottom
 
     /** Where [depth] falls in the drawing: 0 at its top edge, 1 at its bottom edge. */
     fun at(depth: Double): Float = ((depth - from) / (to - from)).toFloat().coerceIn(0f, 1f)
@@ -60,7 +61,8 @@ data class BoreScene(
             if (shown.isEmpty()) return null
             val pipe = string?.takeIf { ok(it.top) && ok(it.bottom) && it.top < it.bottom }
             val named = marks.filter { ok(it.depth) }
-            val casing = shoe?.takeIf { it.depth.isFinite() && it.depth >= 0 }
+            // A shoe depth of 0 is how a sheet says there is no casing above.
+            val casing = shoe?.takeIf { it.depth.isFinite() && it.depth > 0 }
             // The stretch that holds everything named, with room above it; a shoe a little higher is worth the room.
             val highest = (shown.map { it.top } + named.map { it.depth } + listOfNotNull(pipe?.top?.takeIf { it > 0 })).min()
             val span = bottom - highest

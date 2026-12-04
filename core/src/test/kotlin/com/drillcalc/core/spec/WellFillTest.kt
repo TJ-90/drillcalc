@@ -62,6 +62,19 @@ class WellFillTest {
     }
 
     @Test
+    fun twoInputsWithOneLabelAreToldApartByTheirSections() {
+        val twice = SheetSpecs.parse(
+            """{"sheet": "S", "id": "s", "title": "S", "blurb": "b", "group": "Cementing", "sections": [
+                {"title": "Depths (MD)", "items": [{"type": "in", "cell": "B10", "label": "Hole TD", "unit": "ft", "well": "D4"},
+                                                   {"type": "in", "cell": "B13", "label": "Previous casing shoe", "unit": "ft", "well": "D9"}]},
+                {"title": "Depths (TVD)", "items": [{"type": "in", "cell": "C10", "label": "Hole TD", "unit": "ft", "well": "D5"}]}]}""",
+        )
+        val all = WellFill.differences(twice, WellData(holeMd = 7000.0, holeTvd = 6900.0, shoeMd = 5000.0), mapOf(cell("B10") to CellValue.Num(1.0))) { null }
+        assertEquals(listOf("Depths (MD): Hole TD", "Previous casing shoe", "Depths (TVD): Hole TD"), all.map { it.nameAmong(all) })
+        assertEquals(listOf(7000.0, 5000.0, 6900.0), all.map { it.well })
+    }
+
+    @Test
     fun onlyAnInputThatNamesAWellCellHasAWellValue() {
         val (hole, shoe, length) = spec.sections.first().items.map { it as Input }
         assertEquals(CellRef(WellDataCells.INPUT, "D1"), WellFill.source(hole))

@@ -106,13 +106,16 @@ fun BoreDiagram(scene: BoreScene, modifier: Modifier = Modifier) {
             val stringWall = 2.4f * unit
             val shoe = scene.shoe
             // Casing above the shoe, open hole below it; with no shoe, or one outside the drawing, it is all one.
+            val bottomY = y(scene.bottom)
             val shoeY = when {
                 shoe == null -> 0f
                 shoe.depth <= scene.from -> 0f
-                shoe.depth >= scene.to -> h
+                shoe.depth > scene.bottom -> h
                 else -> y(shoe.depth)
             }
-            val bottomY = y(scene.bottom)
+            // Where the bore drawn ends: at the bottom of the hole, or at the foot of the drawing when the casing is
+            // set deeper than the string run inside it (a tieback) and so carries on below.
+            val floorY = if (shoeY >= h) h else bottomY
             fun half(at: Float) = if (at < shoeY) casingHalf else holeHalf
 
             /** Fills the bore between two heights, wider inside the casing than in open hole. */
@@ -127,8 +130,8 @@ fun BoreDiagram(scene: BoreScene, modifier: Modifier = Modifier) {
 
             // formation, then the bore full of mud down to the bottom of the hole
             drawRect(Brush.verticalGradient(listOf(c.brown.copy(alpha = 0.12f), c.brown.copy(alpha = 0.24f))))
-            bore(c.card, 0f, bottomY)
-            bore(c.teal.copy(alpha = 0.22f), 0f, bottomY)
+            bore(c.card, 0f, floorY)
+            bore(c.teal.copy(alpha = 0.22f), 0f, floorY)
 
             // Each fluid rises from its base to the depth the sheet gives for its top.
             fun span(f: BoreScene.Fluid): Pair<Float, Float> {
@@ -155,7 +158,7 @@ fun BoreDiagram(scene: BoreScene, modifier: Modifier = Modifier) {
                     if (to > from) drawRect(fluidColor(f.kind, c), Offset(cx - stringHalf, from), Size(stringHalf * 2, to - from))
                 }
             }
-            drawLine(c.label.copy(alpha = 0.6f), Offset(cx - half(bottomY), bottomY), Offset(cx + half(bottomY), bottomY), 1.5f * unit)
+            if (floorY == bottomY) drawLine(c.label.copy(alpha = 0.6f), Offset(cx - half(bottomY), bottomY), Offset(cx + half(bottomY), bottomY), 1.5f * unit)
 
             // casing and its shoe
             if (shoeY > 0f) {

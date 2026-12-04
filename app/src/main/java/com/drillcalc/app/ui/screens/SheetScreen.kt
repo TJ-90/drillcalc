@@ -407,15 +407,16 @@ private fun PinnedAnswer(label: String, value: String, unit: String?, tone: Tone
 @Composable
 private fun WellFillRow(well: String, differences: List<WellDifference>, onFill: () -> Unit) {
     val c = Theme.colors
-    val what = differences.joinToString(" · ") { d -> "${d.input.label} ${fmtInputGrouped(d.well)}" + (d.input.unit?.let { " $it" } ?: "") }
-    InsetGroup(footer = "From Well & Hole. Nothing here changes until you tap Use.") {
+    val what = differences.joinToString("\n") { d -> "${d.nameAmong(differences)} ${fmtInputGrouped(d.well)}" + (d.input.unit?.let { " $it" } ?: "") }
+    InsetGroup(footer = "From Well & Hole. Nothing here changes until you tap Use. Reset this calculator, at the foot of the page, brings the workbook's values back.") {
         row {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Link, null, tint = c.accent, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Use $well’s data", style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label)
-                    Text(what, style = AppType.footnote, color = c.secondaryLabel, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                    // Every line is shown: the button writes each of these values, so none may be cut off.
+                    Text(what, style = AppType.footnote, color = c.secondaryLabel)
                 }
                 Spacer(Modifier.width(10.dp))
                 Text(
@@ -579,7 +580,8 @@ private fun RowItem(item: Item, state: SheetState) {
             val well = WellFill.wellValue(item, state.vm.data)?.takeIf { state.values.isNotEmpty() }
             val same = well != null && state.input(ref).number() == well
             val note = well?.takeIf { !same }?.let { "${state.vm.wellName}: ${fmtInputGrouped(it)}" + (item.unit?.let { u -> " $u" } ?: "") }
-            InputRow(item.label, item.unit, note ?: item.hint, item.kind, item.choices, ref, state, linked = false, marked = same)
+            val sub = listOfNotNull(item.hint, note).joinToString(" · ").ifEmpty { null }
+            InputRow(item.label, item.unit, sub, item.kind, item.choices, ref, state, linked = false, marked = same)
         }
         is Output -> {
             val v = state.values[spec.ref(item.cell)]
@@ -923,8 +925,10 @@ private fun ChartView(chart: Chart, state: SheetState, tint: Color) {
     }
     // The x the user last touched. Only a row of the table can be marked, so what is read is what the sheet gives.
     var marked by remember(chart) { mutableStateOf<Double?>(null) }
+    // After an input changes the table may no longer have the x that was touched.
+    val at = marked?.takeIf { x -> series.any { s -> s.points.any { it.first == x } } }
     Card {
-        LineChart(series, Modifier.fillMaxWidth().height(220.dp), marked = marked) { x ->
+        LineChart(series, Modifier.fillMaxWidth().height(220.dp), marked = at) { x ->
             if (x != marked) {
                 haptics.tick()
                 marked = x
@@ -941,7 +945,6 @@ private fun ChartView(chart: Chart, state: SheetState, tint: Color) {
         }
         val axes = listOfNotNull(chart.xLabel?.let { "x: $it" }, chart.yLabel?.let { "y: $it" }).joinToString("  ·  ")
         if (axes.isNotEmpty()) Text(axes, style = AppType.caption, color = c.tertiaryLabel, modifier = Modifier.padding(top = 4.dp))
-        val at = marked
         val read = if (at == null) emptyList() else series.mapNotNull { s -> s.points.firstOrNull { it.first == at }?.let { s to it.second } }
         if (at == null || read.isEmpty()) {
             Text("Touch or drag across the chart to read a point", style = AppType.caption, color = c.tertiaryLabel, modifier = Modifier.padding(top = 8.dp))

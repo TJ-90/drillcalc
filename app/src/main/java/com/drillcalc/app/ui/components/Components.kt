@@ -268,7 +268,7 @@ private fun RowLabel(label: String, sub: String?, linked: Boolean, modifier: Mod
             Text(label, style = AppType.body, color = c.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (linked) {
                 Spacer(Modifier.width(5.dp))
-                Icon(Icons.Rounded.Link, contentDescription = "Shared input", tint = c.tertiaryLabel, modifier = Modifier.size(15.dp))
+                Icon(Icons.Rounded.Link, contentDescription = "Well data", tint = c.tertiaryLabel, modifier = Modifier.size(15.dp))
             }
         }
         if (sub != null) Text(sub, style = AppType.footnote, color = c.secondaryLabel)
