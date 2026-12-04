@@ -108,8 +108,7 @@
           "type": "in",
           "cell": "C19",
           "label": "Previous casing size",
-          "unit": "in",
-          "well": "D6"
+          "unit": "in"
         },
         {
           "type": "in",
@@ -121,15 +120,13 @@
           "type": "in",
           "cell": "C21",
           "label": "Previous casing ID",
-          "unit": "in",
-          "well": "D8"
+          "unit": "in"
         },
         {
           "type": "in",
           "cell": "Q10",
           "label": "Previous casing shoe depth",
-          "unit": "ft",
-          "well": "D9"
+          "unit": "ft"
         }
       ]
     },
