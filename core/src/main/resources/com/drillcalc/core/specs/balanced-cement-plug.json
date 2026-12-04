@@ -13,6 +13,7 @@
     "dp": 1,
     "hint": "Already includes 5 bbl under-displacement"
   },
+  "key": ["B45", "B44", "B51", "B67", "B81", "B55", "B74", "B85", "O8"],
   "sections": [
     {
       "when": {
@@ -72,20 +73,23 @@
           "type": "in",
           "cell": "B5",
           "label": "Open hole diameter",
-          "unit": "in"
+          "unit": "in",
+          "well": "D1"
         },
         {
           "type": "in",
           "cell": "B6",
           "label": "Casing ID",
-          "unit": "in"
+          "unit": "in",
+          "well": "D8"
         },
         {
           "type": "in",
           "cell": "B7",
           "label": "Casing shoe depth",
           "unit": "ft",
-          "hint": "MD"
+          "hint": "MD",
+          "well": "D9"
         }
       ]
     },
