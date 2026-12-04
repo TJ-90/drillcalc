@@ -7,7 +7,15 @@
   "icon": "construction",
   "tint": "blue",
   "hero": {"cell": "C67", "label": "Total slurry volume", "unit": "bbl", "dp": 1},
+  "key": ["C70", "C74", "C37", "C75", "F84", "Q63"],
   "sections": [
+    {
+      "title": "Cement in the hole",
+      "footer": "Measured depths from the sheet. Widths are not to scale.",
+      "items": [
+        {"type": "bore", "bottom": "C8", "shoe": {"label": "Previous casing shoe", "depth": "C17"}, "string": {"label": "Liner", "bottom": "C8", "top": "C10"}, "fluids": [{"label": "Lead slurry", "kind": "lead", "bottom": "C38", "top": "C37"}, {"label": "Tail slurry", "kind": "tail", "bottom": "C8", "top": "C38"}, {"label": "Shoe track", "kind": "tail", "bottom": "C8", "top": "C9", "where": "string", "callout": false}], "marks": [{"label": "Liner top", "depth": "C10"}, {"label": "Float collar", "depth": "C9"}]}
+      ]
+    },
     {
       "title": "Liner",
       "items": [
@@ -23,17 +31,17 @@
     {
       "title": "Previous casing",
       "items": [
-        {"type": "in", "cell": "C14", "label": "Previous casing OD", "unit": "in"},
+        {"type": "in", "cell": "C14", "label": "Previous casing OD", "unit": "in", "well": "D6"},
         {"type": "in", "cell": "C15", "label": "Previous casing weight", "unit": "ppf"},
-        {"type": "in", "cell": "C16", "label": "Previous casing ID", "unit": "in"},
-        {"type": "in", "cell": "C17", "label": "Previous casing shoe depth", "unit": "ft", "hint": "MD"},
+        {"type": "in", "cell": "C16", "label": "Previous casing ID", "unit": "in", "well": "D8"},
+        {"type": "in", "cell": "C17", "label": "Previous casing shoe depth", "unit": "ft", "hint": "MD", "well": "D9"},
         {"type": "out", "cell": "C18", "label": "Liner overlap", "unit": "ft", "dp": 0, "hint": "Previous shoe minus liner top"}
       ]
     },
     {
       "title": "Open hole",
       "items": [
-        {"type": "in", "cell": "C21", "label": "Open hole diameter", "unit": "in", "hint": "Bit size or caliper OD"},
+        {"type": "in", "cell": "C21", "label": "Open hole diameter", "unit": "in", "hint": "Bit size or caliper OD", "well": "D1"},
         {"type": "in", "cell": "C22", "label": "Open hole excess", "hint": "Fraction, 0.50 = 50%"}
       ]
     },
@@ -67,7 +75,7 @@
         {"type": "in", "cell": "C44", "label": "Mix water requirement", "unit": "gal/sk"},
         {"type": "in", "cell": "C45", "label": "Spacer ahead volume", "unit": "bbl"},
         {"type": "in", "cell": "C48", "label": "Spacer behind volume", "unit": "bbl"},
-        {"type": "in", "cell": "C46", "label": "Mud weight in hole", "unit": "ppg"},
+        {"type": "in", "cell": "C46", "label": "Mud weight in hole", "unit": "ppg", "well": "D3"},
         {"type": "in", "cell": "C47", "label": "Average pump rate", "unit": "bpm"}
       ]
     },
