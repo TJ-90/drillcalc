@@ -36,6 +36,7 @@ import com.drillcalc.app.ui.screens.Modules
 import com.drillcalc.app.ui.theme.DrillCalcTheme
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.theme.ThemeMode
+import com.drillcalc.core.HomeEntries
 
 class MainActivity : ComponentActivity() {
     private val vm: AppViewModel by viewModels()
@@ -79,6 +80,9 @@ fun DrillCalcApp(vm: AppViewModel, initial: String? = null) {
         open?.let(vm::noteClosed)
         open = null
     }
+    // A calculator on screen without a tap on Home (a restored session, `--es open`): its Home entry takes the
+    // shared-element modifiers, so closing it still morphs back into that entry.
+    SideEffect { open?.let { id -> if (vm.sharedEntry.isEmpty()) vm.sharedEntry = HomeEntries.entryId(id) } }
     BackHandler(enabled = open != null) { close() }
 
     SharedTransitionLayout(Modifier.fillMaxSize().background(Theme.colors.background)) {

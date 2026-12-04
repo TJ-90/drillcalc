@@ -70,7 +70,9 @@ data class BoreScene(
             if (casing != null && casing.depth < from && casing.depth >= highest - 1.2 * span) from = casing.depth - 0.12 * span
             // Asked to start at the shoe: the whole open hole is drawn, and the fluids take the share of it they have.
             if (casing != null && fromShoe && casing.depth < from) from = casing.depth - 0.08 * (bottom - casing.depth)
-            return BoreScene(from.coerceAtLeast(0.0), bottom + 0.06 * span, bottom, casing, pipe, shown, named, unit)
+            from = from.coerceAtLeast(0.0)
+            // Room under the hole's bottom: a share of what is drawn above it, so the bottom never sits on the edge.
+            return BoreScene(from, bottom + 0.06 * maxOf(span, (bottom - from) * 0.7), bottom, casing, pipe, shown, named, unit)
         }
     }
 }

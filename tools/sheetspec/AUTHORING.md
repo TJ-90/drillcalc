@@ -67,7 +67,8 @@ Unknown keys are errors.
   callout?}], marks?[{label, depth}], unit?, fromShoe?} : a drawing of the hole and the fluids standing in it. Every address is a
   cell holding a depth, all MD or all TVD. `kind`: lead tail cement spacer pill influx. `where`: annulus (default),
   string, hole. Give a fluid its `top`, or its `length` where the sheet gives a height. `callout: false` leaves a fluid
-  unnamed beside the drawing (a shoe track whose top is already a mark). `fromShoe: true` draws from the casing shoe
+  unnamed beside the drawing and out of its key (a shoe track whose top is already a mark): give it the `kind` of a
+  fluid that is named, or its colour has no key. `fromShoe: true` draws from the casing shoe
   down however far above the fluids it is: use it when the point is how short a column is against the open hole (an
   influx). Put the drawing in a section of its own with a title that says exactly what is drawn, and say in the footer
   which depths it uses.

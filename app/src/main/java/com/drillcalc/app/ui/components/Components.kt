@@ -164,7 +164,14 @@ fun AnimatedNumber(
     var rising by remember { mutableStateOf(true) }
     var previous by remember { mutableStateOf(value) }
     LaunchedEffect(text) {
-        if (text == shown) return@LaunchedEffect
+        if (text == shown) {
+            // A change taken back within a frame left the digits rolling with nothing to roll to.
+            if (rolling) {
+                delay(ROLL_SETTLED_MS)
+                rolling = false
+            }
+            return@LaunchedEffect
+        }
         rising = (value ?: 0.0) >= (previous ?: 0.0)
         previous = value
         if (!rolling) {

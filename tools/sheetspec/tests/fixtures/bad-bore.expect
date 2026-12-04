@@ -9,4 +9,5 @@ ERROR bad-bore B19 .*fluids\[4\].top: a bore depth must be a number
 ERROR bad-bore - .*fluids\[5\]: unknown key "colour"
 ERROR bad-bore - .*marks\[0\]: missing required key "depth"
 ERROR bad-bore - .*missing required key "bottom"
+ERROR bad-bore - .*"fromShoe" needs a "shoe"
 ! ERROR bad-bore .*sections\[0\]

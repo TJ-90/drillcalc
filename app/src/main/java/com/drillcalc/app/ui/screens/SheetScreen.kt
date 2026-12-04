@@ -253,7 +253,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     // The sections whose working the user has opened, by position in the spec. A report prints the same ones.
     var expanded by rememberSaveable(spec.id) { mutableStateOf(emptyList<Int>()) }
     // Where the headline's card ends on the display. Written as the page scrolls and read only through
-    // [heroGone], so scrolling recomposes this screen once as the card leaves and once as it returns.
+    // [heroGone], which only the pinned line reads: scrolling recomposes that line, never this screen.
     val barBottom = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) + 44.dp.toPx() }
     var heroBottom by remember(spec) { mutableFloatStateOf(Float.MAX_VALUE) }
     val heroGone by remember(spec, barBottom) { derivedStateOf { heroBottom < barBottom } }
@@ -407,7 +407,7 @@ private fun PinnedAnswer(label: String, value: String, unit: String?, tone: Tone
 @Composable
 private fun WellFillRow(well: String, differences: List<WellDifference>, onFill: () -> Unit) {
     val c = Theme.colors
-    val what = differences.joinToString("\n") { d -> "${d.nameAmong(differences)} ${fmtInputGrouped(d.well)}" + (d.input.unit?.let { " $it" } ?: "") }
+    val what = differences.joinToString("\n") { d -> "${d.name} ${fmtInputGrouped(d.well)}" + (d.input.unit?.let { " $it" } ?: "") }
     InsetGroup(footer = "From Well & Hole. Nothing here changes until you tap Use. Reset this calculator, at the foot of the page, brings the workbook's values back.") {
         row {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {

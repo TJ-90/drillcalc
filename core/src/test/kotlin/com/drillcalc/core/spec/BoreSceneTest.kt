@@ -52,8 +52,10 @@ class BoreSceneTest {
     fun aShoeBelowTheHoleDrawnOrAtSurfaceIsNotInTheDrawing() {
         val tail = fluid("Tail slurry", FluidKind.TAIL, 8536.0, 9036.0)
         // A tieback: the casing it runs inside is set deeper than the string being cemented.
-        val tieback = BoreScene.of(9036.0, BoreScene.Mark("Previous casing shoe", 9069.0), BoreScene.Pipe("Casing", 0.0, 9036.0), listOf(tail), emptyList(), "ft")!!
-        assertEquals(9069.0, tieback.shoe!!.depth, 0.0)
+        val tieback = BoreScene.of(9036.0, BoreScene.Mark("Previous casing shoe", 9050.0), BoreScene.Pipe("Casing", 0.0, 9036.0), listOf(tail), emptyList(), "ft")!!
+        assertEquals(9050.0, tieback.shoe!!.depth, 0.0)
+        // It lies inside the stretch drawn, under the hole's bottom, and is still not in view.
+        assertTrue(9050.0 in tieback.from..tieback.to)
         assertFalse(tieback.shoeInView)
         assertEquals(listOf("Top of tail slurry"), tieback.callouts.map { it.label })
         // "Set 0 if there is no previous casing": no shoe, so nothing is named at surface.
@@ -74,6 +76,8 @@ class BoreSceneTest {
         assertTrue(whole.shoeInView)
         assertEquals(92.8 / (9036.0 - 5778.0), (whole.at(9036.0) - whole.at(9036.0 - 92.8)).toDouble() / (whole.at(9036.0) - whole.at(5778.0)), 1e-4)
         assertEquals(listOf("Casing shoe", "Max influx height"), whole.callouts.map { it.label })
+        // The bottom of the hole keeps clear of the drawing's lower edge.
+        assertTrue(whole.at(9036.0) < 0.97f)
         // A shoe already in view, or none, changes nothing.
         assertEquals(job, BoreScene.of(job.bottom, job.shoe, job.string, job.fluids, job.marks, "ft", fromShoe = true))
         assertEquals(close.copy(shoe = null), BoreScene.of(9036.0, null, null, listOf(influx), emptyList(), "ft", fromShoe = true))

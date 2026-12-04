@@ -37,7 +37,7 @@ class WellFillTest {
             listOf(cell("B5") to 12.25, cell("B7") to 5778.0, cell("B9") to 10.2),
             differences().map { it.ref to it.well },
         )
-        assertEquals(listOf("Open hole diameter", "Casing shoe depth", "Mud weight"), differences().map { it.input.label })
+        assertEquals(listOf("Open hole diameter", "Casing shoe depth", "Mud weight"), differences().map { it.name })
     }
 
     @Test
@@ -69,9 +69,13 @@ class WellFillTest {
                                                    {"type": "in", "cell": "B13", "label": "Previous casing shoe", "unit": "ft", "well": "D9"}]},
                 {"title": "Depths (TVD)", "items": [{"type": "in", "cell": "C10", "label": "Hole TD", "unit": "ft", "well": "D5"}]}]}""",
         )
-        val all = WellFill.differences(twice, WellData(holeMd = 7000.0, holeTvd = 6900.0, shoeMd = 5000.0), mapOf(cell("B10") to CellValue.Num(1.0))) { null }
-        assertEquals(listOf("Depths (MD): Hole TD", "Previous casing shoe", "Depths (TVD): Hole TD"), all.map { it.nameAmong(all) })
+        val well = WellData(holeMd = 7000.0, holeTvd = 6900.0, shoeMd = 5000.0)
+        val all = WellFill.differences(twice, well, mapOf(cell("B10") to CellValue.Num(1.0))) { null }
+        assertEquals(listOf("Depths (MD): Hole TD", "Previous casing shoe", "Depths (TVD): Hole TD"), all.map { it.name })
         assertEquals(listOf(7000.0, 5000.0, 6900.0), all.map { it.well })
+        // Only the TVD differs: it is still told apart from the MD the sheet also asks for.
+        val taken = mapOf<CellRef, CellValue>(cell("B10") to CellValue.Num(7000.0), cell("B13") to CellValue.Num(5000.0), cell("C10") to CellValue.Num(6800.0))
+        assertEquals(listOf("Depths (TVD): Hole TD"), WellFill.differences(twice, well, taken) { taken[it] }.map { it.name })
     }
 
     @Test
