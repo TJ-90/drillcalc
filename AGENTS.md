@@ -184,10 +184,13 @@ possible bug: a drilling engineer acts on what the screen shows.
   written into a `run:` script; and no private host address is in a tracked file.
 - CI keeps build code and anything worth stealing in separate jobs. `build` runs Gradle, pip and the tests with no
   secret and a read-only token, and produces an unsigned APK. `sign-release` (main and version tags only) is the
-  one job that names the release key's secrets; it runs only `keytool` and `apksigner`. `release` holds the write
-  token and only publishes. GitHub gives a job every secret it names as the job starts, so a step's `if:` does not
+  one job that names the release key's secrets; besides pinned actions that fetch and upload files it runs only
+  `keytool` and `apksigner` from the runner image. `release` holds the write token and only publishes. GitHub gives a job every secret it names as the job starts, so a step's `if:` does not
   keep a secret from that job's other steps: never add a build step to `sign-release` or `release`, and never
   name a secret in `build`.
+- What this does not close: the secrets belong to the repository, so a workflow file pushed to any branch by
+  someone with write access can name them. Only a GitHub Environment with a branch rule, holding the secrets, would
+  stop that; moving the secrets there is the owner's decision.
 - Branch builds are signed by `sign-dev` with `app/dev.keystore`. That key and its password are public on purpose;
   it only lets one branch build install over the last.
 - Do not approve your own change to `core/` or to number entry. Have it reviewed independently before it reaches

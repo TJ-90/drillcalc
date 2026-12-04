@@ -16,8 +16,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 problems = []
-# What counts as running code from the repository or its dependencies.
-BUILD_CODE = re.compile(r'gradlew|\bpip3?\b|\bpython3?\b|\bnpm\b|\bmake\b|\bbash tools/|tools/\S+\.(?:sh|py)')
+# What counts as running code from the repository or its dependencies: a build tool, an interpreter, a script or
+# an action kept in the repository.
+BUILD_CODE = re.compile(r'gradlew|\bpip3?\b|\bpython3?\b|\bnpm\b|\bmake\b|\b(?:ba)?sh\s+\S|tools/\S+\.(?:sh|py)|\buses:\s*["\']?\./|(?:^|[\s;&|(])\./\S')
+# A job that names a secret in any form: secrets.X, secrets[...], toJSON(secrets), `secrets: inherit`.
+SECRETS = re.compile(r'\bsecrets\b')
+# A permission that lets a job change something: any scope set to write, or write-all.
+WRITES = re.compile(r':\s*write\b|\bwrite-all\b')
 
 
 def jobs(lines):
@@ -25,10 +30,10 @@ def jobs(lines):
     start = next((i for i, line in enumerate(lines) if line.rstrip() == 'jobs:'), None)
     if start is None:
         return
-    heads = [i for i in range(start + 1, len(lines)) if re.match(r'  [A-Za-z0-9_-]+:\s*$', lines[i])]
+    heads = [i for i in range(start + 1, len(lines)) if re.match(r'  [A-Za-z0-9_-]+:\s*(#.*)?$', lines[i])]
     for k, i in enumerate(heads):
         end = heads[k + 1] if k + 1 < len(heads) else len(lines)
-        yield lines[i].strip().rstrip(':'), i + 1, lines[i:end]
+        yield lines[i].split('#')[0].strip().rstrip(':'), i + 1, lines[i:end]
 
 
 for path in sorted((ROOT / '.github' / 'workflows').glob('*.y*ml')):
@@ -54,14 +59,19 @@ for path in sorted((ROOT / '.github' / 'workflows').glob('*.y*ml')):
             block.append(line.strip())
     if block != ['contents: read']:
         problems.append(f'{name}: top-level permissions must be exactly "contents: read" (found {block or "none"}); a job that writes asks for it itself')
+    def code(block):
+        return '\n'.join(re.sub(r'\s+#.*$', '', l) for l in block if not l.lstrip().startswith('#'))
+    # A secret named above `jobs:` (a workflow-wide env) reaches every job, the ones that build included.
+    first_job = next((i for i, line in enumerate(lines) if line.rstrip() == 'jobs:'), len(lines))
+    if SECRETS.search(code(lines[:first_job])):
+        problems.append(f'{name}: a secret is named outside any job, so every job receives it; name it in the one job that needs it')
     for job, at, body in jobs(lines):
-        code = [l for l in body if not l.lstrip().startswith('#')]
-        text = '\n'.join(code)
+        text = code(body)
         runs_build = BUILD_CODE.search(text)
-        if 'secrets.' in text and runs_build:
-            problems.append(f'{name}:{at}: job "{job}" names a secret and runs build code ("{runs_build.group(0)}"); keep them in separate jobs')
-        if re.search(r'^\s+contents:\s*write', text, re.M) and re.search(r'gradlew|\bpip3?\b|\bnpm\b|\bmake\b', text):
-            problems.append(f'{name}:{at}: job "{job}" can write to the repository and runs build code; keep them in separate jobs')
+        if SECRETS.search(text) and runs_build:
+            problems.append(f'{name}:{at}: job "{job}" names a secret and runs build code ("{runs_build.group(0).strip()}"); keep them in separate jobs')
+        if WRITES.search(text) and runs_build:
+            problems.append(f'{name}:{at}: job "{job}" can write to the repository and runs build code ("{runs_build.group(0).strip()}"); keep them in separate jobs')
 
 # Private and carrier-grade (Tailscale) IPv4 addresses in anything git tracks.
 PRIVATE = (r'(^|[^0-9.])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01])|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7]))'
