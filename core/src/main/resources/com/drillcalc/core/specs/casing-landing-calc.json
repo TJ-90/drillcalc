@@ -6,6 +6,7 @@
   "group": "Casing & liner",
   "icon": "foundation",
   "tint": "brown",
+  "key": ["C22", "C9", "C11", "C25", "D25"],
   "sections": [
     {
       "title": "Casing stickup above rig floor",
