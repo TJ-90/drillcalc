@@ -56,7 +56,7 @@
         {"type": "out", "cell": "C40", "label": "2nd last joint top over wellhead", "unit": "ft", "dp": 1},
         {"type": "out", "cell": "C47", "label": "Wellhead to 2nd joint bottom", "unit": "ft", "dp": 2, "hint": "Positive is below the wellhead, negative above"},
         {"type": "out", "cell": "C25", "label": "Nearest connection from wellhead", "unit": "ft", "dp": 2, "strong": true},
-        {"type": "out", "cell": "D25", "label": "Cutting position check", "strong": true, "hint": "Safe when the nearest connection is over 10 ft away"}
+        {"type": "out", "cell": "D25", "label": "Cutting position check", "strong": true, "hint": "Safe when the nearest connection is over 10 ft away", "tone": {"good": ["SAFE"], "bad": ["UNSAFE"]}}
       ]
     }
   ],
