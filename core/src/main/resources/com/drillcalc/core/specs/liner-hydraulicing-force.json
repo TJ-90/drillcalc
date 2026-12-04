@@ -33,7 +33,7 @@
         {"type": "in", "cell": "B14", "label": "String 3 OD", "unit": "in"},
         {"type": "in", "cell": "B15", "label": "String 3 weight", "unit": "ppf"},
         {"type": "in", "cell": "B16", "label": "String 3 length", "unit": "ft"},
-        {"type": "out", "cell": "C6", "label": "String lengths check", "hint": "Lengths must add up to the liner top"}
+        {"type": "out", "cell": "C6", "label": "String lengths check", "hint": "Lengths must add up to the liner top", "tone": {"good": ["String lengths match"], "bad": ["MISMATCH"]}}
       ]
     },
     {
@@ -41,17 +41,17 @@
       "items": [
         {"type": "in", "cell": "B17", "label": "Lead slurry length", "unit": "ft"},
         {"type": "in", "cell": "B18", "label": "Lead slurry weight", "unit": "ppg"},
-        {"type": "out", "cell": "B19", "label": "Buoyancy factor, lead slurry", "dp": 4},
+        {"type": "out", "cell": "B19", "label": "Buoyancy factor, lead slurry", "dp": 4, "detail": true},
         {"type": "in", "cell": "B20", "label": "Tail slurry length", "unit": "ft"},
         {"type": "in", "cell": "B21", "label": "Tail slurry weight", "unit": "ppg"},
-        {"type": "out", "cell": "B22", "label": "Buoyancy factor, tail slurry", "dp": 4}
+        {"type": "out", "cell": "B22", "label": "Buoyancy factor, tail slurry", "dp": 4, "detail": true}
       ]
     },
     {
       "title": "Mud and pumping",
       "items": [
         {"type": "in", "cell": "B23", "label": "Mud weight in well", "unit": "ppg"},
-        {"type": "out", "cell": "B24", "label": "Buoyancy factor, mud", "dp": 4},
+        {"type": "out", "cell": "B24", "label": "Buoyancy factor, mud", "dp": 4, "detail": true},
         {"type": "in", "cell": "B26", "label": "Count pump pressure upward?", "kind": "choice", "choices": ["YES", "NO"]},
         {"type": "in", "cell": "B25", "label": "Max circulating pump pressure", "unit": "psi"}
       ]
@@ -59,7 +59,7 @@
     {
       "title": "Pressures at float collar",
       "items": [
-        {"type": "out", "cell": "I1", "label": "Liner cross-sectional area", "unit": "sq in", "dp": 2},
+        {"type": "out", "cell": "I1", "label": "Liner cross-sectional area", "unit": "sq in", "dp": 2, "detail": true},
         {"type": "out", "cell": "I2", "label": "Hydrostatic outside", "unit": "psi", "dp": 0},
         {"type": "out", "cell": "I3", "label": "Hydrostatic inside", "unit": "psi", "dp": 0},
         {"type": "out", "cell": "I4", "label": "Differential pressure", "unit": "psi", "dp": 1, "hint": "Positive acts upward"}
@@ -73,10 +73,10 @@
         {"type": "out", "cell": "I8", "label": "Total downward buoyed weight", "unit": "klbs", "dp": 1},
         {"type": "out", "cell": "I5", "label": "Upward force from differential", "unit": "klbs", "dp": 1},
         {"type": "out", "cell": "I9", "label": "Upward force from pump pressure", "unit": "klbs", "dp": 1},
-        {"type": "out", "cell": "I11", "label": "Net force without pumps", "unit": "klbs", "dp": 1, "strong": true, "hint": "Positive means downward"},
+        {"type": "out", "cell": "I11", "label": "Net force without pumps", "unit": "klbs", "dp": 1, "strong": true, "hint": "Positive means downward", "tone": {"cell": "I14", "good": ["OK"], "bad": ["WARNING"]}},
         {"type": "out", "cell": "I12", "label": "Pressure needed to float liner", "unit": "psi", "dp": 0, "strong": true},
         {"type": "out", "cell": "I13", "label": "Buoyed hookload running in", "unit": "klbs", "dp": 1, "hint": "All mud in the hole"},
-        {"type": "out", "cell": "I14", "label": "Verdict", "strong": true, "hint": "Based on net force without pumps"}
+        {"type": "out", "cell": "I14", "label": "Verdict", "strong": true, "hint": "Based on net force without pumps", "tone": {"good": ["OK"], "bad": ["WARNING"]}}
       ]
     }
   ],
