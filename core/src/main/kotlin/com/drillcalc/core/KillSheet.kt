@@ -64,7 +64,7 @@ object Families {
     ) { KillSheet.pick(it).id }
 
     val FASDRILL = Family(
-        "fasdrill-squeeze", "Fasdrill squeeze", "Squeeze through a Fasdrill / EZSV, and its step-down", "hardware", "indigo",
+        "fasdrill-squeeze", "Fasdrill squeeze", "Fasdrill / EZSV squeeze and its step-down", "hardware", "indigo",
         listOf(Variant("fasdrill", "Squeeze job"), Variant("step-down-fasdrill", "Step-down")),
     )
 
@@ -74,12 +74,12 @@ object Families {
     )
 
     val CASING_CEMENTING = Family(
-        "casing-cementing", "Casing cementation", "Wiper plug or stab-in: slurry, sacks and displacement", "plumbing", "indigo",
+        "casing-cementing", "Casing cementation", "Wiper plug or stab-in cement job", "plumbing", "indigo",
         listOf(Variant("wiper-plug-cementation", "Wiper plug"), Variant("stab-in-fc-cmt", "Stab-in")),
     )
 
     val HYDRAULICING = Family(
-        "hydraulicing-force", "Hydraulicing force", "Will the casing or liner float while cementing?", "compress", "indigo",
+        "hydraulicing-force", "Hydraulicing force", "Will the casing or liner float?", "compress", "indigo",
         listOf(Variant("csg-hydraulicing-force", "Casing"), Variant("liner-hydraulicing-force", "Liner")),
     )
 

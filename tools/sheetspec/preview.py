@@ -178,7 +178,7 @@ def main(argv):
                 def at(cell):
                     sh, a = resolve(wb, sheet, cell)
                     return f'{cell} = {show(sh.value(a) if sh else None, 0)}'
-                out.append(f'  drawing: hole to {at(it.get("bottom"))} {it.get("unit", "ft")}')
+                out.append(f'  drawing: hole to {at(it.get("bottom"))} {it.get("unit", "ft")}' + (', drawn from the shoe down' if it.get('fromShoe') else ''))
                 if it.get('shoe'):
                     out.append(f'    {it["shoe"].get("label")}: {at(it["shoe"].get("depth"))}')
                 if it.get('string'):

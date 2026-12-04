@@ -331,6 +331,11 @@ data class Bore(
     val fluids: List<BoreFluid>,
     val marks: List<BoreMark> = emptyList(),
     val unit: String = "ft",
+    /**
+     * Draw from the casing shoe down, however far above the fluids it is. Without it the drawing closes in on the
+     * fluids, which makes a short column (an influx of a hundred feet) look as tall as the hole.
+     */
+    val fromShoe: Boolean = false,
 ) : Item {
     /** Every cell the drawing reads. */
     fun cells(): List<String> = listOfNotNull(bottom, shoe?.depth, string?.bottom, string?.top) +
@@ -355,6 +360,7 @@ data class Bore(
             },
             marks = marks.mapNotNull { m -> depth(m.depth)?.let { BoreScene.Mark(m.label, it) } },
             unit = unit,
+            fromShoe = fromShoe,
         )
     }
 }

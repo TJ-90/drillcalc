@@ -39,7 +39,7 @@ PICK_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'value': (str, 
 BY_F = {'label': (str, 1), 'range': (str, 1), 'unit': (str, 0)}
 PLUG_F = {'type': (str, 0), 'shoe': (str, 1), 'bottom': (str, 1), 'top': (str, 1), 'topPipeIn': (str, 1)}
 BORE_F = {'type': (str, 0), 'bottom': (str, 1), 'shoe': (dict, 0), 'string': (dict, 0), 'fluids': (list, 1),
-          'marks': (list, 0), 'unit': (str, 0)}
+          'marks': (list, 0), 'unit': (str, 0), 'fromShoe': (bool, 0)}
 MARK_F = {'label': (str, 1), 'depth': (str, 1)}
 STRING_F = {'label': (str, 1), 'bottom': (str, 1), 'top': (str, 0)}
 FLUID_F = {'label': (str, 1), 'kind': (str, 1), 'bottom': (str, 1), 'top': (str, 0), 'length': (str, 0),
@@ -573,6 +573,8 @@ def validate_spec(path, wb, strict, refidx):
             mark(sh, a, 'bore')
 
         depth(it.get('bottom'), f'{where}.bottom')
+        if it.get('fromShoe') and not it.get('shoe'):
+            rep.err(None, f'{where}: "fromShoe" needs a "shoe" to start the drawing at')
         for k, schema in (('shoe', MARK_F), ('string', STRING_F)):
             part = it.get(k)
             if part is None or not check_fields(rep, f'{where}.{k}', part, schema):

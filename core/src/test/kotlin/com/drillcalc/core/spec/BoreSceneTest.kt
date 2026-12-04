@@ -63,6 +63,23 @@ class BoreSceneTest {
     }
 
     @Test
+    fun aDrawingAskedToStartAtTheShoeShowsAShortColumnAtItsTrueSize() {
+        val influx = fluid("Max influx", FluidKind.INFLUX, 9036.0 - 92.8, 9036.0, length = 92.8)
+        val shoe = BoreScene.Mark("Casing shoe", 5778.0)
+        val close = BoreScene.of(9036.0, shoe, null, listOf(influx), emptyList(), "ft")!!
+        val whole = BoreScene.of(9036.0, shoe, null, listOf(influx), emptyList(), "ft", fromShoe = true)!!
+        // Closed in on the influx it fills most of the drawing; from the shoe it is the few percent of open hole it is.
+        assertFalse(close.shoeInView)
+        assertTrue(close.at(9036.0) - close.at(9036.0 - 92.8) > 0.6f)
+        assertTrue(whole.shoeInView)
+        assertEquals(92.8 / (9036.0 - 5778.0), (whole.at(9036.0) - whole.at(9036.0 - 92.8)).toDouble() / (whole.at(9036.0) - whole.at(5778.0)), 1e-4)
+        assertEquals(listOf("Casing shoe", "Max influx height"), whole.callouts.map { it.label })
+        // A shoe already in view, or none, changes nothing.
+        assertEquals(job, BoreScene.of(job.bottom, job.shoe, job.string, job.fluids, job.marks, "ft", fromShoe = true))
+        assertEquals(close.copy(shoe = null), BoreScene.of(9036.0, null, null, listOf(influx), emptyList(), "ft", fromShoe = true))
+    }
+
+    @Test
     fun whatIsNamedCarriesTheSheetsOwnNumbersTopDown() {
         assertEquals(
             listOf("Previous casing shoe" to 5500.0, "Top of lead slurry" to 6000.0, "Top of tail slurry" to 8000.0, "Float collar" to 8920.0),

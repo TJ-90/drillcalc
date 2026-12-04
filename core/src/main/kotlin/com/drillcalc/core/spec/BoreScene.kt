@@ -54,7 +54,7 @@ data class BoreScene(
          * The scene for these depths, or null when there is nothing to draw: no bottom, or no fluid with a height.
          * A fluid or mark whose depth is missing, negative or below [bottom] is left out; the rest is still drawn.
          */
-        fun of(bottom: Double?, shoe: Mark?, string: Pipe?, fluids: List<Fluid>, marks: List<Mark>, unit: String): BoreScene? {
+        fun of(bottom: Double?, shoe: Mark?, string: Pipe?, fluids: List<Fluid>, marks: List<Mark>, unit: String, fromShoe: Boolean = false): BoreScene? {
             if (bottom == null || !bottom.isFinite() || bottom <= 0) return null
             fun ok(depth: Double) = depth.isFinite() && depth >= 0 && depth <= bottom
             val shown = fluids.filter { ok(it.top) && ok(it.bottom) && it.top < it.bottom }
@@ -68,6 +68,8 @@ data class BoreScene(
             val span = bottom - highest
             var from = highest - 0.22 * span
             if (casing != null && casing.depth < from && casing.depth >= highest - 1.2 * span) from = casing.depth - 0.12 * span
+            // Asked to start at the shoe: the whole open hole is drawn, and the fluids take the share of it they have.
+            if (casing != null && fromShoe && casing.depth < from) from = casing.depth - 0.08 * (bottom - casing.depth)
             return BoreScene(from.coerceAtLeast(0.0), bottom + 0.06 * span, bottom, casing, pipe, shown, named, unit)
         }
     }

@@ -64,11 +64,13 @@ Unknown keys are errors.
 - `plug` {shoe, bottom, top, topPipeIn} : a drawing of a balanced cement plug from four depth cells: the casing
   shoe, the plug's base, its top with the pipe out and its top with the pipe in.
 - `bore` {bottom, shoe?{label, depth}, string?{label, bottom, top?}, fluids[{label, kind, bottom, top|length, where?,
-  callout?}], marks?[{label, depth}], unit?} : a drawing of the hole and the fluids standing in it. Every address is a
+  callout?}], marks?[{label, depth}], unit?, fromShoe?} : a drawing of the hole and the fluids standing in it. Every address is a
   cell holding a depth, all MD or all TVD. `kind`: lead tail cement spacer pill influx. `where`: annulus (default),
   string, hole. Give a fluid its `top`, or its `length` where the sheet gives a height. `callout: false` leaves a fluid
-  unnamed beside the drawing (a shoe track whose top is already a mark). Put it in a section of its own with a title,
-  and say in the footer which depths it uses.
+  unnamed beside the drawing (a shoe track whose top is already a mark). `fromShoe: true` draws from the casing shoe
+  down however far above the fluids it is: use it when the point is how short a column is against the open hole (an
+  influx). Put the drawing in a section of its own with a title that says exactly what is drawn, and say in the footer
+  which depths it uses.
 - `hero` is one `out` item, shown large at the top. It needs a numeric saved value. Omit `"type"` inside hero.
 - `key` (top level): the results to read first, as a list of `out` cells from the sections below, in the order to
   show them. They appear under the hero before any input, and at the head of the report. At most 6 on screen at
