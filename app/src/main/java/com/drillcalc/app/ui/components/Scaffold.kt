@@ -1,5 +1,6 @@
 package com.drillcalc.app.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -77,7 +79,8 @@ fun ModuleIcon(icon: ImageVector, tint: Color, size: Dp, modifier: Modifier = Mo
 
 /**
  * Calculator screen chrome: large title that collapses into an inline navigation bar on scroll
- * (UINavigationBar large-title behaviour), back button, and an ⓘ sheet listing the formulas used.
+ * (UINavigationBar large-title behaviour), back button, and an ⓘ sheet listing the formulas used. [pinned] is a
+ * line the bar carries under its title while [pinnedVisible]: the answer, once it has scrolled out of sight.
  */
 @Composable
 fun ModuleScaffold(
@@ -90,12 +93,17 @@ fun ModuleScaffold(
     subtitle: String? = null,
     notes: List<String> = emptyList(),
     source: String = "the INPUT DATA sheet",
+    pinned: (@Composable () -> Unit)? = null,
+    pinnedVisible: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Theme.colors
     val scroll = rememberScrollState()
     val range = with(LocalDensity.current) { 56.dp.toPx() }
-    val progress = (scroll.value / range).coerceIn(0f, 1f)
+    // How far the large title has collapsed, 0 to 1. Read only where something is drawn (a layer, a background), never
+    // while composing: read here, every pixel scrolled would recompose the whole screen frame, which costs a
+    // 120 Hz display about a quarter of each frame.
+    val progress = { (scroll.value / range).coerceIn(0f, 1f) }
     var showInfo by remember { mutableStateOf(false) }
     val favourites = LocalFavourites.current
     val hasInfo = formulas.isNotEmpty() || notes.isNotEmpty()
@@ -120,7 +128,7 @@ fun ModuleScaffold(
                 Modifier
                     .padding(horizontal = Dimens.screenPadding)
                     .padding(top = 2.dp, bottom = if (subtitle == null) 14.dp else 2.dp)
-                    .graphicsLayer { alpha = 1f - progress * 0.9f },
+                    .graphicsLayer { alpha = 1f - progress() * 0.9f },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 ModuleIcon(icon, tint, 36.dp, Modifier.sharedPiece("icon-$sharedKey"))
@@ -139,7 +147,8 @@ fun ModuleScaffold(
         }
 
         // Inline navigation bar (materialises as the large title scrolls away)
-        Column(Modifier.fillMaxWidth().background(c.background.copy(alpha = 0.96f * progress))) {
+        val barColor = c.background
+        Column(Modifier.fillMaxWidth().drawBehind { drawRect(barColor.copy(alpha = 0.96f * progress())) }) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -156,9 +165,8 @@ fun ModuleScaffold(
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, "Back", tint = c.accent, modifier = Modifier.size(20.dp))
                     // A long title needs the room once it moves into the bar; the chevron alone still reads as Back.
-                    if (title.length <= 14 || progress < 0.5f) {
-                        Text("DrillCalc", style = AppType.body, color = c.accent, modifier = Modifier.graphicsLayer { alpha = if (title.length <= 14) 1f else 1f - progress * 2 })
-                    }
+                    val long = title.length > 14
+                    Text("DrillCalc", style = AppType.body, color = c.accent, modifier = Modifier.graphicsLayer { alpha = if (long) (1f - progress() * 2).coerceAtLeast(0f) else 1f })
                 }
                 Text(
                     title,
@@ -166,7 +174,7 @@ fun ModuleScaffold(
                     color = c.label,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = if (favourites != null && hasInfo) 92.dp else 52.dp).graphicsLayer { alpha = ((progress - 0.55f) / 0.45f).coerceIn(0f, 1f) },
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = if (favourites != null && hasInfo) 92.dp else 52.dp).graphicsLayer { alpha = ((progress() - 0.55f) / 0.45f).coerceIn(0f, 1f) },
                 )
                 Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (favourites != null) {
@@ -187,7 +195,17 @@ fun ModuleScaffold(
                     }
                 }
             }
-            Hairline(Modifier.graphicsLayer { alpha = progress })
+            val pinAlpha by animateFloatAsState(if (pinned != null && pinnedVisible) 1f else 0f, label = "pinned")
+            if (pinned != null && pinAlpha > 0.01f) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer { alpha = pinAlpha }
+                        .padding(horizontal = Dimens.screenPadding + 2.dp)
+                        .padding(bottom = 9.dp),
+                ) { pinned() }
+            }
+            Hairline(Modifier.graphicsLayer { alpha = progress() })
         }
     }
 

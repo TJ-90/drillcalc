@@ -51,6 +51,7 @@ import com.drillcalc.app.ui.components.LocalSharedKeyPrefix
 import com.drillcalc.app.ui.components.ModuleScaffold
 import com.drillcalc.app.ui.theme.AppColors
 import com.drillcalc.app.ui.theme.Theme
+import com.drillcalc.core.Families
 import com.drillcalc.core.KillSheet
 import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.SheetSpecs
@@ -77,8 +78,11 @@ object Modules {
     val Loss = ModuleSpec("loss", "Loss Rate", "Coriolis flow in vs out", Icons.AutoMirrored.Rounded.TrendingDown) { it.mint }
     val Survey = ModuleSpec("survey", "TVD ⇄ MD", "Project from the last survey", Icons.Rounded.Explore) { it.yellow }
 
-    /** The home entry for the three kill sheets; it opens whichever one the well data calls for. */
-    val Kill = ModuleSpec(KillSheet.ENTRY_ID, "Kill sheet", "Kill mud, ICP, FCP and step-down", Icons.Rounded.Calculate) { it.orange }
+    /** The home entry of each family of sheets; it opens the sheet the well data calls for, or the one last used. */
+    val families: Map<String, ModuleSpec> = Families.all.associate { f ->
+        f.id to ModuleSpec(f.id, f.title, f.blurb, sheetIcon(f.icon)) { tintOf(f.tint, it) }
+    }
+    val Kill: ModuleSpec = families.getValue(KillSheet.ENTRY_ID)
 
     /** Grid order on the home screen (Well and Well Control have their own wide cards). */
     val grid = listOf(DrillString, Pumps, Krp, Circulation, Mud, Weights, Jar, Bsr, Loss, Survey)
@@ -87,23 +91,21 @@ object Modules {
     /** Calculators rendered from a sheet spec, in home-screen order. */
     val sheets: List<Pair<SheetSpec, ModuleSpec>> by lazy { SheetSpecs.all.map { it to it.asModule() } }
 
-    /** The sheet calculators as the home list shows them: the three kill sheets are one entry, where the first stood. */
+    /** The sheet calculators as the home list shows them: the sheets of a family are one entry, where the first stood. */
     val homeSheets: List<Pair<String, ModuleSpec>> by lazy {
-        var killShown = false
+        val shown = mutableSetOf<String>()
         sheets.mapNotNull { (spec, module) ->
+            val family = Families.of(spec.id)
             when {
-                KillSheet.byId(spec.id) == null -> spec.group to module
-                killShown -> null
-                else -> {
-                    killShown = true
-                    spec.group to Kill
-                }
+                family == null -> spec.group to module
+                !shown.add(family.id) -> null
+                else -> spec.group to families.getValue(family.id)
             }
         }
     }
 
     fun byId(id: String) =
-        all.firstOrNull { it.id == id } ?: Kill.takeIf { it.id == id } ?: sheets.firstOrNull { it.first.id == id }?.second
+        all.firstOrNull { it.id == id } ?: families[id] ?: sheets.firstOrNull { it.first.id == id }?.second
 }
 
 private val sheetIcons: Map<String, ImageVector> = mapOf(
@@ -187,10 +189,11 @@ private fun Calculator(id: String, vm: AppViewModel, onBack: () -> Unit) {
         Modules.Bsr.id -> BsrScreen(vm, onBack)
         Modules.Loss.id -> LossScreen(vm, onBack)
         Modules.Survey.id -> SurveyScreen(vm, onBack)
-        Modules.Kill.id -> KillSheetScreen(KillSheet.pick(vm.data), vm, onBack)
         else -> {
-            val kill = KillSheet.byId(id)
-            if (kill != null) KillSheetScreen(kill, vm, onBack) else SheetSpecs.byId(id)?.let { SheetScreen(it, vm, onBack) }
+            // A family opens on the sheet asked for by name, else on the one the well calls for or was last used.
+            val family = Families.of(id)
+            if (family != null) FamilyScreen(family, if (family.has(id)) id else family.opening(vm.data, vm.lastVariant[family.id]), vm, onBack)
+            else SheetSpecs.byId(id)?.let { SheetScreen(it, vm, onBack) }
         }
     }
 }

@@ -10,6 +10,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -30,6 +33,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -43,6 +47,7 @@ import com.drillcalc.core.Pump
 import com.drillcalc.core.PumpAction
 import com.drillcalc.core.StringRow
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.log10
 import kotlin.math.max
@@ -453,39 +458,76 @@ fun LegendDot(color: Color, modifier: Modifier = Modifier) {
 
 data class ChartSeries(val label: String, val points: List<Pair<Double, Double>>, val color: Color)
 
-/** Lines through (x, y) points on shared axes that start at the data's minimum and end on round numbers. */
+/** Where a chart of these points puts a value on a canvas of this size. */
+private class ChartScale(private val all: List<Pair<Double, Double>>, width: Float, height: Float) {
+    val left = 52f
+    val bottom = height - 22f
+    val right = width - 10f
+    val top = 8f
+    val xMin = min(0.0, all.minOf { it.first })
+    val yMin = min(0.0, all.minOf { it.second })
+    val xMax = xMin + niceMax((all.maxOf { it.first } - xMin).coerceAtLeast(1e-9))
+    val yMax = yMin + niceMax((all.maxOf { it.second } - yMin).coerceAtLeast(1e-9))
+    fun px(x: Double) = left + (((x - xMin) / (xMax - xMin)) * (right - left)).toFloat()
+    fun py(y: Double) = bottom - (((y - yMin) / (yMax - yMin)) * (bottom - top)).toFloat()
+
+    /** The x of the point drawn nearest to a touch at [at]: always a point of the data, never one between two. */
+    fun nearestX(at: Float): Double? = all.minByOrNull { abs(px(it.first) - at) }?.first
+}
+
+/**
+ * Lines through (x, y) points on shared axes that start at the data's minimum and end on round numbers. With
+ * [onMark], a tap or a sideways drag reports the x of the nearest point; [marked] is the x to mark, with a line
+ * down the chart and a dot on each series that has a point there.
+ */
 @Composable
-fun LineChart(series: List<ChartSeries>, modifier: Modifier = Modifier) {
+fun LineChart(series: List<ChartSeries>, modifier: Modifier = Modifier, marked: Double? = null, onMark: ((Double) -> Unit)? = null) {
     val c = Theme.colors
     val m = rememberTextMeasurer()
     val style = TextStyle(fontSize = 10.sp, color = c.secondaryLabel)
     val all = series.flatMap { it.points }
-    Canvas(modifier) {
-        if (all.size < 2) return@Canvas
-        val left = 52f
-        val bottom = size.height - 22f
-        val right = size.width - 10f
-        val topY = 8f
-        val xMin = min(0.0, all.minOf { it.first })
-        val yMin = min(0.0, all.minOf { it.second })
-        val xMax = xMin + niceMax((all.maxOf { it.first } - xMin).coerceAtLeast(1e-9))
-        val yMax = yMin + niceMax((all.maxOf { it.second } - yMin).coerceAtLeast(1e-9))
-        fun px(x: Double) = left + (((x - xMin) / (xMax - xMin)) * (right - left)).toFloat()
-        fun py(y: Double) = bottom - (((y - yMin) / (yMax - yMin)) * (bottom - topY)).toFloat()
-        fun tick(v: Double) = fmt(v, if (kotlin.math.abs(v) < 10 && v != kotlin.math.floor(v)) 1 else 0)
-        for (i in 0..4) {
-            val y = yMin + (yMax - yMin) * i / 4
-            drawLine(c.separator, Offset(left, py(y)), Offset(right, py(y)), 1f)
-            text(m, tick(y), Offset(left - 6f, py(y)), style, right = true)
-            val x = xMin + (xMax - xMin) * i / 4
-            text(m, tick(x), Offset(px(x), bottom + 12f), style, center = true)
+    val mark by rememberUpdatedState(onMark)
+    val touch = if (onMark == null || all.size < 2) Modifier else Modifier
+        .pointerInput(all) {
+            detectTapGestures { at -> ChartScale(all, size.width.toFloat(), size.height.toFloat()).nearestX(at.x)?.let { x -> mark?.invoke(x) } }
         }
-        series.forEach { s ->
-            if (s.points.size < 2) return@forEach
+        // Sideways only, so a swipe up or down over the chart still scrolls the page.
+        .pointerInput(all) {
+            detectHorizontalDragGestures(
+                onDragStart = { at -> ChartScale(all, size.width.toFloat(), size.height.toFloat()).nearestX(at.x)?.let { x -> mark?.invoke(x) } },
+            ) { change, _ ->
+                change.consume()
+                ChartScale(all, size.width.toFloat(), size.height.toFloat()).nearestX(change.position.x)?.let { x -> mark?.invoke(x) }
+            }
+        }
+    Canvas(modifier.then(touch)) {
+        if (all.size < 2) return@Canvas
+        val s = ChartScale(all, size.width, size.height)
+        fun tick(v: Double) = fmt(v, if (abs(v) < 10 && v != kotlin.math.floor(v)) 1 else 0)
+        for (i in 0..4) {
+            val y = s.yMin + (s.yMax - s.yMin) * i / 4
+            drawLine(c.separator, Offset(s.left, s.py(y)), Offset(s.right, s.py(y)), 1f)
+            text(m, tick(y), Offset(s.left - 6f, s.py(y)), style, right = true)
+            val x = s.xMin + (s.xMax - s.xMin) * i / 4
+            text(m, tick(x), Offset(s.px(x), s.bottom + 12f), style, center = true)
+        }
+        if (marked != null && marked >= s.xMin && marked <= s.xMax) {
+            drawLine(c.label.copy(alpha = 0.4f), Offset(s.px(marked), s.top), Offset(s.px(marked), s.bottom), 1.dp.toPx())
+        }
+        series.forEach { line ->
+            if (line.points.size < 2) return@forEach
             val path = Path()
-            s.points.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(px(x), py(y)) else path.lineTo(px(x), py(y)) }
-            drawPath(path, s.color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
-            if (s.points.size <= 40) s.points.forEach { (x, y) -> drawCircle(s.color, 3.dp.toPx(), Offset(px(x), py(y))) }
+            line.points.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(s.px(x), s.py(y)) else path.lineTo(s.px(x), s.py(y)) }
+            drawPath(path, line.color, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+            if (line.points.size <= 40) line.points.forEach { (x, y) -> drawCircle(line.color, 3.dp.toPx(), Offset(s.px(x), s.py(y))) }
+        }
+        if (marked != null) {
+            series.forEach { line ->
+                line.points.firstOrNull { it.first == marked }?.let { (x, y) ->
+                    drawCircle(c.card, 7.dp.toPx(), Offset(s.px(x), s.py(y)))
+                    drawCircle(line.color, 5.dp.toPx(), Offset(s.px(x), s.py(y)))
+                }
+            }
         }
     }
 }

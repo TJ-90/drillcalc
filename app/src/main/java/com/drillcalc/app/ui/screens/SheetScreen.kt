@@ -18,11 +18,13 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,8 +40,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -51,7 +55,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,6 +80,7 @@ import com.drillcalc.app.ui.components.SegmentRow
 import com.drillcalc.app.ui.components.TextBox
 import com.drillcalc.app.ui.components.TextFieldRow
 import com.drillcalc.app.ui.components.TextRow
+import com.drillcalc.app.ui.components.ToneColors
 import com.drillcalc.app.ui.components.ValueRow
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.components.fmtInput
@@ -85,6 +93,7 @@ import com.drillcalc.app.ui.components.toneHighlight
 import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
+import com.drillcalc.app.ui.viz.BoreDiagram
 import com.drillcalc.app.ui.viz.ChartSeries
 import com.drillcalc.app.ui.viz.LegendDot
 import com.drillcalc.app.ui.viz.LineChart
@@ -93,6 +102,7 @@ import com.drillcalc.core.WellData
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.WellDataCells
+import com.drillcalc.core.spec.Bore
 import com.drillcalc.core.spec.Chart
 import com.drillcalc.core.spec.Check
 import com.drillcalc.core.spec.CheckLevel
@@ -108,6 +118,8 @@ import com.drillcalc.core.spec.Section
 import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.Table
 import com.drillcalc.core.spec.Tone
+import com.drillcalc.core.spec.WellDifference
+import com.drillcalc.core.spec.WellFill
 import com.drillcalc.core.spec.ReportSource
 import com.drillcalc.core.spec.Reports
 import com.drillcalc.core.spec.cells
@@ -123,6 +135,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.roundToLong
 
 // ------------------------------------------------------------------ value formatting
@@ -168,7 +182,7 @@ internal fun CellValue?.inputText(kind: String): String = when (kind) {
     else -> choiceText()
 }
 
-private fun tintOf(name: String, c: com.drillcalc.app.ui.theme.AppColors): Color = when (name) {
+internal fun tintOf(name: String, c: com.drillcalc.app.ui.theme.AppColors): Color = when (name) {
     "red" -> c.red
     "orange" -> c.orange
     "yellow" -> c.yellow
@@ -238,6 +252,20 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val scope = rememberCoroutineScope()
     // The sections whose working the user has opened, by position in the spec. A report prints the same ones.
     var expanded by rememberSaveable(spec.id) { mutableStateOf(emptyList<Int>()) }
+    // Where the headline's card ends on the display. Written as the page scrolls and read only through
+    // [heroGone], so scrolling recomposes this screen once as the card leaves and once as it returns.
+    val barBottom = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) + 44.dp.toPx() }
+    var heroBottom by remember(spec) { mutableFloatStateOf(Float.MAX_VALUE) }
+    val heroGone by remember(spec, barBottom) { derivedStateOf { heroBottom < barBottom } }
+    // The worst message a section on screen is raising, for the mark beside the pinned headline.
+    val raised = spec.sections.filter { !it.detail && it.applies(spec, values) }.flatMap { it.items }.filterIsInstance<Check>()
+        .filter { it.message(values[spec.ref(it.cell)]) != null }.map { it.level }
+    val worst = if (CheckLevel.STOP in raised) CheckLevel.STOP else raised.firstOrNull()
+    val headline = spec.hero.takeIf { values.isNotEmpty() }
+    val pinned: (@Composable () -> Unit)? = if (headline == null) null else (@Composable {
+        val v = values[spec.ref(headline.cell)]
+        PinnedAnswer(headline.label, v.display(headline.dp), headline.unit?.takeIf { v is CellValue.Num }, headline.toneOf(spec, values)?.let { toneColors(it) }, worst)
+    })
 
     ModuleScaffold(
         id = chrome.id,
@@ -249,6 +277,9 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         subtitle = spec.blurb,
         notes = spec.notes.ifEmpty { listOf("Sheet: ${spec.sheet}") },
         source = "the ${spec.sheet} sheet",
+        // Once the headline has scrolled away, the bar carries it: the answer stays in sight while inputs change.
+        pinned = pinned,
+        pinnedVisible = heroGone,
     ) {
         header()
         // Keyed on the sheet so a screen that swaps sheets in place starts every box afresh: a box that kept its
@@ -257,7 +288,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
             spec.hero?.let { hero ->
                 val v = values[spec.ref(hero.cell)]
                 val tone = hero.toneOf(spec, values)?.let { toneColors(it) }
-                Card {
+                Card(Modifier.onGloballyPositioned { heroBottom = it.positionInWindow().y + it.size.height }) {
                     HeroNumber(
                         hero.label, v.number(), hero.dp, hero.unit?.takeIf { v is CellValue.Num } ?: "", tint,
                         caption = hero.hint, text = v.display(hero.dp), valueColor = tone?.ink,
@@ -267,11 +298,26 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
             // Cases the workbook could not choose between (an input in error) would otherwise just be missing.
             // Not animated in place: a row that is there but folded away would still take its gap between sections.
             if (spec.noCaseApplies(values)) WarningRow(CheckLevel.WARN, SheetSpec.NO_CASE)
+            // The answer first: the results the sheet is for, each the same row as further down.
+            val keyResults = spec.keyResults(values)
+            if (keyResults.isNotEmpty()) {
+                InsetGroup(header = SheetSpec.KEY_TITLE) { keyResults.forEach { item -> row("key-${item.cell}") { RowItem(item, state) } } }
+            }
+            // Well data entered once: offered here, written only when the user takes it.
+            val differences = if (values.isEmpty()) emptyList() else WellFill.differences(spec, vm.data, values, state::input)
+            if (differences.isNotEmpty()) {
+                WellFillRow(vm.wellName, differences) {
+                    haptics.click()
+                    // A focused box keeps showing what was typed; release it so every box shows the value taken.
+                    focus.clearFocus()
+                    differences.forEach { state.setNumber(it.ref, it.well) }
+                }
+            }
             spec.sections.forEachIndexed { index, section ->
                 key(index) {
                     // A section for one case is on screen only while the workbook says that case applies, and a
                     // section that is only a drawing only while there is something to draw.
-                    if (section.applies(spec, values) && section.items.any { it !is Plug || it.scene(spec, values) != null }) {
+                    if (section.applies(spec, values) && section.items.any { !it.isDrawing || it.drawable(spec, values) }) {
                         val open = index in expanded
                         val toggle = { expanded = if (open) expanded - index else expanded + index }
                         if (section.whenIs != null) Appearing { SectionView(section, state, tint, open, toggle) }
@@ -326,6 +372,65 @@ private fun Appearing(content: @Composable () -> Unit) {
     Box(Modifier.graphicsLayer { alpha = fade.value }) { content() }
 }
 
+private val Item.isDrawing: Boolean get() = this is Plug || this is Bore
+
+/** Whether a drawing has something to draw for these values. */
+private fun Item.drawable(spec: SheetSpec, values: Map<CellRef, CellValue>): Boolean = when (this) {
+    is Plug -> scene(spec, values) != null
+    is Bore -> scene(spec, values) != null
+    else -> false
+}
+
+/** The headline as the navigation bar carries it: its name, its value in its tone, and a mark while a warning is up. */
+@Composable
+private fun PinnedAnswer(label: String, value: String, unit: String?, tone: ToneColors?, warning: CheckLevel?) {
+    val c = Theme.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (warning != null) {
+            val stop = warning == CheckLevel.STOP
+            Icon(if (stop) Icons.Rounded.Error else Icons.Rounded.Warning, if (stop) "Stop" else "Warning", tint = if (stop) c.red else c.orange, modifier = Modifier.size(17.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(label, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        Row(if (tone != null) Modifier.toneHighlight(tone.highlight) else Modifier, verticalAlignment = Alignment.CenterVertically) {
+            Text(value, style = AppType.numberHeadline, color = tone?.ink ?: c.label, maxLines = 1)
+            if (unit != null && value != DASH) Text(unit, style = AppType.footnote, color = tone?.ink ?: c.secondaryLabel, modifier = Modifier.padding(start = 4.dp))
+        }
+    }
+}
+
+/**
+ * The offer to take the well's values: which inputs hold something else, what the well holds for each, and one
+ * button that writes them all. It goes away once they match and comes back when the well data changes.
+ */
+@Composable
+private fun WellFillRow(well: String, differences: List<WellDifference>, onFill: () -> Unit) {
+    val c = Theme.colors
+    val what = differences.joinToString(" · ") { d -> "${d.input.label} ${fmtInputGrouped(d.well)}" + (d.input.unit?.let { " $it" } ?: "") }
+    InsetGroup(footer = "From Well & Hole. Nothing here changes until you tap Use.") {
+        row {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Link, null, tint = c.accent, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Use $well’s data", style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label)
+                    Text(what, style = AppType.footnote, color = c.secondaryLabel, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Use", style = AppType.subhead.copy(fontWeight = FontWeight.SemiBold), color = Color.White,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(c.accent)
+                        .pressable(scaleDown = 0.92f, haptic = false, onClick = onFill)
+                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                )
+            }
+        }
+    }
+}
+
 /** The row that opens and closes a section's working. [title] = the row stands for a whole section and carries its name. */
 @Composable
 private fun DisclosureRow(label: String, open: Boolean, title: Boolean, onClick: () -> Unit) {
@@ -367,7 +472,7 @@ private fun SectionView(section: Section, state: SheetState, tint: Color, open: 
         val out = mutableListOf<List<Item>>()
         var rows = mutableListOf<Item>()
         for (item in if (open) section.items else section.items.filterNot { it.isDetail }) {
-            if (item is Table || item is Chart || item is Check || item is Plug) {
+            if (item is Table || item is Chart || item is Check || item.isDrawing) {
                 if (rows.isNotEmpty()) out += rows
                 rows = mutableListOf()
                 out += listOf(item)
@@ -380,7 +485,7 @@ private fun SectionView(section: Section, state: SheetState, tint: Color, open: 
     val titled = blocks.indexOfFirst { it.singleOrNull() !is Check }
     val footed = blocks.indexOfLast { it.singleOrNull() !is Check }
     // "Show working" closes the section's last card of rows; a section that ends in a table gets a card for it.
-    val folding = blocks.lastIndex.takeIf { foldable && it >= 0 && blocks[it].first().let { i -> i !is Table && i !is Chart && i !is Check && i !is Plug } }
+    val folding = blocks.lastIndex.takeIf { foldable && it >= 0 && blocks[it].first().let { i -> i !is Table && i !is Chart && i !is Check && !i.isDrawing } }
     val foldLabel = if (open) "Hide working" else "Show working"
     // The 12 dp between blocks is padding inside each block, so a warning that is not showing leaves no gap behind.
     var shown = false
@@ -399,18 +504,20 @@ private fun SectionView(section: Section, state: SheetState, tint: Color, open: 
                 return@forEachIndexed
             }
             // A drawing with nothing to draw (a depth is missing) takes no room.
-            val scene = (single as? Plug)?.scene(state.spec, state.values)
-            if (single is Plug && scene == null) return@forEachIndexed
+            val plug = (single as? Plug)?.scene(state.spec, state.values)
+            val bore = (single as? Bore)?.scene(state.spec, state.values)
+            if (single != null && single.isDrawing && plug == null && bore == null) return@forEachIndexed
             shown = true
             Column(Modifier.padding(top = gap)) {
-                if (single is Table || single is Chart || single is Plug) {
+                if (single is Table || single is Chart || (single != null && single.isDrawing)) {
                     if (header != null) {
                         Text(header.uppercase(), style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, bottom = 7.dp))
                     }
                     when {
                         single is Table -> TableView(single, state)
                         single is Chart -> ChartView(single, state, tint)
-                        scene != null -> Card { PlugDiagram(scene) }
+                        plug != null -> Card { PlugDiagram(plug) }
+                        bore != null -> Card { BoreDiagram(bore) }
                     }
                     if (footer != null) {
                         Text(footer, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 7.dp))
@@ -466,7 +573,14 @@ private fun RowItem(item: Item, state: SheetState) {
     val c = Theme.colors
     val spec = state.spec
     when (item) {
-        is Input -> InputRow(item.label, item.unit, item.hint, item.kind, item.choices, spec.ref(item.cell), state, linked = false)
+        is Input -> {
+            val ref = spec.ref(item.cell)
+            // An input the well also holds: marked while it matches, and told the well's value while it does not.
+            val well = WellFill.wellValue(item, state.vm.data)?.takeIf { state.values.isNotEmpty() }
+            val same = well != null && state.input(ref).number() == well
+            val note = well?.takeIf { !same }?.let { "${state.vm.wellName}: ${fmtInputGrouped(it)}" + (item.unit?.let { u -> " $u" } ?: "") }
+            InputRow(item.label, item.unit, note ?: item.hint, item.kind, item.choices, ref, state, linked = false, marked = same)
+        }
         is Output -> {
             val v = state.values[spec.ref(item.cell)]
             val tone = item.toneOf(spec, state.values)
@@ -491,12 +605,12 @@ private fun RowItem(item: Item, state: SheetState) {
             }
         }
         is Note -> Text(item.text, style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp))
-        is Table, is Chart, is Check, is Pick, is Plug -> Unit
+        is Table, is Chart, is Check, is Pick, is Plug, is Bore -> Unit
     }
 }
 
 @Composable
-private fun InputRow(label: String, unit: String?, hint: String?, kind: String, choices: List<String>, ref: CellRef, state: SheetState, linked: Boolean) {
+private fun InputRow(label: String, unit: String?, hint: String?, kind: String, choices: List<String>, ref: CellRef, state: SheetState, linked: Boolean, marked: Boolean = false) {
     val current = if (linked) state.values[ref] ?: WellDataCells.get(state.vm.data, ref) else state.input(ref)
     when (kind) {
         "choice" -> {
@@ -510,7 +624,7 @@ private fun InputRow(label: String, unit: String?, hint: String?, kind: String, 
         }
         "text" -> TextFieldRow(label, current.textInputText(), { state.setText(ref, it) }, maxLength = 40)
         "datetime" -> DateTimeRow(label, current.number()) { state.setNumber(ref, it) }
-        else -> OptionalNumberRow(label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked)
+        else -> OptionalNumberRow(label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked || marked)
     }
 }
 
@@ -791,9 +905,13 @@ private fun GroupScope.cardRow(col: SpecColumn, ref: CellRef, state: SheetState,
 
 // ------------------------------------------------------------------ charts
 
+/** A number read off a chart: whole when it is large or already whole, two decimals otherwise. */
+private fun readout(v: Double): String = fmt(v, if (abs(v) >= 100 || v == floor(v)) 0 else 2)
+
 @Composable
 private fun ChartView(chart: Chart, state: SheetState, tint: Color) {
     val c = Theme.colors
+    val haptics = rememberHaptics()
     val palette = listOf(tint, c.orange, c.green, c.purple, c.teal, c.pink)
     val xs = state.spec.range(chart.x).map { state.values[it].number() }
     val series = chart.series.mapIndexed { i, s ->
@@ -803,8 +921,15 @@ private fun ChartView(chart: Chart, state: SheetState, tint: Color) {
         val trimmed = points.dropLastWhile { it.first == 0.0 && it.second == 0.0 }.ifEmpty { points.take(1) }
         ChartSeries(s.label, trimmed, palette[i % palette.size])
     }
+    // The x the user last touched. Only a row of the table can be marked, so what is read is what the sheet gives.
+    var marked by remember(chart) { mutableStateOf<Double?>(null) }
     Card {
-        LineChart(series, Modifier.fillMaxWidth().height(220.dp))
+        LineChart(series, Modifier.fillMaxWidth().height(220.dp), marked = marked) { x ->
+            if (x != marked) {
+                haptics.tick()
+                marked = x
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             series.forEach { s ->
@@ -816,5 +941,15 @@ private fun ChartView(chart: Chart, state: SheetState, tint: Color) {
         }
         val axes = listOfNotNull(chart.xLabel?.let { "x: $it" }, chart.yLabel?.let { "y: $it" }).joinToString("  ·  ")
         if (axes.isNotEmpty()) Text(axes, style = AppType.caption, color = c.tertiaryLabel, modifier = Modifier.padding(top = 4.dp))
+        val at = marked
+        val read = if (at == null) emptyList() else series.mapNotNull { s -> s.points.firstOrNull { it.first == at }?.let { s to it.second } }
+        if (at == null || read.isEmpty()) {
+            Text("Touch or drag across the chart to read a point", style = AppType.caption, color = c.tertiaryLabel, modifier = Modifier.padding(top = 8.dp))
+        } else {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("At ${readout(at)}", style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold), color = c.label)
+                read.forEach { (s, y) -> Text("${s.label} ${readout(y)}", style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold), color = s.color) }
+            }
+        }
     }
 }

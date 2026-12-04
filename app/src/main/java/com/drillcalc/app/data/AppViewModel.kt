@@ -67,7 +67,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString(KEY_THEME, mode.name).apply()
     }
 
-    // ---- Favourites and recents: entry ids, where the three kill sheets are the one "kill-sheet" ----
+    // ---- Favourites and recents: entry ids, where the sheets of a family are the one entry ----
 
     /** In the order starred. Not part of the well data, so resetting to the workbook leaves them alone. */
     var favourites: List<String> by mutableStateOf(HomeEntries.decode(prefs.getString(KEY_FAVOURITES, null)) { isKnownEntry(it) })
@@ -76,6 +76,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Most recently closed first; Home shows the first few that are not favourites. */
     var recents: List<String> by mutableStateOf(HomeEntries.decode(prefs.getString(KEY_RECENTS, null)) { isKnownEntry(it) })
         private set
+
+    /** The sheet each family of calculators was last open on; a family the well data cannot choose for reopens there. */
+    var lastVariant: Map<String, String> by mutableStateOf(HomeEntries.decodeVariants(prefs.getString(KEY_VARIANTS, null)))
+        private set
+
+    fun noteVariant(family: String, variant: String) {
+        if (lastVariant[family] == variant) return
+        lastVariant = lastVariant + (family to variant)
+        prefs.edit().putString(KEY_VARIANTS, HomeEntries.encodeVariants(lastVariant)).apply()
+    }
 
     /** Shared-element key prefix of the Home row last tapped; see [com.drillcalc.app.ui.components.LocalSharedKeyPrefix]. */
     var tappedFrom: String by mutableStateOf("")
@@ -220,6 +230,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY_THEME = "theme_mode"
         const val KEY_FAVOURITES = "favourites_v1"
         const val KEY_RECENTS = "recents_v1"
+        const val KEY_VARIANTS = "variants_v1"
 
         /** More than Home shows, so a favourite among them does not leave the list short. */
         const val RECENTS_KEPT = 8

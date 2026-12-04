@@ -3,6 +3,8 @@ package com.drillcalc.app.ui.screens
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,10 +25,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -48,11 +52,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -82,11 +89,13 @@ import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.app.ui.viz.WellboreSchematic
 import com.drillcalc.core.Defaults
+import com.drillcalc.core.Families
 import com.drillcalc.core.KillSheet
 import com.drillcalc.core.WellData
 import com.drillcalc.core.spec.Groups
 import com.drillcalc.core.spec.SheetSpecs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private data class TileSummary(
     val value: Double?,
@@ -112,6 +121,10 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
     var wellsOpen by remember { mutableStateOf(false) }
     val haptics = rememberHaptics()
     var query by rememberSaveable { mutableStateOf("") }
+    // The operation the list is narrowed to, by its chip's label; null shows everything.
+    var operation by rememberSaveable { mutableStateOf<String?>(null) }
+    val searchFocus = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
     // A row in Favourites or Recent has the shared-element keys of its own [from] prefix; every other row uses the plain ones.
     fun open(id: String, from: String = "") {
         vm.tappedFrom = from
@@ -174,6 +187,10 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
     Box(Modifier.fillMaxSize().background(c.background)) {
         val insets = WindowInsets.statusBars.asPaddingValues()
         val bottom = WindowInsets.navigationBars.asPaddingValues()
+        val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+        // No spacing between items: the rows of one group are separate items that must touch, so every item brings
+        // its own gap above it. A group built as one item is composed whole in the frame it scrolls into view, and
+        // on a 120 Hz display that frame is dropped.
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             state = grid,
@@ -182,10 +199,9 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                 top = insets.calculateTopPadding() + 8.dp, bottom = bottom.calculateBottomPadding() + 28.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
+            item(span = full, key = "header", contentType = "header") {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("DrillCalc", style = AppType.largeTitle, color = c.label)
@@ -207,70 +223,93 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                     }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
-                SearchField(query, { query = it }, Modifier.padding(top = 6.dp))
+            item(span = full, key = "search", contentType = "search") {
+                SearchField(query, { query = it }, searchFocus, Modifier.padding(top = 18.dp))
             }
             if (!searching) {
-                item(span = { GridItemSpan(maxLineSpan) }, key = "well") {
-                    Box(Modifier.entrance(0, playIntro)) { WellHeroCard(vm) { open(Modules.Well.id) } }
-                }
-                item(span = { GridItemSpan(maxLineSpan) }, key = "control") {
-                    Box(Modifier.entrance(1, playIntro)) { WellControlCard(vm) { open(Modules.Control.id) } }
+                item(span = full, key = "operations", contentType = "operations") {
+                    OperationChips(operation, { operation = it }, Modifier.padding(top = 12.dp))
                 }
             }
-            if (searching) {
-                val hits = searchHits(query, d)
-                items(hits, key = { "hit-" + it.module.id }, span = { GridItemSpan(maxLineSpan) }) { hit ->
-                    ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb) { open(hit.opens) }
-                }
-                if (hits.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "nohits") {
-                    Text("No calculator matches “${query.trim()}”.", style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(8.dp))
-                }
-            } else {
-                val favourites = vm.favourites.mapNotNull { Modules.byId(it) }
-                val recents = vm.recents.filter { it !in vm.favourites }.take(RECENTS_SHOWN).mapNotNull { Modules.byId(it) }
-                shortcutSection("Favourites", FAVOURITE_KEYS, favourites, d, playIntro) { id, from -> open(id, from) }
-                shortcutSection("Recent", RECENT_KEYS, recents, d, playIntro) { id, from -> open(id, from) }
-                item(span = { GridItemSpan(maxLineSpan) }, key = "calcs") {
-                    GroupHeader("Essentials")
-                }
-                items(Modules.grid, key = { it.id }) { spec ->
-                    val index = Modules.grid.indexOf(spec) + 2
-                    val s = summaries.getValue(spec.id)
-                    Box(Modifier.entrance(index, playIntro)) {
-                        ModuleTile(spec, s) { open(spec.id) }
-                    }
-                }
-                Groups.all.forEach { group ->
-                    val members = Modules.homeSheets.filter { it.first == group }.map { it.second }
-                    if (members.isNotEmpty()) {
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "group-$group") { GroupHeader(group) }
-                        item(span = { GridItemSpan(maxLineSpan) }, key = "members-$group") {
-                            Column(Modifier.clip(RoundedCornerShape(Dimens.tileRadius)).background(c.card)) {
-                                members.forEachIndexed { i, m ->
-                                    if (i > 0) Hairline(Modifier.padding(start = 62.dp))
-                                    ModuleRow(m, RoundedCornerShape(0.dp), blurbFor(m, d)) { open(opensFor(m, d)) }
-                                }
-                            }
+            val shown = operations.firstOrNull { it.label == operation }
+            when {
+                searching -> {
+                    val hits = searchHits(query, d)
+                    items(hits, key = { "hit-" + it.module.id }, span = { GridItemSpan(maxLineSpan) }, contentType = { "row" }) { hit ->
+                        Box(Modifier.padding(top = 12.dp)) {
+                            ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb) { open(hit.opens) }
                         }
                     }
+                    if (hits.isEmpty()) item(span = full, key = "nohits") {
+                        Text("No calculator matches “${query.trim()}”.", style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(top = 12.dp).padding(8.dp))
+                    }
+                }
+                shown == null -> {
+                    item(span = full, key = "well", contentType = "well") {
+                        Box(Modifier.padding(top = 12.dp).entrance(0, playIntro)) { WellHeroCard(vm) { open(Modules.Well.id) } }
+                    }
+                    item(span = full, key = "control", contentType = "control") {
+                        Box(Modifier.padding(top = 12.dp).entrance(1, playIntro)) { WellControlCard(vm) { open(Modules.Control.id) } }
+                    }
+                    val favourites = vm.favourites.mapNotNull { Modules.byId(it) }
+                    val recents = vm.recents.filter { it !in vm.favourites }.take(RECENTS_SHOWN).mapNotNull { Modules.byId(it) }
+                    entryRows("Favourites", FAVOURITE_KEYS, favourites, d, playIntro) { id, from -> open(id, from) }
+                    entryRows("Recent", RECENT_KEYS, recents, d, playIntro) { id, from -> open(id, from) }
+                    item(span = full, key = "calcs", contentType = "group") { GroupHeader("Essentials") }
+                    items(Modules.grid, key = { it.id }, contentType = { "tile" }) { spec ->
+                        Box(Modifier.padding(top = 12.dp).entrance(Modules.grid.indexOf(spec) + 2, playIntro)) {
+                            ModuleTile(spec, summaries.getValue(spec.id)) { open(spec.id) }
+                        }
+                    }
+                    Groups.all.forEach { group ->
+                        entryRows(group, "", Modules.homeSheets.filter { it.first == group }.map { it.second }, d, false) { id, from -> open(id, from) }
+                    }
+                }
+                else -> {
+                    if (shown.wellControl) item(span = full, key = "control", contentType = "control") {
+                        Box(Modifier.padding(top = 12.dp)) { WellControlCard(vm) { open(Modules.Control.id) } }
+                    }
+                    items(shown.essentials, key = { it.id }, contentType = { "tile" }) { spec ->
+                        Box(Modifier.padding(top = 12.dp)) { ModuleTile(spec, summaries.getValue(spec.id)) { open(spec.id) } }
+                    }
+                    shown.group?.let { group ->
+                        entryRows(group, "", Modules.homeSheets.filter { it.first == group }.map { it.second }, d, false) { id, from -> open(id, from) }
+                    }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }, key = "footer") {
+            item(span = full, key = "footer", contentType = "footer") {
                 Text(
                     "Every result is recalculated live from your inputs by the workbook's own formulas " +
                         "(ALL_IN_1_KILL_SHEET.xlsx). Blue boxes are inputs; tap ⓘ on any calculator for details.",
                     style = AppType.footnote, color = c.tertiaryLabel,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(top = 12.dp).padding(horizontal = 6.dp, vertical = 10.dp),
                 )
             }
         }
 
-        // compact bar that appears once the large title scrolls away
+        // compact bar that appears once the large title scrolls away; its button brings the search field back
         val barAlpha by androidx.compose.animation.core.animateFloatAsState(if (scrolled) 1f else 0f, label = "bar")
         Column(Modifier.fillMaxWidth().graphicsLayer { alpha = barAlpha }.background(c.background.copy(alpha = 0.96f))) {
-            Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(44.dp), contentAlignment = Alignment.Center) {
-                Text("DrillCalc", style = AppType.headline, color = c.label)
+            Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(44.dp)) {
+                Text("DrillCalc", style = AppType.headline, color = c.label, modifier = Modifier.align(Alignment.Center))
+                // Composed only while the bar shows: an unseen button here would take taps meant for the header.
+                if (scrolled) {
+                    Box(
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 8.dp)
+                            .pressable(scaleDown = 0.9f) {
+                                scope.launch {
+                                    grid.animateScrollToItem(0)
+                                    // The field is on screen again by now; if it is not, the list is still at the top.
+                                    runCatching { searchFocus.requestFocus() }
+                                }
+                            }
+                            .padding(8.dp),
+                    ) {
+                        Icon(Icons.Rounded.Search, "Search calculators", tint = c.accent, modifier = Modifier.size(24.dp))
+                    }
+                }
             }
             Hairline()
         }
@@ -342,8 +381,11 @@ private const val RECENTS_SHOWN = 4
 private const val FAVOURITE_KEYS = "fav-"
 private const val RECENT_KEYS = "recent-"
 
-/** A header and one grouped list of rows, shown only when there is something in it. */
-private fun LazyGridScope.shortcutSection(
+/**
+ * A header and its rows, each row an item of its own so the list builds them a few at a time as they scroll into
+ * view. The rows touch and share one rounded card: the first has the top corners, the last the bottom ones.
+ */
+private fun LazyGridScope.entryRows(
     title: String,
     keyPrefix: String,
     entries: List<ModuleSpec>,
@@ -352,13 +394,60 @@ private fun LazyGridScope.shortcutSection(
     open: (String, String) -> Unit,
 ) {
     if (entries.isEmpty()) return
-    item(span = { GridItemSpan(maxLineSpan) }, key = "$title-header") { GroupHeader(title) }
-    item(span = { GridItemSpan(maxLineSpan) }, key = "$title-rows") {
-        Column(Modifier.entrance(2, playIntro).clip(RoundedCornerShape(Dimens.tileRadius)).background(Theme.colors.card)) {
-            entries.forEachIndexed { i, m ->
-                if (i > 0) Hairline(Modifier.padding(start = 62.dp))
-                ModuleRow(m, RoundedCornerShape(0.dp), blurbFor(m, d), keyPrefix) { open(opensFor(m, d), keyPrefix) }
-            }
+    item(span = { GridItemSpan(maxLineSpan) }, key = "$keyPrefix$title-header", contentType = "group") { GroupHeader(title) }
+    items(entries.size, key = { "${keyPrefix}row-${entries[it].id}" }, span = { GridItemSpan(maxLineSpan) }, contentType = { "row" }) { i ->
+        val m = entries[i]
+        val top = if (i == 0) Dimens.tileRadius else 0.dp
+        val bottom = if (i == entries.lastIndex) Dimens.tileRadius else 0.dp
+        val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+        Column(
+            Modifier
+                .padding(top = if (i == 0) 12.dp else 0.dp)
+                .then(if (playIntro) Modifier.entrance(2, true) else Modifier)
+                .clip(shape)
+                .background(Theme.colors.card),
+        ) {
+            if (i > 0) Hairline(Modifier.padding(start = 62.dp))
+            ModuleRow(m, shape, blurbFor(m, d), keyPrefix) { open(m.id, keyPrefix) }
+        }
+    }
+}
+
+/** A way of narrowing Home to one kind of work: a group of sheet calculators and the Essentials that go with it. */
+private class Operation(val label: String, val group: String?, val essentials: List<ModuleSpec>, val wellControl: Boolean = false)
+
+private val operations = listOf(
+    Operation("Well control", Groups.WELL_CONTROL, listOf(Modules.Krp), wellControl = true),
+    Operation("Hydraulics", Groups.HYDRAULICS, listOf(Modules.Pumps, Modules.Circulation)),
+    Operation("Mud", Groups.MUD, listOf(Modules.Mud, Modules.Loss)),
+    Operation("Cementing", Groups.CEMENTING, emptyList()),
+    Operation("Casing", Groups.CASING, emptyList()),
+    Operation("Drill string", null, listOf(Modules.DrillString, Modules.Weights, Modules.Bsr)),
+    Operation("Fishing", Groups.STUCK_PIPE, listOf(Modules.Jar)),
+    Operation("Reference", Groups.TOOLS, listOf(Modules.Survey)),
+)
+
+/** One chip per operation, and "All". Choosing the chip that is on goes back to All. */
+@Composable
+private fun OperationChips(selected: String?, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
+    val c = Theme.colors
+    val haptics = rememberHaptics()
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        (listOf<String?>(null) + operations.map { it.label }).forEach { label ->
+            val on = label == selected
+            Text(
+                label ?: "All",
+                style = AppType.subhead.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
+                color = if (on) Color.White else c.label,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(if (on) c.accent else c.fill)
+                    .clickable {
+                        haptics.tick()
+                        onSelect(if (on) null else label)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
         }
     }
 }
@@ -367,12 +456,12 @@ private fun LazyGridScope.shortcutSection(
 private fun GroupHeader(title: String) {
     Text(
         title.uppercase(), style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold),
-        color = Theme.colors.secondaryLabel, modifier = Modifier.padding(start = 4.dp, top = 10.dp),
+        color = Theme.colors.secondaryLabel, modifier = Modifier.padding(start = 4.dp, top = 22.dp),
     )
 }
 
 @Composable
-private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun SearchField(query: String, onChange: (String) -> Unit, focus: FocusRequester, modifier: Modifier = Modifier) {
     val c = Theme.colors
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(c.fill).padding(horizontal = 10.dp, vertical = 9.dp),
@@ -389,7 +478,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Mod
                 textStyle = AppType.body.copy(color = c.label),
                 cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         }
         if (query.isNotEmpty()) {
@@ -398,30 +487,31 @@ private fun SearchField(query: String, onChange: (String) -> Unit, modifier: Mod
     }
 }
 
-/** The calculator a home row opens: the kill sheet entry opens whichever kill sheet the well data calls for. */
-private fun opensFor(m: ModuleSpec, d: WellData): String = if (m.id == KillSheet.ENTRY_ID) KillSheet.pick(d).id else m.id
-
+/** What a home row says under its title: the kill sheet says which sheet the well data calls for. */
 private fun blurbFor(m: ModuleSpec, d: WellData): String = if (m.id == KillSheet.ENTRY_ID) killSheetReason(d) else m.blurb
 
 /** A search result: the row, the line under its title, and the calculator it opens. */
 private data class Hit(val module: ModuleSpec, val blurb: String, val opens: String)
 
 /**
- * Calculators whose title and description between them hold every word typed. The three kill sheets share one
- * row: "kill" finds it and opens the sheet the well calls for, while "deviated" or "liner kill" opens that sheet.
+ * Calculators whose title and description between them hold every word typed. The sheets of a family share one
+ * row: the family's own words find it and open it as Home would, while a word only one of its sheets has
+ * ("deviated", "stab-in") opens that sheet and says which under the title.
  */
 private fun searchHits(query: String, d: WellData): List<Hit> {
     val words = query.trim().split(Regex("\\s+"))
     fun matches(title: String, blurb: String) = words.all { title.contains(it, ignoreCase = true) || blurb.contains(it, ignoreCase = true) }
-    val variants = KillSheet.entries.mapNotNull { k -> SheetSpecs.byId(k.id)?.takeIf { matches(it.title, it.blurb) }?.let { k to it } }
     return (Modules.all + Modules.homeSheets.map { it.second }).mapNotNull { m ->
+        val family = Families.byId(m.id)
         when {
-            m.id != KillSheet.ENTRY_ID -> Hit(m, m.blurb, m.id).takeIf { matches(m.title, m.blurb) }
-            matches(m.title, m.blurb) -> Hit(m, killSheetReason(d), KillSheet.pick(d).id)
-            variants.isEmpty() -> null
+            family == null -> Hit(m, m.blurb, m.id).takeIf { matches(m.title, m.blurb) }
+            matches(m.title, m.blurb) -> Hit(m, blurbFor(m, d), m.id)
             else -> {
-                val (kill, spec) = variants.firstOrNull { it.first == KillSheet.pick(d) } ?: variants.first()
-                Hit(m, spec.blurb, kill.id)
+                // The sheet the well calls for first, so "kill mud" on a deviated well opens the deviated sheet.
+                val suggested = family.suggest?.invoke(d)
+                family.variants.sortedByDescending { it.id == suggested }.firstNotNullOfOrNull { v ->
+                    SheetSpecs.byId(v.id)?.takeIf { matches(it.title, it.blurb) }?.let { Hit(m, it.title, v.id) }
+                }
             }
         }
     }
