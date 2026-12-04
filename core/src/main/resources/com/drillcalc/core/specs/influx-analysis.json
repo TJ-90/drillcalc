@@ -7,6 +7,7 @@
   "icon": "search",
   "tint": "orange",
   "hero": {"cell": "H15", "label": "Influx gradient", "unit": "psi/ft", "dp": 3},
+  "key": ["H19", "H6", "C19", "C21", "C23", "H30"],
   "sections": [
     {
       "title": "Shut-in data",
