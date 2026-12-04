@@ -91,20 +91,23 @@
           "type": "out",
           "cell": "H8",
           "label": "Rheology factor (RF)",
-          "dp": 2
+          "dp": 2,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "H9",
           "label": "Angle factor (AF)",
-          "dp": 2
+          "dp": 2,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "H15",
           "label": "Mud weight in SG",
           "unit": "SG",
-          "dp": 3
+          "dp": 3,
+          "detail": true
         },
         {
           "type": "out",
@@ -124,7 +127,8 @@
           "cell": "H18",
           "label": "Critical flow rate, gauge hole",
           "unit": "gpm",
-          "dp": 0
+          "dp": 0,
+          "detail": true
         },
         {
           "type": "out",
@@ -135,19 +139,45 @@
           "type": "out",
           "cell": "H14",
           "label": "Washout factor",
-          "dp": 2
+          "dp": 2,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "H22",
           "label": "Flow rate / critical flow rate",
-          "dp": 2
+          "dp": 2,
+          "tone": {
+            "cell": "H24",
+            "good": [
+              "GOOD",
+              "ADEQUATE"
+            ],
+            "warn": [
+              "MARGINAL"
+            ],
+            "bad": [
+              "POOR"
+            ]
+          }
         },
         {
           "type": "out",
           "cell": "H24",
           "label": "Hole cleaning status",
-          "strong": true
+          "strong": true,
+          "tone": {
+            "good": [
+              "GOOD",
+              "ADEQUATE"
+            ],
+            "warn": [
+              "MARGINAL"
+            ],
+            "bad": [
+              "POOR"
+            ]
+          }
         }
       ]
     },
@@ -159,14 +189,24 @@
           "cell": "H5",
           "label": "Annular capacity",
           "unit": "bbl/ft",
-          "dp": 4
+          "dp": 4,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "H6",
           "label": "Annular velocity",
           "unit": "ft/min",
-          "dp": 1
+          "dp": 1,
+          "tone": {
+            "cell": "H29",
+            "good": [
+              "OK"
+            ],
+            "bad": [
+              "LOW"
+            ]
+          }
         },
         {
           "type": "out",
@@ -179,7 +219,15 @@
           "type": "out",
           "cell": "H29",
           "label": "Annular velocity status",
-          "strong": true
+          "strong": true,
+          "tone": {
+            "good": [
+              "OK"
+            ],
+            "bad": [
+              "LOW"
+            ]
+          }
         },
         {
           "type": "out",
@@ -261,28 +309,32 @@
           "cell": "H46",
           "label": "Depth of cut",
           "unit": "in",
-          "dp": 3
+          "dp": 3,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "H47",
           "label": "Smallest cutting at the bit",
           "unit": "μm",
-          "dp": 0
+          "dp": 0,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "H49",
           "label": "Cutting size after grinding",
           "unit": "μm",
-          "dp": 0
+          "dp": 0,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "H50",
           "label": "Target screen opening (D100)",
           "unit": "μm",
-          "dp": 0
+          "dp": 0,
+          "detail": true
         },
         {
           "type": "out",
@@ -320,7 +372,8 @@
             }
           ]
         }
-      ]
+      ],
+      "detail": true
     },
     {
       "title": "Angle factors (SPE 27486)",
@@ -344,7 +397,8 @@
             }
           ]
         }
-      ]
+      ],
+      "detail": true
     }
   ],
   "notes": [
