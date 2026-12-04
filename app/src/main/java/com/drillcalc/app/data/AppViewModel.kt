@@ -36,9 +36,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val prefs = app.getSharedPreferences("drillcalc", Context.MODE_PRIVATE)
 
-    private val opening: Wells = WellsJson.load(
-        prefs.getString(KEY_WELLS, null), prefs.getString(KEY, null), prefs.getString(KEY_SHEETS, null),
-    )
+    private val opening: Wells = prefs.getString(KEY_WELLS, null).let { saved ->
+        // The first save writes the readable wells over this text. Keep a copy of what could not be read, once, so
+        // nothing a user typed is erased without a trace.
+        if (WellsJson.losesData(saved) && prefs.getString(KEY_UNREADABLE, null).isNullOrEmpty()) {
+            prefs.edit().putString(KEY_UNREADABLE, saved).apply()
+        }
+        WellsJson.load(saved, prefs.getString(KEY, null), prefs.getString(KEY_SHEETS, null))
+    }
 
     /**
      * Every saved well. The open well's entry is only as fresh as the last switch; read its live state from
@@ -211,6 +216,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         const val KEY = "well_data_v1"
         const val KEY_SHEETS = "sheet_inputs_v1"
         const val KEY_WELLS = "wells_v1"
+        const val KEY_UNREADABLE = "wells_v1_unreadable"
         const val KEY_THEME = "theme_mode"
         const val KEY_FAVOURITES = "favourites_v1"
         const val KEY_RECENTS = "recents_v1"

@@ -1,5 +1,6 @@
 package com.drillcalc.app.ui.screens
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -33,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -78,6 +80,7 @@ import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.viz.ChartSeries
 import com.drillcalc.app.ui.viz.LegendDot
 import com.drillcalc.app.ui.viz.LineChart
+import com.drillcalc.core.WellData
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.WellDataCells
@@ -102,6 +105,7 @@ import com.drillcalc.core.spec.pickTable
 import com.drillcalc.core.spec.range
 import com.drillcalc.core.spec.ref
 import com.drillcalc.core.spec.visibleRows
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -141,9 +145,13 @@ internal fun CellValue?.choiceText(): String = when (this) {
     else -> ""
 }
 
+/** What a text input shows: the text, or a number to four decimals. */
+private fun CellValue?.textInputText(): String = (this as? CellValue.Text)?.s ?: (this as? CellValue.Num)?.let { display(4) } ?: ""
+
 /** A value as the input box of its [kind] shows it at rest, so a report reads as the screen does. */
 internal fun CellValue?.inputText(kind: String): String = when (kind) {
     "number" -> number()?.let { fmtInputGrouped(it) } ?: ""
+    "text" -> textInputText()
     "datetime" -> number()?.let { serialToText(it) } ?: ""
     else -> choiceText()
 }
@@ -179,10 +187,10 @@ private class SheetState(
     fun input(ref: CellRef): CellValue? = vm.sheetInputs[ref] ?: values[ref]
     fun isFormula(ref: CellRef): Boolean = formulas[ref] != null
 
-    /** What a PDF of this screen needs: the same values, formulas and number formats the rows above use. */
-    fun reportSource() = ReportSource(
-        values, vm.sheetInputs, formulas,
-        linkEditable = { WellDataCells.isEditable(vm.data, it) },
+    /** What a PDF needs: the number formats the rows above use, over [values] evaluated from [typed] and [data]. */
+    fun reportSource(values: Map<CellRef, CellValue>, typed: Map<CellRef, CellValue>, data: WellData) = ReportSource(
+        values, typed, formulas,
+        linkEditable = { WellDataCells.isEditable(data, it) },
         showResult = { v, dp, kind -> v.display(dp, kind) },
         showInput = { v, kind -> v.inputText(kind) },
     )
@@ -229,33 +237,50 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         source = "the ${spec.sheet} sheet",
     ) {
         header()
-        spec.hero?.let { hero ->
-            val v = values[spec.ref(hero.cell)]
-            Card {
-                HeroNumber(hero.label, v.number(), hero.dp, hero.unit?.takeIf { v is CellValue.Num } ?: "", tint, text = v.display(hero.dp))
+        // Keyed on the sheet so a screen that swaps sheets in place starts every box afresh: a box that kept its
+        // focus and text for a cell of the old sheet would write that text into a cell of the new one.
+        key(spec) {
+            spec.hero?.let { hero ->
+                val v = values[spec.ref(hero.cell)]
+                Card {
+                    HeroNumber(hero.label, v.number(), hero.dp, hero.unit?.takeIf { v is CellValue.Num } ?: "", tint, text = v.display(hero.dp))
+                }
             }
-        }
-        spec.sections.forEach { section -> SectionView(section, state, tint) }
-        InsetGroup {
-            row {
-                TextRow("Share as PDF", "Report ›", valueColor = c.accent, onClick = {
-                    // Nothing to print until the sheet has been evaluated.
-                    if (values.isNotEmpty()) {
-                        val report = Reports.build(spec, state.reportSource(), spec.title, vm.wellName, LocalDateTime.now().format(DATE_TIME))
-                        scope.launch {
-                            val file = withContext(Dispatchers.IO) { ReportPdf.write(context.cacheDir, report) }
-                            ReportPdf.share(context, file, report)
+            spec.sections.forEach { section -> SectionView(section, state, tint) }
+            InsetGroup {
+                row {
+                    TextRow("Share as PDF", "Report ›", valueColor = c.accent, onClick = {
+                        // Nothing to print until the sheet's formulas are loaded.
+                        if (loadedFormulas.first === spec) {
+                            val well = vm.wellName
+                            val generated = LocalDateTime.now().format(DATE_TIME)
+                            scope.launch {
+                                // Inputs, well data and results are read together, so the report never pairs
+                                // inputs from after an edit with results from before it.
+                                val typed = vm.sheetInputs
+                                val data = vm.data
+                                runCatching {
+                                    val fresh = vm.evaluate(cells)
+                                    check(fresh.isNotEmpty()) { "sheet did not evaluate" }
+                                    val report = Reports.build(spec, state.reportSource(fresh, typed, data), spec.title, well, generated)
+                                    val file = withContext(Dispatchers.IO) { ReportPdf.write(context.cacheDir, report) }
+                                    ReportPdf.share(context, file, report)
+                                }.onFailure {
+                                    if (it is CancellationException) throw it
+                                    Toast.makeText(context, "Could not share the report", Toast.LENGTH_SHORT).show()
+                                }
+                            }
                         }
-                    }
-                })
-            }
-            row {
-                TextRow("Reset this calculator", "Workbook values", valueColor = c.red, onClick = {
-                    haptics.heavy()
-                    // A focused box keeps showing what was typed; release it so every box shows the restored value.
-                    focus.clearFocus()
-                    vm.resetCells(cells)
-                })
+                    })
+                }
+                row {
+                    TextRow("Reset this calculator", "Workbook values", valueColor = c.red, onClick = {
+                        haptics.heavy()
+                        // A focused box keeps showing what was typed; release it so every box shows the restored value.
+                        focus.clearFocus()
+                        vm.resetCells(cells)
+                    })
+                }
             }
         }
     }
@@ -396,7 +421,7 @@ private fun InputRow(label: String, unit: String?, hint: String?, kind: String, 
                 MenuRow(label, choices, choices.getOrNull(selected) ?: text, { it }, { state.setChoice(ref, it) }, sub = hint)
             }
         }
-        "text" -> TextFieldRow(label, (current as? CellValue.Text)?.s ?: (current as? CellValue.Num)?.let { current.display(4) } ?: "", { state.setText(ref, it) }, maxLength = 40)
+        "text" -> TextFieldRow(label, current.textInputText(), { state.setText(ref, it) }, maxLength = 40)
         "datetime" -> DateTimeRow(label, current.number()) { state.setNumber(ref, it) }
         else -> OptionalNumberRow(label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked)
     }

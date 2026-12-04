@@ -118,6 +118,29 @@ class ReportTest {
     }
 
     @Test
+    fun aCardRowShowsItsUnitOnlyBesideANumber() {
+        val spec = SheetSpecs.parse(
+            """{"sheet": "S", "id": "s", "title": "S", "blurb": "b", "group": "Tools & reference",
+                "sections": [{"items": [{"type": "table", "layout": "cards", "firstRow": 3, "lastRow": 5,
+                  "columns": [{"col": "A", "head": "Depth", "unit": "ft"}, {"col": "B", "head": "Note", "kind": "text"}]}]}]}""",
+        )
+        val values = mapOf(
+            CellRef("S", "A3") to CellValue.Err("#DIV/0!"), CellRef("S", "A4") to CellValue.Blank, CellRef("S", "A5") to CellValue.Num(5.0),
+        )
+        val formulas = mapOf(CellRef("S", "A3") to "1/0", CellRef("S", "A4") to "A1", CellRef("S", "A5") to "2+3")
+        val kinds = mutableListOf<String>()
+        val source = ReportSource(
+            values, mapOf(CellRef("S", "B3") to CellValue.Num(0.12345)), formulas, { false }, ::showResult,
+            { v, kind -> kinds += kind; showInput(v, kind) },
+        )
+        val cards = Reports.build(spec, source, "S", "Well 1", "now").sections.single().blocks.filterIsInstance<ReportBlock.Rows>()
+        assertEquals(listOf("#DIV/0!", Reports.EMPTY, "5.00"), cards.map { it.rows.first().value })
+        assertEquals(listOf(null, null, "ft"), cards.map { it.rows.first().unit })
+        // The text cell is asked for as a table text cell, which keeps a number as typed.
+        assertTrue(kinds.all { it == "choice" })
+    }
+
+    @Test
     fun aChartKeepsItsSeriesAndAxisLabels() {
         val (spec, r) = report("liner-kill-sheet")
         val chart = spec.sections.flatMap { it.items }.filterIsInstance<Chart>().single()

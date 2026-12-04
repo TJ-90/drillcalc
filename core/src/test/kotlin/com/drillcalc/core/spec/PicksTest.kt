@@ -169,6 +169,47 @@ class PicksTest {
     }
 
     @Test
+    fun choosingTheSizeThenTheRatingGivesTheFlangeTheSlideRuleReads() {
+        val start = real.choicesOf(real.rowOf(calc.value(CellRef("Sheet1", "B69"))))
+        val sized = real.select(0, t("21.1/4"), start)
+        val row = real.select(1, n(5000.0), real.choicesOf(sized))
+        assertEquals(62.0, (real.valueAt(row!!) as CellValue.Num).v, 0.0)
+        val chosen = wb.calc(mapOf(CellRef("Sheet1", "B69") to real.valueAt(row)))
+        assertEquals(345.0, (chosen.value(CellRef("Flange-Slide rule", "D4")) as CellValue.Num).v, 0.0)
+    }
+
+    @Test
+    fun aNineInchFlangeComesInTheseRatings() {
+        val ratings = real.options(1, listOf(n(9.0), null)).map { (it as CellValue.Num).v }
+        assertEquals(listOf(2000.0, 3000.0, 5000.0, 10000.0, 15000.0), ratings)
+    }
+
+    @Test
+    fun theSizeMenuReadsSmallestFirst() {
+        val sizes = real.options(0, listOf(null, null)).map { optionNumber(it)!! }
+        assertEquals(sizes.sorted(), sizes)
+        val text = real.options(0, listOf(null, null)).map { it.display() }
+        assertTrue(text.indexOf("3.1/16") < text.indexOf("3.1/8"))
+        assertTrue(text.indexOf("20.3/4") < text.indexOf("21.1/4"))
+    }
+
+    private fun CellValue.display() = (this as? CellValue.Text)?.s ?: (this as CellValue.Num).v.toString().removeSuffix(".0")
+
+    @Test
+    fun optionsAreOrderedByWhatTheyMeanWhenEveryOneIsANumber() {
+        fun order(vararg o: CellValue) = orderByMeaning(o.toList()).map { it.display() }
+        // 7.1/16 is 7 + 1/16, as the slide rule writes it; plain numbers and numbers typed as text mix freely.
+        assertEquals(listOf("3.1/16", "3.1/8", "7.1/16", "9", "11", "13.5/8", "20.3/4", "21.1/4"), order(t("3.1/8"), t("21.1/4"), t("3.1/16"), n(11.0), t("20.3/4"), t("7.1/16"), n(9.0), t("13.5/8")))
+        assertEquals(listOf("2000", "3000", "10000", "15000"), order(n(10000.0), t("2000"), n(15000.0), n(3000.0)))
+        // One entry that is no number leaves the table's order alone, and so does an empty list.
+        assertEquals(listOf("B", "A", "10"), order(t("B"), t("A"), n(10.0)))
+        assertEquals(listOf("2.x/4", "1"), order(t("2.x/4"), n(1.0)))
+        assertEquals(emptyList<String>(), order())
+        // A fraction over zero is no number.
+        assertEquals(listOf("5.1/0", "1"), order(t("5.1/0"), n(1.0)))
+    }
+
+    @Test
     fun aReportShowsTheChosenValuesAsInputs() {
         val source = ReportSource(
             values, emptyMap(), values.mapValues { null }, { false },

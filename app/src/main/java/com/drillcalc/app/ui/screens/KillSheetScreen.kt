@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.ui.components.SegmentedControl
@@ -37,15 +38,22 @@ fun killSheetReason(d: WellData): String = "${killSheetBasis(d)} · from Well & 
 @Composable
 fun KillSheetScreen(initial: KillSheet, vm: AppViewModel, onBack: () -> Unit) {
     val c = Theme.colors
+    val focus = LocalFocusManager.current
     var shown by rememberSaveable { mutableStateOf(initial) }
     val suggested = KillSheet.pick(vm.data)
     val spec = SheetSpecs.byId(shown.id) ?: return
 
+    // SheetScreen starts the rows of each sheet afresh; the control sits in its header, outside that, so its
+    // thumb still slides.
     SheetScreen(spec, vm, onBack, entry = Modules.Kill) {
         Column(Modifier.padding(horizontal = Dimens.screenPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SegmentedControl(
                 KillSheet.entries.map { it.label }, shown.ordinal,
-                { shown = KillSheet.entries[it] }, Modifier.fillMaxWidth(),
+                {
+                    // A focused box would otherwise keep its keyboard on a row of the old sheet.
+                    focus.clearFocus()
+                    shown = KillSheet.entries[it]
+                }, Modifier.fillMaxWidth(),
             )
             Text(
                 if (shown == suggested) "Chosen from Well & Hole: ${killSheetBasis(vm.data).lowercase()}."
