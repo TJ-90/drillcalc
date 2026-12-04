@@ -126,9 +126,10 @@ class SheetSpecsTest {
                     if (values[spec.ref(item.cell)] !is CellValue.Num) problems += "${spec.id} ${item.cell}: takes a well value but holds no number"
                 }
                 is Bore -> {
-                    val scene = item.scene(spec, values)
-                    if (scene == null) problems += "${spec.id}: bore at ${item.bottom} cannot be drawn from the workbook's example"
-                    else if (scene.fluids.size != item.fluids.size) problems += "${spec.id}: bore at ${item.bottom} drops a fluid on the workbook's example"
+                    // Every address holds a depth, and the example gives something to draw. A fluid may have no
+                    // height in the example (a job with no lead slurry), so not every fluid need appear.
+                    item.cells().filter { values[spec.ref(it)] !is CellValue.Num }.forEach { problems += "${spec.id}: bore cell $it holds no number" }
+                    if (item.scene(spec, values) == null) problems += "${spec.id}: bore at ${item.bottom} cannot be drawn from the workbook's example"
                 }
                 else -> Unit
             }

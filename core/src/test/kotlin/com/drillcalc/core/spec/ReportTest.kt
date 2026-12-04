@@ -41,7 +41,10 @@ class ReportTest {
         return spec to Reports.build(spec, source, spec.title, "Well 1", "2026-12-03 10:00", expanded = spec.sections.indices.toSet())
     }
 
-    private fun Report.rows(): List<ReportRow> = sections.flatMap { it.blocks }.filterIsInstance<ReportBlock.Rows>().flatMap { it.rows }
+    /** The sections that come from the spec's own, without the key results that repeat some of their rows first. */
+    private fun Report.sheetSections(): List<ReportSection> = sections.filter { it.title != SheetSpec.KEY_TITLE }
+
+    private fun Report.rows(): List<ReportRow> = sheetSections().flatMap { it.blocks }.filterIsInstance<ReportBlock.Rows>().flatMap { it.rows }
 
     @Test
     fun headerCarriesTheCallersTextsAndTheSpecNotes() {
@@ -58,8 +61,12 @@ class ReportTest {
     @Test
     fun sectionsKeepTheSpecsOrderAndTitles() {
         val (spec, r) = report("kick-tolerance")
-        assertEquals(spec.sections.map { it.title }, r.sections.map { it.title })
-        assertEquals(spec.sections.map { it.footer }, r.sections.map { it.footer })
+        // A section that is only a drawing prints nothing, and the key results come before every section.
+        val printed = spec.sections.filter { section -> section.items.any { it !is Bore && it !is Plug } }
+        assertEquals(printed.map { it.title }, r.sheetSections().map { it.title })
+        assertEquals(printed.map { it.footer }, r.sheetSections().map { it.footer })
+        assertEquals(SheetSpec.KEY_TITLE, r.sections.first().title)
+        assertEquals(spec.key.size, r.sections.first().blocks.filterIsInstance<ReportBlock.Rows>().single().rows.size)
     }
 
     @Test
