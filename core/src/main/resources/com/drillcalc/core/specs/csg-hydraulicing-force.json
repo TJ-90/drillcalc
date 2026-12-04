@@ -27,13 +27,13 @@
       "title": "Mud and cement",
       "items": [
         {"type": "in", "cell": "B16", "label": "Mud weight in well", "unit": "ppg", "well": "D3"},
-        {"type": "out", "cell": "B17", "label": "Buoyancy factor, mud", "dp": 2, "detail": true},
+        {"type": "out", "cell": "B17", "label": "Buoyancy factor, mud", "dp": 2},
         {"type": "in", "cell": "B10", "label": "Lead slurry length", "unit": "ft"},
         {"type": "in", "cell": "B11", "label": "Lead slurry weight", "unit": "ppg"},
-        {"type": "out", "cell": "B12", "label": "Buoyancy factor, lead slurry", "dp": 2, "detail": true},
+        {"type": "out", "cell": "B12", "label": "Buoyancy factor, lead slurry", "dp": 2},
         {"type": "in", "cell": "B13", "label": "Tail slurry length", "unit": "ft"},
         {"type": "in", "cell": "B14", "label": "Tail slurry weight", "unit": "ppg"},
-        {"type": "out", "cell": "B15", "label": "Buoyancy factor, tail slurry", "dp": 2, "detail": true},
+        {"type": "out", "cell": "B15", "label": "Buoyancy factor, tail slurry", "dp": 2},
         {"type": "in", "cell": "B18", "label": "Max circulating pump pressure", "unit": "psi"}
       ]
     },
