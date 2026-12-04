@@ -101,10 +101,9 @@
     },
     {
       "title": "Model settings",
-      "detail": true,
       "items": [
-        {"type": "in", "cell": "B25", "label": "Laminar limit (Reynolds)", "hint": "Leave default"},
-        {"type": "in", "cell": "B26", "label": "Turbulent limit (Reynolds)", "hint": "Leave default"},
+        {"type": "in", "cell": "B25", "label": "Laminar limit (Reynolds)", "hint": "Leave default", "detail": true},
+        {"type": "in", "cell": "B26", "label": "Turbulent limit (Reynolds)", "hint": "Leave default", "detail": true},
         {"type": "in", "cell": "B116", "label": "Surface equipment case", "kind": "choice", "choices": ["0", "1", "2", "3", "4"], "hint": "0 = ignore, 1–4 per HYDMOD3"},
         {"type": "out", "cell": "B118", "label": "Surface loss coefficient c", "unit": "psi/gpm^1.8", "dp": 6}
       ]
