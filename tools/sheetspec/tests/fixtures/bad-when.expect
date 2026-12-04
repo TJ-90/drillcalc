@@ -1,0 +1,11 @@
+# exit: 1
+ERROR bad-when B20 .*when: B20 is not a formula
+ERROR bad-when B49 .*"is" needs at least one entry
+ERROR bad-when B61 .*"INVALD" does not start any text the formula of B61 can give
+ERROR bad-when B61 .*when: unknown key "equals"
+ERROR bad-when B9 .*shoe: a plug depth must be a number, saved value is 'No'
+ERROR bad-when b20 .*bottom: "b20" is not a valid A1 address
+ERROR bad-when - .*missing required key "topPipeIn"
+! ERROR bad-when B79
+! ERROR bad-when B85
+! ERROR bad-when B7 

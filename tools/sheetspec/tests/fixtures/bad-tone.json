@@ -1,0 +1,37 @@
+{
+ "sheet": "Hole Cleaning",
+ "id": "bad-tone",
+ "title": "Hole Cleaning",
+ "blurb": "Test fixture",
+ "group": "Hydraulics & hole cleaning",
+ "hero": {"cell": "H19", "label": "Critical flow rate", "detail": true},
+ "sections": [
+  {
+   "title": "S",
+   "items": [
+    {"type": "out", "cell": "H24", "label": "Typo", "tone": {"good": ["GOD"], "bad": ["POOR"]}},
+    {"type": "out", "cell": "H29", "label": "Twice", "tone": {"good": ["OK"], "bad": ["ok", "LOW"]}},
+    {"type": "out", "cell": "H13", "label": "Example uncoloured", "tone": {"good": ["YES"]}},
+    {"type": "out", "cell": "H22", "label": "Empty", "tone": {}},
+    {"type": "out", "cell": "H6", "label": "Constant", "tone": {"cell": "C9", "good": [">0"]}},
+    {"type": "out", "cell": "H11", "label": "Blank entry", "tone": {"good": [" "]}},
+    {"type": "out", "cell": "H18", "label": "Fine", "tone": {"cell": "H24", "good": ["GOOD", "ADEQUATE"], "warn": ["MARGINAL"], "bad": ["POOR"]}},
+    {"type": "out", "cell": "H31", "label": "Fine number", "tone": {"good": [">0"], "bad": ["<= 0"]}},
+    {"type": "out", "cell": "H36", "label": "Strong working", "strong": true, "detail": true}
+   ]
+  },
+  {
+   "detail": true,
+   "items": [{"type": "out", "cell": "H40", "label": "No title"}]
+  },
+  {
+   "title": "All working",
+   "items": [{"type": "out", "cell": "H46", "label": "A", "detail": true}, {"type": "in", "cell": "H38", "label": "B", "detail": true}]
+  },
+  {
+   "title": "Folded warning",
+   "detail": true,
+   "items": [{"type": "check", "cell": "AA1"}, {"type": "out", "cell": "H41", "label": "Working"}]
+  }
+ ]
+}

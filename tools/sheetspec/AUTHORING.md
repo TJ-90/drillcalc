@@ -23,7 +23,8 @@ Done = `validate.py --strict <spec>` exits 0 AND the preview reads right. Do not
 
 ## Schema in brief
 
-Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`. Unknown keys are errors.
+Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`, `check`, `pick`, `plug`. Unknown keys
+are errors.
 - `in` {cell, label, unit?, kind?, choices?, hint?} : user-typed. The cell must be a constant, blank, or a formula
   with no cell references (`=(10*93)+(7*93)`). kind: number (default) | text | choice | datetime.
   `choice` needs `choices`, and a text value in the workbook must be one of them. Use it where the sheet has a dropdown.
@@ -41,6 +42,20 @@ Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`.
 - `pick` {cell, label, value, by[{label, range, unit?}]} : an input chosen from a table instead of typed. `value` is
   the column whose entry goes in the cell; each `by` column is one picker, narrowing the rows left by the ones
   before it. All ranges the same length; `Sheet!A2:A66` names another sheet.
+- `tone` on an `out` or the hero {cell?, good?, warn?, bad?} : colours the result green, amber or red by a verdict the
+  workbook already gives. Each list holds what the judged cell reads as: the start of its text (`"POOR"` fits
+  `POOR - INCREASE GPM`), a comparison for a number (`">0"`, `"<=1.2"`), or `"*"` for any other text. `cell` names
+  the cell judged when it is not the result's own (a ratio coloured by the status cell beside it). Never invent a
+  threshold: use a verdict formula, a rule from the sheet's conditional formatting, or a `check` cell. Green means
+  the workbook says good, not that nothing was flagged.
+- `detail: true` on an `in`, `out` or `link` : working (a capacity, a buoyancy factor, a conversion constant). It
+  folds behind "Show working" at the foot of its card. On a section, the whole section folds to a row with its
+  title (a table of capacities, a reference table). Keep what the engineer acts on or checks against the rig:
+  volumes to pump, strokes, pressures, depths, times, verdicts. A `detail` section needs a title and holds no `check`.
+- `when` on a section {cell, is[]} : the section shows only while the cell reads as one of the entries (written as
+  tone entries are). For a sheet that works several cases side by side and marks one `VALID`.
+- `plug` {shoe, bottom, top, topPipeIn} : a drawing of a balanced cement plug from four depth cells: the casing
+  shoe, the plug's base, its top with the pipe out and its top with the pipe in.
 - `hero` is one `out` item, shown large at the top. It needs a numeric saved value. Omit `"type"` inside hero.
 - Cells are A1 addresses on `sheet`. `"Other Sheet!B7"` addresses another sheet.
 - `dp` = decimals shown. Take it from the sheet's number format (`[0.00]` in the dump = 2). Default 2.

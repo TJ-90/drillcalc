@@ -1,0 +1,19 @@
+{
+ "sheet": "Balanced Cement Plug",
+ "id": "bad-when",
+ "title": "Balanced Cement Plug",
+ "blurb": "Test fixture",
+ "group": "Cementing",
+ "sections": [
+  {"title": "Constant", "when": {"cell": "B20", "is": ["VALID"]}, "items": [{"type": "out", "cell": "B50", "label": "A"}]},
+  {"title": "No entries", "when": {"cell": "B49", "is": []}, "items": [{"type": "out", "cell": "B51", "label": "B"}]},
+  {"title": "Typo", "when": {"cell": "B61", "is": ["INVALD"]}, "items": [{"type": "out", "cell": "B66", "label": "C"}]},
+  {"title": "Unknown key", "when": {"cell": "B61", "equals": "VALID"}, "items": [{"type": "out", "cell": "B67", "label": "D"}]},
+  {"title": "Fine", "when": {"cell": "B79", "is": ["VALID"]}, "items": [
+    {"type": "out", "cell": "B80", "label": "E"},
+    {"type": "plug", "shoe": "B7", "bottom": "B20", "top": "B45", "topPipeIn": "B85"}]},
+  {"title": "Bad plug", "items": [
+    {"type": "plug", "shoe": "B9", "bottom": "b20", "top": "B45", "topPipeIn": "B55"},
+    {"type": "plug", "shoe": "B7", "bottom": "B20", "top": "B45"}]}
+ ]
+}

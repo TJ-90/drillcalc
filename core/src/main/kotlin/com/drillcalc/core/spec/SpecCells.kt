@@ -35,10 +35,17 @@ private fun columnLetters(number: Int): String {
 
 /** Every cell a spec shows, so they can be evaluated in one pass. */
 fun SheetSpec.cells(): List<CellRef> = buildList {
-    hero?.let { add(ref(it.cell)) }
+    hero?.let { h ->
+        add(ref(h.cell))
+        h.tone?.cell?.let { add(ref(it)) }
+    }
+    for (section in sections) section.whenIs?.let { add(ref(it.cell)) }
     for (section in sections) for (item in section.items) when (item) {
         is Input -> add(ref(item.cell))
-        is Output -> add(ref(item.cell))
+        is Output -> {
+            add(ref(item.cell))
+            item.tone?.cell?.let { add(ref(it)) }
+        }
         is Link -> add(ref(item.cell))
         is Check -> add(ref(item.cell))
         is Pick -> {
@@ -51,6 +58,7 @@ fun SheetSpec.cells(): List<CellRef> = buildList {
             addAll(range(item.x))
             item.series.forEach { addAll(range(it.range)) }
         }
+        is Plug -> listOf(item.shoe, item.bottom, item.top, item.topPipeIn).forEach { add(ref(it)) }
         is Note -> Unit
     }
 }.distinct()

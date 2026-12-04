@@ -11,7 +11,8 @@ possible bug: a drilling engineer acts on what the screen shows.
     (two-way map between `WellData` and INPUT DATA cells), `SheetInputs` (saved inputs).
   - `spec/` — `SheetSpec` model. One JSON spec per sheet in `core/src/main/resources/com/drillcalc/core/specs/`.
     `Picks` resolves a `pick` item to a table row. `Reports.build` turns a spec and its cells into a `Report`,
-    the text a sheet screen shows in reading order.
+    the text a sheet screen shows in reading order. `ToneRule`, `Condition` and `PlugScene` decide a result's
+    colour, whether a section applies, and what the plug drawing shows.
   - `DrillCalc.kt`, `Model.kt` — hand-built engine and `WellData` model for the twelve "Essentials" screens.
   - `KillSheet.kt` — `KillSheet.pick` (which kill sheet a well needs) and `HomeEntries` (favourites and recents).
   - `Wells.kt` — the saved wells and their JSON (`WellsJson`), including the move from the single-well format.
@@ -19,8 +20,8 @@ possible bug: a drilling engineer acts on what the screen shows.
   - `core/src/main/resources/com/drillcalc/core/workbook/` — the exported workbook. Generated. Never edit by hand.
 - `app/` — Compose UI. `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/screens/KillSheetScreen.kt` wraps
   it for the three kill sheets. `ui/screens/WellsSheet.kt` switches, adds, renames and deletes wells.
-  `share/ReportPdf.kt` draws a `Report` as an A4 PDF and shares it. `ui/components/` holds shared rows and input
-  fields. `data/AppViewModel.kt` owns all state.
+  `share/ReportPdf.kt` draws a `Report` as an A4 PDF and shares it. `ui/viz/PlugDiagram.kt` draws a `PlugScene`.
+  `ui/components/` holds shared rows and input fields. `data/AppViewModel.kt` owns all state.
 - `tools/workbook/` — `fixes.py` (the corrections made to the workbook) and `fix.py` (applies them), plus the
   export, dump and scenario scripts. `original/` holds the workbook as received. `tools/sheetspec/` — spec
   validator, drafter, previewer. `tools/ci/` — wait for a CI build and drive a phone over adb.
@@ -51,7 +52,10 @@ possible bug: a drilling engineer acts on what the screen shows.
 - `WorkbookScenarioTest` — the engine against the workbook recalculated in LibreOffice with eleven sets of changed
   inputs.
 - `WellDataCellsTest` — the Essentials engine and the workbook formulas must agree on INPUT DATA.
-- `SheetSpecsTest` — every bundled spec loads and evaluates.
+- `SheetSpecsTest` — every bundled spec loads and evaluates; the balanced plug shows only the case the workbook
+  marks valid.
+- `ToneTest`, `PlugSceneTest` — result colours, sections shown for one case, folded working, and what the plug
+  drawing shows at each step.
 - `CheckTest`, `PicksTest`, `ReportTest` — the warnings a sheet raises, the row a `pick` writes, and the report
   a sheet prints.
 - `KillSheetTest` — the kill sheet chosen for a well, and favourites and recents. `WellsTest` — saved wells, their
@@ -87,6 +91,13 @@ possible bug: a drilling engineer acts on what the screen shows.
 - A warning is a workbook cell, not app logic: add a formula in column AA through `tools/workbook/fixes.py` that
   gives a sentence or `""`, and show it with a `check` item. Use `"level": "stop"` only for a well control hazard.
 - An input that is a row of a table is a `pick` item (flange by size, then rating), not a typed row number.
+- A result is coloured by a `tone`, which only maps a verdict the workbook gives (a formula's text, a rule from
+  its conditional formatting, a `check` cell) to green, amber or red. Never put a threshold in a spec or in app code.
+- Working (capacities, buoyancy factors, conversion constants) is marked `"detail": true` and folds behind "Show
+  working". Never fold a value the engineer acts on, and never fold anything on a kill sheet except its
+  intermediate tables.
+- A sheet that works several cases side by side shows one: give each case's section a `when` on the cell the
+  workbook marks `VALID`.
 - The three kill sheets are one home entry. `KillSheet.pick` in `core/` chooses the variant from the well data.
 - The PDF report holds what the screen shows and nothing else. Change what it says in `Reports.build`, which is
   tested; `ReportPdf` only draws.

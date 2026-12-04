@@ -18,12 +18,16 @@ from common import *  # noqa
 # schema mirror of SheetSpec.kt: field -> (python types, required)
 SPEC_F = {'sheet': (str, 1), 'id': (str, 1), 'title': (str, 1), 'blurb': (str, 1), 'group': (str, 1),
           'icon': (str, 0), 'tint': (str, 0), 'hero': (dict, 0), 'sections': (list, 1), 'notes': (list, 0)}
-SECTION_F = {'title': (str, 0), 'footer': (str, 0), 'items': (list, 1)}
+SECTION_F = {'title': (str, 0), 'footer': (str, 0), 'items': (list, 1), 'when': (dict, 0), 'detail': (bool, 0)}
+WHEN_F = {'cell': (str, 1), 'is': (list, 1)}
 INPUT_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'kind': (str, 0),
-           'choices': (list, 0), 'hint': (str, 0)}
+           'choices': (list, 0), 'hint': (str, 0), 'detail': (bool, 0)}
 OUTPUT_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'dp': (int, 0),
-            'strong': (bool, 0), 'hint': (str, 0)}
-LINK_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'dp': (int, 0), 'override': (bool, 0)}
+            'strong': (bool, 0), 'hint': (str, 0), 'tone': (dict, 0), 'detail': (bool, 0)}
+TONE_F = {'cell': (str, 0), 'good': (list, 0), 'warn': (list, 0), 'bad': (list, 0)}
+TONES = ('bad', 'warn', 'good')         # worst first: between equal fits the worse tone wins, as in ToneRule.of
+LINK_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'dp': (int, 0), 'override': (bool, 0),
+          'detail': (bool, 0)}
 TABLE_F = {'type': (str, 0), 'columns': (list, 1), 'firstRow': (int, 1), 'lastRow': (int, 1), 'layout': (str, 0),
            'grow': (bool, 0), 'titleColumn': (str, 0), 'readOnly': (bool, 0), 'trim': (bool, 0)}
 COLUMN_F = {'col': (str, 1), 'head': (str, 1), 'unit': (str, 0), 'dp': (int, 0), 'kind': (str, 0), 'choices': (list, 0)}
@@ -33,8 +37,31 @@ SERIES_F = {'range': (str, 1), 'label': (str, 1)}
 CHECK_F = {'type': (str, 0), 'cell': (str, 1), 'level': (str, 0)}
 PICK_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'value': (str, 1), 'by': (list, 1)}
 BY_F = {'label': (str, 1), 'range': (str, 1), 'unit': (str, 0)}
+PLUG_F = {'type': (str, 0), 'shoe': (str, 1), 'bottom': (str, 1), 'top': (str, 1), 'topPipeIn': (str, 1)}
 ITEM_F = {'in': INPUT_F, 'out': OUTPUT_F, 'link': LINK_F, 'table': TABLE_F, 'note': NOTE_F, 'chart': CHART_F,
-          'check': CHECK_F, 'pick': PICK_F}
+          'check': CHECK_F, 'pick': PICK_F, 'plug': PLUG_F}
+
+# An entry of a tone or a "when": a comparison for a number, "*" for any text, else the start of the cell's text.
+COMPARISON = re.compile(r'^(<=|>=|<>|<|>|=)\s*(-?\d+(?:\.\d+)?)$')
+STRING = re.compile(r'"((?:[^"]|"")*)"')
+OPS = {'<': lambda v, n: v < n, '<=': lambda v, n: v <= n, '>': lambda v, n: v > n, '>=': lambda v, n: v >= n,
+       '=': lambda v, n: v == n, '<>': lambda v, n: v != n}
+
+
+def entry_rank(entry, value):
+    """Match.rank in SheetSpec.kt: None when the entry does not fit the value, else how closely it does."""
+    e = entry.strip()
+    m = COMPARISON.match(e)
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return 1 if m and OPS[m.group(1)](value, float(m.group(2))) else None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text or not e or m:
+            return None
+        if e == '*':
+            return 0
+        return len(e) if text.lower().startswith(e.lower()) else None
+    return None
 
 CAP = 40
 
@@ -418,6 +445,86 @@ def validate_spec(path, wb, strict, refidx):
         if blank_cols and len(blank_cols) == len(cols):
             rep.err(f'{blank_cols[0]}{fr}:{blank_cols[-1]}{lr}', f'{where}: no column has a non-blank cell in rows {fr}-{lr}')
 
+    def check_entries(entries, where, cell, sh, a):
+        """Entries of a tone or a "when" against the formula of the cell they judge."""
+        ok = True
+        texts = [t.replace('""', '"').strip().lower() for t in STRING.findall(sh.f.get(a) or '')]
+        for e in entries:
+            if not isinstance(e, str) or not e.strip():
+                rep.err(cell, f'{where}: entries must be non-empty strings, got {e!r}')
+                ok = False
+            elif e.strip() != '*' and not COMPARISON.match(e.strip()) and not any(t.startswith(e.strip().lower()) for t in texts):
+                rep.err(cell, f'{where}: "{e}" does not start any text the formula of {a} can give '
+                              f'({", ".join(sorted(set(repr(t) for t in texts if t))) or "it gives no text"})')
+                ok = False
+        return ok
+
+    def check_tone(it, where):
+        """A result coloured by a verdict the workbook gives: text it starts with, or a comparison for a number."""
+        tone = it.get('tone')
+        if tone is None or not check_fields(rep, where + '.tone', tone, TONE_F, it.get('cell')):
+            return
+        judged = tone.get('cell') or it.get('cell')
+        r = ctx.loc(judged, where + '.tone')
+        if not r:
+            return
+        sh, a = r
+        if sh.kind(a) != 'formula':
+            rep.err(judged, f'{where}.tone: {judged} is not a formula; a tone follows a verdict the workbook calculates')
+            return
+        mark(sh, a, 'tone')
+        lists = {t: tone.get(t) or [] for t in TONES}
+        if not any(lists.values()):
+            rep.err(judged, f'{where}.tone: needs at least one of good, warn, bad')
+            return
+        seen = {}
+        for t in TONES:
+            if not check_entries(lists[t], f'{where}.tone.{t}', judged, sh, a):
+                return
+            for e in lists[t]:
+                k = e.strip().lower()
+                if k in seen:
+                    rep.err(judged, f'{where}.tone: "{e}" is listed under both {seen[k]} and {t}')
+                seen[k] = t
+        val = sh.value(a)
+        fits = [(entry_rank(e, val), t) for t in TONES for e in lists[t] if entry_rank(e, val) is not None]
+        has_text = any(e.strip() != '*' and not COMPARISON.match(e.strip()) for t in TONES for e in lists[t])
+        if isinstance(val, str) and val.strip() and has_text and not fits:
+            rep.warn(judged, f'{where}.tone: the saved value "{val}" fits no entry, so the workbook\'s own example would be uncoloured')
+
+    def check_when(sec, where):
+        """A section for one case: on screen only while its cell reads as one of the entries."""
+        cond = sec.get('when')
+        if cond is None or not check_fields(rep, where + '.when', cond, WHEN_F, cond.get('cell') if isinstance(cond, dict) else None):
+            return
+        r = ctx.loc(cond['cell'], where + '.when')
+        if not r:
+            return
+        sh, a = r
+        if sh.kind(a) != 'formula':
+            rep.err(cond['cell'], f'{where}.when: {cond["cell"]} is not a formula; a case is chosen by a cell the workbook calculates')
+            return
+        mark(sh, a, 'when')
+        if not cond['is']:
+            rep.err(cond['cell'], f'{where}.when: "is" needs at least one entry')
+        check_entries(cond['is'], f'{where}.when.is', cond['cell'], sh, a)
+
+    def check_plug(it, where):
+        """A plug drawing: four cells that each hold a depth."""
+        for k in ('shoe', 'bottom', 'top', 'topPipeIn'):
+            r = ctx.loc(it.get(k), f'{where}.{k}')
+            if not r:
+                continue
+            sh, a = r
+            val = sh.value(a)
+            if not isinstance(val, (int, float)) or isinstance(val, bool):
+                rep.err(it.get(k), f'{where}.{k}: a plug depth must be a number, saved value is {val!r}')
+            mark(sh, a, 'plug')
+
+    def check_detail(it, where):
+        if it.get('detail') and it.get('strong'):
+            rep.warn(it.get('cell'), f'{where}: a strong result is not working; drop "detail" or "strong"')
+
     def check_range(text, where):
         """'B15:B45' (optionally 'Sheet!B15:B45') -> (sheet, [addrs]) or None."""
         sh, t = sheet, text
@@ -508,6 +615,9 @@ def validate_spec(path, wb, strict, refidx):
             rep.err(hero.get('cell'), f'hero: type must be "out", got "{hero.get("type")}"')
         if check_fields(rep, 'hero', hero, OUTPUT_F):
             check_out(hero, 'hero', hero=True)
+            check_tone(hero, 'hero')
+            if hero.get('detail'):
+                rep.err(hero.get('cell'), 'hero: the headline result cannot be "detail"')
 
     # ---- sections
     secs = spec.get('sections') if isinstance(spec.get('sections'), list) else []
@@ -519,6 +629,14 @@ def validate_spec(path, wb, strict, refidx):
             continue
         if not sec['items']:
             rep.err(None, f'{sw}: section has no items')
+        check_when(sec, sw)
+        if sec.get('detail') and not (sec.get('title') or '').strip():
+            rep.err(None, f'{sw}: a "detail" section folds to its title, so it needs one')
+        rows = [it for it in sec['items'] if isinstance(it, dict)]
+        if rows and not sec.get('detail') and all(it.get('detail') is True for it in rows):
+            rep.err(None, f'{sw}: every item is "detail"; mark the section "detail" instead, so it folds to its title')
+        if sec.get('detail') and any(isinstance(it, dict) and it.get('type') == 'check' for it in sec['items']):
+            rep.err(None, f'{sw}: a "detail" section cannot hold a check; a folded warning would not be seen')
         for ii, it in enumerate(sec['items']):
             w = f'{sw}.items[{ii}]'
             if not isinstance(it, dict):
@@ -534,8 +652,12 @@ def validate_spec(path, wb, strict, refidx):
                 check_in(it, w)
             elif t == 'out':
                 check_out(it, w)
+                check_tone(it, w)
+                check_detail(it, w)
             elif t == 'link':
                 check_link(it, w)
+            elif t == 'plug':
+                check_plug(it, w)
             elif t == 'table':
                 check_table(it, w)
             elif t == 'chart':

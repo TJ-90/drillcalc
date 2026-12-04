@@ -37,7 +37,8 @@ class ReportTest {
         val values = spec.cells().associateWith { calc.value(it) }
         val formulas = spec.cells().associateWith { wb.formula(it) }
         val source = ReportSource(values, typed, formulas, { WellDataCells.isEditable(WellData(), it) }, ::showResult, ::showInput)
-        return spec to Reports.build(spec, source, spec.title, "Well 1", "2026-12-03 10:00")
+        // Every section's working is opened, so a report holds all the spec's rows; ToneTest covers the folded ones.
+        return spec to Reports.build(spec, source, spec.title, "Well 1", "2026-12-03 10:00", expanded = spec.sections.indices.toSet())
     }
 
     private fun Report.rows(): List<ReportRow> = sections.flatMap { it.blocks }.filterIsInstance<ReportBlock.Rows>().flatMap { it.rows }

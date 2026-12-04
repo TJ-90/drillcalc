@@ -1,0 +1,14 @@
+# exit: 1
+ERROR bad-tone H19 hero: the headline result cannot be "detail"
+ERROR bad-tone H24 .*tone.good: "GOD" does not start any text the formula of H24 can give
+ERROR bad-tone H29 .*"OK" is listed under both bad and good
+WARN bad-tone H13 .*saved value "NO" fits no entry
+ERROR bad-tone H22 .*needs at least one of good, warn, bad
+ERROR bad-tone C9 .*C9 is not a formula
+ERROR bad-tone H11 .*entries must be non-empty strings
+WARN bad-tone H36 .*a strong result is not working
+ERROR bad-tone - sections\[1\]: a "detail" section folds to its title
+ERROR bad-tone - sections\[2\]: every item is "detail"; mark the section "detail" instead
+ERROR bad-tone - sections\[3\]: a "detail" section cannot hold a check
+! (ERROR|WARN) bad-tone H18
+! (ERROR|WARN) bad-tone H31

@@ -34,8 +34,8 @@ sealed interface ReportBlock {
     data class Text(val text: String) : ReportBlock
 }
 
-/** [input] marks a value the user can type (a blue box on screen); everything else is a result. */
-data class ReportRow(val label: String, val value: String, val unit: String?, val input: Boolean, val hint: String? = null)
+/** [input] marks a value the user can type (a blue box on screen); everything else is a result. [tone] colours a result as the screen does. */
+data class ReportRow(val label: String, val value: String, val unit: String?, val input: Boolean, val hint: String? = null, val tone: Tone? = null)
 
 data class ReportWarning(val level: CheckLevel, val message: String)
 
@@ -67,39 +67,49 @@ object Reports {
     /** What a cell with nothing to show reads as. */
     const val EMPTY = "—"
 
-    fun build(spec: SheetSpec, source: ReportSource, title: String, well: String, generated: String): Report =
-        Report(
+    /**
+     * The report of what the screen shows: sections whose case does not apply are left out, and so is working,
+     * except in the sections the user has opened ([expanded], by position in the spec).
+     */
+    fun build(spec: SheetSpec, source: ReportSource, title: String, well: String, generated: String, expanded: Set<Int> = emptySet()): Report {
+        val onScreen = spec.sections.withIndex().filter { (i, section) -> section.applies(spec, source.values) && (!section.detail || i in expanded) }
+        return Report(
             title = title,
             well = well,
             generated = generated,
             hero = spec.hero?.let { h ->
                 val v = source.values[spec.ref(h.cell)]
                 val text = source.showResult(v, h.dp, "number")
-                ReportRow(h.label, text, h.unit?.takeIf { v is CellValue.Num }, input = false)
+                ReportRow(h.label, text, h.unit?.takeIf { v is CellValue.Num }, input = false, tone = h.toneOf(spec, source.values))
             },
-            warnings = spec.sections.flatMap { it.items }.filterIsInstance<Check>().mapNotNull { c ->
+            warnings = onScreen.flatMap { it.value.items }.filterIsInstance<Check>().mapNotNull { c ->
                 c.message(source.values[spec.ref(c.cell)])?.let { ReportWarning(c.level, it) }
             },
-            sections = spec.sections.map { section(spec, it, source) }.filter { it.blocks.isNotEmpty() },
+            sections = onScreen.map { (i, section) -> section(spec, section, source, working = i in expanded) }.filter { it.blocks.isNotEmpty() },
             notes = spec.notes,
         )
+    }
 
-    private fun section(spec: SheetSpec, section: Section, s: ReportSource): ReportSection {
+    private fun section(spec: SheetSpec, section: Section, s: ReportSource, working: Boolean): ReportSection {
         val blocks = mutableListOf<ReportBlock>()
         val rows = mutableListOf<ReportRow>()
         fun flush() {
             if (rows.isNotEmpty()) blocks += ReportBlock.Rows(rows.toList())
             rows.clear()
         }
-        for (item in section.items) when (item) {
+        for (item in section.items.filter { working || !it.isDetail }) when (item) {
             is Input -> rows += inputRow(item.label, item.unit, item.hint, item.kind, s.input(spec.ref(item.cell)), s)
             is Output -> {
                 val v = s.values[spec.ref(item.cell)]
                 val text = s.showResult(v, item.dp, "number")
-                rows += ReportRow(item.label, text, item.unit?.takeIf { v is CellValue.Num && text != EMPTY }, input = false, hint = item.hint)
+                rows += ReportRow(
+                    item.label, text, item.unit?.takeIf { v is CellValue.Num && text != EMPTY },
+                    input = false, hint = item.hint, tone = item.toneOf(spec, s.values),
+                )
             }
             is Link -> rows += linkRow(spec, item, s)
             is Check -> Unit      // shown at the top of a report, not among the rows
+            is Plug -> Unit       // a drawing of depths the rows already give
             is Pick -> {
                 flush()
                 blocks += pickRows(spec, item, s)

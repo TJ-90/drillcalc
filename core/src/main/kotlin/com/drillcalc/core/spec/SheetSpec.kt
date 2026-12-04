@@ -2,6 +2,7 @@ package com.drillcalc.core.spec
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import kotlinx.serialization.json.Json
 
@@ -35,12 +36,27 @@ data class SheetSpec(
     val notes: List<String> = emptyList(),
 )
 
+/**
+ * [whenIs] = shown only while a workbook cell says this case applies (a sheet that works three cases side by side
+ * shows the one the inputs select). [detail] = working: folded away behind its title until the user opens it.
+ */
 @Serializable
 data class Section(
     val title: String? = null,
     val footer: String? = null,
     val items: List<Item>,
-)
+    @SerialName("when") val whenIs: Condition? = null,
+    val detail: Boolean = false,
+) {
+    /** Whether the section is on screen for these values. Nothing is known before the sheet has been evaluated. */
+    fun applies(spec: SheetSpec, values: Map<CellRef, CellValue>): Boolean = whenIs?.holds(values[spec.ref(whenIs.cell)]) ?: true
+}
+
+/** True while [cell] reads as one of [entries], each written as a [ToneRule] entry is. */
+@Serializable
+data class Condition(val cell: String, @SerialName("is") val entries: List<String>) {
+    fun holds(value: CellValue?): Boolean = entries.any { Match.rank(it, value) != null }
+}
 
 @Serializable
 sealed interface Item
@@ -59,9 +75,14 @@ data class Input(
     val choices: List<String> = emptyList(),
     /** Small text under the label. */
     val hint: String? = null,
+    /** Working (a conversion factor nobody changes): folded behind "Show working". */
+    val detail: Boolean = false,
 ) : Item
 
-/** A calculated cell. dp = decimals shown (numbers only); strong = emphasised. */
+/**
+ * A calculated cell. dp = decimals shown (numbers only); strong = emphasised; tone = coloured by what the workbook
+ * says about it; detail = an intermediate step, folded behind "Show working".
+ */
 @Serializable
 @SerialName("out")
 data class Output(
@@ -71,7 +92,71 @@ data class Output(
     val dp: Int = 2,
     val strong: Boolean = false,
     val hint: String? = null,
-) : Item
+    val tone: ToneRule? = null,
+    val detail: Boolean = false,
+) : Item {
+    /** The colour this result earns for the sheet's current [values], or null for none. */
+    fun toneOf(spec: SheetSpec, values: Map<CellRef, CellValue>): Tone? = tone?.of(values[spec.ref(tone.cell ?: cell)])
+}
+
+/** What a result says about the job. The screen shows good in green, warn in amber and bad in red. */
+enum class Tone { GOOD, WARN, BAD }
+
+/**
+ * Colours a result by a verdict the workbook already gives; the app never judges a number itself. Each list holds
+ * what the judged cell reads as for that tone: the start of its text ("POOR" fits "POOR - INCREASE GPM", any case), a
+ * comparison for a number (">0", "<=1.2"), or "*" for any other text. [cell] is the cell judged when it is not the
+ * result's own (a flow ratio coloured by the status cell beside it). No fit, an empty cell or an error: no colour.
+ */
+@Serializable
+data class ToneRule(
+    val cell: String? = null,
+    val good: List<String> = emptyList(),
+    val warn: List<String> = emptyList(),
+    val bad: List<String> = emptyList(),
+) {
+    /** The closest fit wins ("OK" beats "*"); between equal fits the worse tone does. */
+    fun of(value: CellValue?): Tone? =
+        listOf(Tone.BAD to bad, Tone.WARN to warn, Tone.GOOD to good)
+            .flatMap { (tone, entries) -> entries.mapNotNull { e -> Match.rank(e, value)?.let { tone to it } } }
+            .maxByOrNull { it.second }?.first
+}
+
+/** How a [ToneRule] or [Condition] entry is read against a cell. */
+object Match {
+    const val ANY = "*"
+    private val COMPARE = Regex("""^(<=|>=|<>|<|>|=)\s*(-?\d+(?:\.\d+)?)$""")
+
+    fun isComparison(entry: String): Boolean = COMPARE.matches(entry.trim())
+
+    /** Null when [entry] does not fit [value]; otherwise how closely it does (a longer text fit is closer). */
+    fun rank(entry: String, value: CellValue?): Int? {
+        val e = entry.trim()
+        val compare = COMPARE.matchEntire(e)
+        return when (value) {
+            is CellValue.Num -> compare?.let { m -> 1.takeIf { holds(value.v, m.groupValues[1], m.groupValues[2].toDouble()) } }
+            is CellValue.Text -> {
+                val text = value.s.trim()
+                when {
+                    text.isEmpty() || e.isEmpty() || compare != null -> null
+                    e == ANY -> 0
+                    text.startsWith(e, ignoreCase = true) -> e.length
+                    else -> null
+                }
+            }
+            else -> null
+        }
+    }
+
+    private fun holds(v: Double, op: String, n: Double): Boolean = when (op) {
+        "<" -> v < n
+        "<=" -> v <= n
+        ">" -> v > n
+        ">=" -> v >= n
+        "=" -> v == n
+        else -> v != n
+    }
+}
 
 /**
  * A cell that only repeats a cell of another sheet (="INPUT DATA"!D15). Shown with a link mark;
@@ -86,6 +171,7 @@ data class Link(
     val unit: String? = null,
     val dp: Int = 2,
     val override: Boolean = false,
+    val detail: Boolean = false,
 ) : Item
 
 /**
@@ -184,6 +270,29 @@ data class Chart(
 
 @Serializable
 data class Series(val range: String, val label: String)
+
+/**
+ * A drawing of a cement plug set through open-ended pipe: the hole around the plug, the casing [shoe], the cement
+ * standing at [topPipeIn] while the pipe is in and settling to [top] once it is pulled. Each is a cell holding a
+ * depth; see [PlugScene] for what is drawn.
+ */
+@Serializable
+@SerialName("plug")
+data class Plug(val shoe: String, val bottom: String, val top: String, val topPipeIn: String) : Item {
+    fun scene(spec: SheetSpec, values: Map<CellRef, CellValue>): PlugScene? {
+        fun depth(cell: String) = (values[spec.ref(cell)] as? CellValue.Num)?.v
+        return PlugScene.of(depth(shoe), depth(bottom), depth(top), depth(topPipeIn))
+    }
+}
+
+/** An item that is working rather than something to act on. */
+val Item.isDetail: Boolean
+    get() = when (this) {
+        is Input -> detail
+        is Output -> detail
+        is Link -> detail
+        else -> false
+    }
 
 object Groups {
     const val WELL_CONTROL = "Well control"
