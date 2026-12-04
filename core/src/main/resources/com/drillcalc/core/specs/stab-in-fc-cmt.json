@@ -7,7 +7,15 @@
   "icon": "anchor",
   "tint": "purple",
   "hero": {"cell": "B62", "label": "Total cement required", "unit": "bbl", "dp": 1},
+  "key": ["G42", "G43", "B68", "B77", "B81", "B94"],
   "sections": [
+    {
+      "title": "Cement in the hole",
+      "footer": "Measured depths from the sheet. Widths are not to scale.",
+      "items": [
+        {"type": "bore", "bottom": "B10", "shoe": {"label": "Previous casing shoe", "depth": "B13"}, "string": {"label": "Casing", "bottom": "B11"}, "fluids": [{"label": "Lead slurry", "kind": "lead", "bottom": "B16", "top": "B14"}, {"label": "Tail slurry", "kind": "tail", "bottom": "B11", "top": "B16"}, {"label": "Shoe track", "kind": "tail", "bottom": "B11", "top": "B12", "where": "string", "callout": false}, {"label": "Rat hole", "kind": "tail", "bottom": "B10", "top": "B11", "where": "hole", "callout": false}], "marks": [{"label": "Float collar", "depth": "B12"}, {"label": "Casing shoe", "depth": "B11"}]}
+      ]
+    },
     {
       "title": "Job data",
       "items": [
@@ -19,10 +27,10 @@
     {
       "title": "Depths (MD)",
       "items": [
-        {"type": "in", "cell": "B10", "label": "Hole TD", "unit": "ft", "hint": "Bottom of rat hole"},
+        {"type": "in", "cell": "B10", "label": "Hole TD", "unit": "ft", "hint": "Bottom of rat hole", "well": "D4"},
         {"type": "in", "cell": "B11", "label": "Casing shoe", "unit": "ft", "hint": "Float shoe"},
         {"type": "in", "cell": "B12", "label": "Float collar and stab-in", "unit": "ft", "hint": "Seal bore the stinger stabs into"},
-        {"type": "in", "cell": "B13", "label": "Previous casing shoe", "unit": "ft", "hint": "Set 0 if there is no previous casing"},
+        {"type": "in", "cell": "B13", "label": "Previous casing shoe", "unit": "ft", "hint": "Set 0 if there is no previous casing", "well": "D9"},
         {"type": "in", "cell": "B14", "label": "Top of cement", "unit": "ft", "hint": "0 = returns to surface"},
         {"type": "in", "cell": "B15", "label": "Tail length above shoe", "unit": "ft", "hint": "Not used in SINGLE mode"},
         {"type": "out", "cell": "B16", "label": "Top of tail", "unit": "ft", "dp": 0, "hint": "Kept between top of cement and shoe"},
@@ -34,10 +42,10 @@
       "title": "Depths (TVD)",
       "footer": "TVD equals MD if the section is vertical. Float collar, top of cement and top of tail TVD drive the pressures.",
       "items": [
-        {"type": "in", "cell": "C10", "label": "Hole TD", "unit": "ft"},
+        {"type": "in", "cell": "C10", "label": "Hole TD", "unit": "ft", "well": "D5"},
         {"type": "in", "cell": "C11", "label": "Casing shoe", "unit": "ft"},
         {"type": "in", "cell": "C12", "label": "Float collar and stab-in", "unit": "ft"},
-        {"type": "in", "cell": "C13", "label": "Previous casing shoe", "unit": "ft"},
+        {"type": "in", "cell": "C13", "label": "Previous casing shoe", "unit": "ft", "well": "D10"},
         {"type": "in", "cell": "C14", "label": "Top of cement", "unit": "ft"},
         {"type": "out", "cell": "C16", "label": "Top of tail", "unit": "ft", "dp": 0}
       ]
@@ -47,9 +55,9 @@
       "items": [
         {"type": "in", "cell": "B22", "label": "Casing OD", "unit": "in"},
         {"type": "out", "cell": "C22", "label": "Casing ID", "unit": "in", "dp": 3},
-        {"type": "in", "cell": "B23", "label": "Previous casing OD", "unit": "in"},
-        {"type": "in", "cell": "C23", "label": "Previous casing ID", "unit": "in"},
-        {"type": "in", "cell": "C24", "label": "Open hole size", "unit": "in", "hint": "Bit size"},
+        {"type": "in", "cell": "B23", "label": "Previous casing OD", "unit": "in", "well": "D6"},
+        {"type": "in", "cell": "C23", "label": "Previous casing ID", "unit": "in", "well": "D8"},
+        {"type": "in", "cell": "C24", "label": "Open hole size", "unit": "in", "hint": "Bit size", "well": "D1"},
         {"type": "in", "cell": "B25", "label": "Lead open hole excess", "hint": "1.00 = 100%. Not used in SINGLE mode"},
         {"type": "in", "cell": "B26", "label": "Tail open hole excess", "hint": "In SINGLE mode this is the only excess used"},
         {"type": "in", "cell": "C26", "label": "Apply tail excess to rat hole", "kind": "choice", "choices": ["Y", "N"]}
@@ -86,7 +94,7 @@
     {
       "title": "Spacer, mud and displacement fluid",
       "items": [
-        {"type": "in", "cell": "B40", "label": "Mud density", "unit": "ppg", "hint": "In hole, ahead of the job"},
+        {"type": "in", "cell": "B40", "label": "Mud density", "unit": "ppg", "hint": "In hole, ahead of the job", "well": "D3"},
         {"type": "in", "cell": "B41", "label": "Spacer density", "unit": "ppg"},
         {"type": "in", "cell": "C41", "label": "Spacer volume", "unit": "bbl", "hint": "Pre-flush ahead"},
         {"type": "in", "cell": "B44", "label": "Displacement fluid density", "unit": "ppg"}
