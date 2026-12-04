@@ -62,8 +62,10 @@ def line(tag, label, value, unit, hint=None):
 
 
 def extras(it):
-    """What a preview cannot draw: a row that is folded as working, and what colours a result."""
+    """What a preview cannot draw: a row that is folded as working, an input the well also holds, and what colours a result."""
     out = '   (working)' if it.get('detail') else ''
+    if it.get('well'):
+        out += f'   [well value: INPUT DATA!{it["well"]}]'
     tone = it.get('tone')
     if tone:
         lists = ' · '.join(f'{k} {"/".join(tone[k])}' for k in ('good', 'warn', 'bad') if tone.get(k))
@@ -152,6 +154,13 @@ def main(argv):
         out.append('')
         out.append(f'  {h.get("label")}')
         out.append(f'  >>> {show(v, h.get("dp", 2))} {h.get("unit") or ""} <<<')
+    if spec.get('key'):
+        # shown under the headline; each is the row with that cell further down
+        labels = {it.get('cell'): it.get('label') for sec in spec.get('sections', []) for it in sec.get('items', []) if it.get('type') == 'out'}
+        out.append('')
+        out.append('KEY RESULTS   [shown first; the same rows as below]')
+        for cell in spec['key']:
+            out.append(f'  {labels.get(cell, "?? " + str(cell))}')
     for sec in spec.get('sections', []):
         out.append('')
         marks = []
@@ -165,6 +174,21 @@ def main(argv):
             t = it.get('type')
             if t == 'plug':
                 out.append(f'  drawing: plug, shoe {it.get("shoe")}, base {it.get("bottom")}, top {it.get("top")}, top with pipe in {it.get("topPipeIn")}')
+            if t == 'bore':
+                def at(cell):
+                    sh, a = resolve(wb, sheet, cell)
+                    return f'{cell} = {show(sh.value(a) if sh else None, 0)}'
+                out.append(f'  drawing: hole to {at(it.get("bottom"))} {it.get("unit", "ft")}')
+                if it.get('shoe'):
+                    out.append(f'    {it["shoe"].get("label")}: {at(it["shoe"].get("depth"))}')
+                if it.get('string'):
+                    s = it['string']
+                    out.append(f'    {s.get("label")}: {"from " + at(s["top"]) if s.get("top") else "from surface"} to {at(s.get("bottom"))}')
+                for f in it.get('fluids', []):
+                    span = f'top {at(f["top"])}' if f.get('top') else f'height {at(f.get("length"))}'
+                    out.append(f'    {f.get("label")} ({f.get("kind")}, {f.get("where", "annulus")}): {span}, base {at(f.get("bottom"))}')
+                for m in it.get('marks', []):
+                    out.append(f'    mark {m.get("label")}: {at(m.get("depth"))}')
             if t in ('in', 'out', 'link'):
                 sh, a = resolve(wb, sheet, it.get('cell'))
                 if sh is None or not split_addr(a or ''):

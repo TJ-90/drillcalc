@@ -23,11 +23,15 @@ Done = `validate.py --strict <spec>` exits 0 AND the preview reads right. Do not
 
 ## Schema in brief
 
-Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`, `check`, `pick`, `plug`. Unknown keys
-are errors.
-- `in` {cell, label, unit?, kind?, choices?, hint?} : user-typed. The cell must be a constant, blank, or a formula
+Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`, `check`, `pick`, `plug`, `bore`.
+Unknown keys are errors.
+- `in` {cell, label, unit?, kind?, choices?, hint?, well?} : user-typed. The cell must be a constant, blank, or a formula
   with no cell references (`=(10*93)+(7*93)`). kind: number (default) | text | choice | datetime.
   `choice` needs `choices`, and a text value in the workbook must be one of them. Use it where the sheet has a dropdown.
+  `well` names the INPUT DATA cell that holds the same quantity for the whole well, in the same unit (`"well": "D9"`
+  on a casing shoe MD). The screen then offers the well's value; it is written only when the user takes it. Use it
+  only where the meaning is the same beyond doubt: the hole size, the mud weight, hole MD and TVD, the innermost
+  string's OD, ID and shoe. Never across units, and never for a string the well does not hold (the liner about to be run).
 - `out` {cell, label, unit?, dp?, strong?, hint?} : a formula cell.
 - `link` {cell, label, unit?, dp?, override?} : a cell that is exactly `='Other Sheet'!D15`. Anything else is `out`.
   `override: true` when the sheet means the cell to be typed over (a measured value replacing the nominal one).
@@ -56,7 +60,17 @@ are errors.
   tone entries are). For a sheet that works several cases side by side and marks one `VALID`.
 - `plug` {shoe, bottom, top, topPipeIn} : a drawing of a balanced cement plug from four depth cells: the casing
   shoe, the plug's base, its top with the pipe out and its top with the pipe in.
+- `bore` {bottom, shoe?{label, depth}, string?{label, bottom, top?}, fluids[{label, kind, bottom, top|length, where?,
+  callout?}], marks?[{label, depth}], unit?} : a drawing of the hole and the fluids standing in it. Every address is a
+  cell holding a depth, all MD or all TVD. `kind`: lead tail cement spacer pill influx. `where`: annulus (default),
+  string, hole. Give a fluid its `top`, or its `length` where the sheet gives a height. `callout: false` leaves a fluid
+  unnamed beside the drawing (a shoe track whose top is already a mark). Put it in a section of its own with a title,
+  and say in the footer which depths it uses.
 - `hero` is one `out` item, shown large at the top. It needs a numeric saved value. Omit `"type"` inside hero.
+- `key` (top level): the results to read first, as a list of `out` cells from the sections below, in the order to
+  show them. They appear under the hero before any input, and at the head of the report. At most 6 on screen at
+  once; list a result once per case where the sheet has `when` sections. Choose what the engineer acts on: volumes to
+  pump, strokes, pressures, sacks, times, verdicts. Not the hero, and not working.
 - Cells are A1 addresses on `sheet`. `"Other Sheet!B7"` addresses another sheet.
 - `dp` = decimals shown. Take it from the sheet's number format (`[0.00]` in the dump = 2). Default 2.
 - `group` is one of: Well control, Hydraulics & hole cleaning, Mud & losses, Cementing, Casing & liner,

@@ -11,20 +11,23 @@ possible bug: a drilling engineer acts on what the screen shows.
     (two-way map between `WellData` and INPUT DATA cells), `SheetInputs` (saved inputs).
   - `spec/` — `SheetSpec` model. One JSON spec per sheet in `core/src/main/resources/com/drillcalc/core/specs/`.
     `Picks` resolves a `pick` item to a table row. `Reports.build` turns a spec and its cells into a `Report`,
-    the text a sheet screen shows in reading order. `ToneRule`, `Condition` and `PlugScene` decide a result's
-    colour, whether a section applies, and what the plug drawing shows.
+    the text a sheet screen shows in reading order. `ToneRule`, `Condition`, `PlugScene` and `BoreScene` decide a
+    result's colour, whether a section applies, and what the plug and hole drawings show. `SheetSpec.keyResults`
+    gives the rows a screen shows first; `WellFill` lists the inputs that differ from the well's own value.
   - `DrillCalc.kt`, `Model.kt` — hand-built engine and `WellData` model for the twelve "Essentials" screens.
-  - `KillSheet.kt` — `KillSheet.pick` (which kill sheet a well needs) and `HomeEntries` (favourites and recents).
+  - `KillSheet.kt` — `KillSheet.pick` (which kill sheet a well needs), `Families` (sheets that share one home
+    entry, and which of them opens) and `HomeEntries` (favourites, recents, the sheet each family was last open on).
   - `Wells.kt` — the saved wells and their JSON (`WellsJson`), including the move from the single-well format.
   - `NumberInput.kt` — how typed and pasted numbers are read. Every number field calls `NumberInput.edit`.
   - `core/src/main/resources/com/drillcalc/core/workbook/` — the exported workbook. Generated. Never edit by hand.
-- `app/` — Compose UI. `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/screens/KillSheetScreen.kt` wraps
-  it for the three kill sheets. `ui/screens/WellsSheet.kt` switches, adds, renames and deletes wells.
-  `share/ReportPdf.kt` draws a `Report` as an A4 PDF and shares it. `ui/viz/PlugDiagram.kt` draws a `PlugScene`.
+- `app/` — Compose UI. `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/screens/FamilyScreen.kt` wraps
+  it for a family of sheets (the three kill sheets, the two hydraulicing-force sheets). `ui/screens/WellsSheet.kt`
+  switches, adds, renames and deletes wells. `share/ReportPdf.kt` draws a `Report` as an A4 PDF and shares it.
+  `ui/viz/PlugDiagram.kt` draws a `PlugScene` and `ui/viz/BoreDiagram.kt` a `BoreScene`.
   `ui/components/` holds shared rows and input fields. `data/AppViewModel.kt` owns all state.
 - `tools/workbook/` — `fixes.py` (the corrections made to the workbook) and `fix.py` (applies them), plus the
   export, dump and scenario scripts. `original/` holds the workbook as received. `tools/sheetspec/` — spec
-  validator, drafter, previewer. `tools/ci/` — wait for a CI build and drive a phone over adb.
+  validator, drafter, previewer. `tools/ci/` — wait for a CI build, drive a phone over adb, measure frame times.
 - A sheet calculator is data, not code. To change what a sheet shows, edit its spec. Do not add per-sheet Kotlin.
 - The *Loss monitoring* sheet is left out on purpose. Do not add a spec for it unless asked.
 
@@ -56,9 +59,11 @@ possible bug: a drilling engineer acts on what the screen shows.
   marks valid.
 - `ToneTest`, `PlugSceneTest` — result colours, sections shown for one case, folded working, and what the plug
   drawing shows at each step.
+- `KeyResultsTest`, `WellFillTest`, `BoreSceneTest` — the rows a screen shows first, the inputs offered the well's
+  value, and what the hole drawing shows and names.
 - `CheckTest`, `PicksTest`, `ReportTest` — the warnings a sheet raises, the row a `pick` writes, and the report
   a sheet prints.
-- `KillSheetTest` — the kill sheet chosen for a well, and favourites and recents. `WellsTest` — saved wells, their
+- `KillSheetTest` — the kill sheet chosen for a well, the families of sheets, and favourites and recents. `WellsTest` — saved wells, their
   JSON, and saved text that cannot be read.
 - `NumberInputTest` — typed keys, pasted text and the grouped text a box shows at rest.
 - CI runs the core tests, `validate.py --strict` and the validator's own tests before it builds the APK.
@@ -79,6 +84,8 @@ possible bug: a drilling engineer acts on what the screen shows.
 - `:app` cannot be compiled locally. Push, then read compile errors with `tools/ci/phone.sh`.
 - Check UI changes on a real device: `tools/ci/tour.sh <calculator-id> 3 out.png`, and
   `tools/ci/crawl.sh <out-dir>` to open every sheet calculator and report crashes.
+- After a change to a screen that scrolls, measure it before and after: `tools/ci/frames.sh home` and
+  `tools/ci/frames.sh <calculator-id>`. The owner's phone runs at 120 Hz, so a frame has 8.3 ms.
 
 ## Conventions
 
@@ -98,7 +105,12 @@ possible bug: a drilling engineer acts on what the screen shows.
   intermediate tables.
 - A sheet that works several cases side by side shows one: give each case's section a `when` on the cell the
   workbook marks `VALID`.
-- The three kill sheets are one home entry. `KillSheet.pick` in `core/` chooses the variant from the well data.
+- Sheets that do one job for different cases are one home entry, a family in `Families` (`core/`). The kill sheet
+  opens on the variant `KillSheet.pick` chooses from the well data; the others open on the variant last used.
+- The answer comes first: a spec's `key` lists the results shown under the headline, before any input.
+- Well data is entered once: an input that is also well data names its INPUT DATA cell with `well`, and the screen
+  offers the well's value. Never write it without the user asking: a sheet filled in yesterday must read the same.
+- A drawing (`plug`, `bore`) names only depths the sheet gives. It chooses the stretch of hole to draw, nothing else.
 - The PDF report holds what the screen shows and nothing else. Change what it says in `Reports.build`, which is
   tested; `ReportPdf` only draws.
 - Commit one sheet spec per commit so a single sheet can be reverted.
