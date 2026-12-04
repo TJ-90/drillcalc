@@ -12,6 +12,14 @@
     "unit": "ppg",
     "dp": 2
   },
+  "key": [
+    "F55",
+    "J55",
+    "C43",
+    "C7",
+    "C44",
+    "C45"
+  ],
   "sections": [
     {
       "title": "Formation strength",
