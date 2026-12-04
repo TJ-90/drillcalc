@@ -261,7 +261,8 @@
           "type": "out",
           "cell": "T14",
           "label": "Tan of step-out angle",
-          "dp": 4
+          "dp": 4,
+          "detail": true
         },
         {
           "type": "in",
@@ -313,7 +314,8 @@
           "type": "out",
           "cell": "T28",
           "label": "Cosine of inclination",
-          "dp": 4
+          "dp": 4,
+          "detail": true
         },
         {
           "type": "in",
@@ -326,14 +328,16 @@
           "cell": "T32",
           "label": "MD additional",
           "dp": 2,
-          "unit": "ft"
+          "unit": "ft",
+          "detail": true
         },
         {
           "type": "out",
           "cell": "T33",
           "label": "TVD additional",
           "dp": 2,
-          "unit": "ft"
+          "unit": "ft",
+          "detail": true
         },
         {
           "type": "out",
