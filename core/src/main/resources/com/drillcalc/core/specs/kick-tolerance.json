@@ -18,7 +18,40 @@
       ]
     }
   },
+  "key": [
+    "H16",
+    "H19",
+    "H17",
+    "H5",
+    "H14"
+  ],
   "sections": [
+    {
+      "title": "Largest influx the shoe can hold",
+      "footer": "True vertical depths from the sheet: its max influx height, standing at the bottom of the hole. Widths are not to scale.",
+      "items": [
+        {
+          "type": "bore",
+          "bottom": "C8",
+          "shoe": {
+            "label": "Casing shoe",
+            "depth": "C9"
+          },
+          "string": {
+            "label": "Drill string",
+            "bottom": "C8"
+          },
+          "fluids": [
+            {
+              "label": "Max influx",
+              "kind": "influx",
+              "bottom": "C8",
+              "length": "H14"
+            }
+          ]
+        }
+      ]
+    },
     {
       "title": "Well data",
       "footer": "Linked values come from Well & Hole and Well Control.",
@@ -52,13 +85,15 @@
           "type": "in",
           "cell": "C5",
           "label": "Current mud weight",
-          "unit": "ppg"
+          "unit": "ppg",
+          "well": "D3"
         },
         {
           "type": "in",
           "cell": "C6",
           "label": "LOT / FIT value (EMW)",
-          "unit": "ppg"
+          "unit": "ppg",
+          "well": "D14"
         },
         {
           "type": "link",
@@ -71,7 +106,8 @@
           "type": "in",
           "cell": "C8",
           "label": "Hole TVD",
-          "unit": "ft"
+          "unit": "ft",
+          "well": "D5"
         },
         {
           "type": "link",
@@ -92,7 +128,8 @@
           "cell": "C11",
           "label": "Hole MD",
           "unit": "ft",
-          "hint": "Only checked against the TVDs; the tolerance uses vertical heights"
+          "hint": "Only checked against the TVDs; the tolerance uses vertical heights",
+          "well": "D4"
         },
         {
           "type": "link",
