@@ -226,7 +226,8 @@
           "label": "Shoe track capacity",
           "unit": "bbl"
         }
-      ]
+      ],
+      "detail": true
     },
     {
       "title": "Slurry and displacement volumes",
