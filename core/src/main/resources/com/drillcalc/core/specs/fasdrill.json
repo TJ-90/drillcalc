@@ -158,28 +158,32 @@
      "cell": "B12",
      "label": "Casing capacity",
      "unit": "bbl/ft",
-     "dp": 4
+     "dp": 4,
+     "detail": true
     },
     {
      "type": "out",
      "cell": "B13",
      "label": "Open hole capacity",
      "unit": "bbl/ft",
-     "dp": 4
+     "dp": 4,
+     "detail": true
     },
     {
      "type": "out",
      "cell": "B14",
      "label": "Open hole x DP capacity",
      "unit": "bbl/ft",
-     "dp": 4
+     "dp": 4,
+     "detail": true
     },
     {
      "type": "out",
      "cell": "B15",
      "label": "Casing x DP capacity",
      "unit": "bbl/ft",
-     "dp": 4
+     "dp": 4,
+     "detail": true
     },
     {
      "type": "out",
@@ -501,7 +505,15 @@
      "cell": "Q46",
      "label": "Safe to fill?",
      "dp": 2,
-     "strong": true
+     "strong": true,
+     "tone": {
+      "good": [
+       "safe"
+      ],
+      "bad": [
+       "Not Safe"
+      ]
+     }
     }
    ]
   },
