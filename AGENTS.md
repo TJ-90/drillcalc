@@ -10,13 +10,20 @@ possible bug: a drilling engineer acts on what the screen shows.
   - `sheet/` — the Excel-formula engine (`Workbook`, `Calc`, parser, evaluator, functions), `WellDataCells`
     (two-way map between `WellData` and INPUT DATA cells), `SheetInputs` (saved inputs).
   - `spec/` — `SheetSpec` model. One JSON spec per sheet in `core/src/main/resources/com/drillcalc/core/specs/`.
+    `Picks` resolves a `pick` item to a table row. `Reports.build` turns a spec and its cells into a `Report`,
+    the text a sheet screen shows in reading order.
   - `DrillCalc.kt`, `Model.kt` — hand-built engine and `WellData` model for the twelve "Essentials" screens.
+  - `KillSheet.kt` — `KillSheet.pick` (which kill sheet a well needs) and `HomeEntries` (favourites and recents).
+  - `Wells.kt` — the saved wells and their JSON (`WellsJson`), including the move from the single-well format.
   - `NumberInput.kt` — how typed and pasted numbers are read. Every number field calls `NumberInput.edit`.
   - `core/src/main/resources/com/drillcalc/core/workbook/` — the exported workbook. Generated. Never edit by hand.
-- `app/` — Compose UI. `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/components/` holds shared rows and
-  input fields. `data/AppViewModel.kt` owns all state.
-- `tools/workbook/` — export, dump and scenario scripts. `tools/sheetspec/` — spec validator, drafter, previewer.
-  `tools/ci/` — wait for a CI build and drive a phone over adb.
+- `app/` — Compose UI. `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/screens/KillSheetScreen.kt` wraps
+  it for the three kill sheets. `ui/screens/WellsSheet.kt` switches, adds, renames and deletes wells.
+  `share/ReportPdf.kt` draws a `Report` as an A4 PDF and shares it. `ui/components/` holds shared rows and input
+  fields. `data/AppViewModel.kt` owns all state.
+- `tools/workbook/` — `fixes.py` (the corrections made to the workbook) and `fix.py` (applies them), plus the
+  export, dump and scenario scripts. `original/` holds the workbook as received. `tools/sheetspec/` — spec
+  validator, drafter, previewer. `tools/ci/` — wait for a CI build and drive a phone over adb.
 - A sheet calculator is data, not code. To change what a sheet shows, edit its spec. Do not add per-sheet Kotlin.
 - The *Loss monitoring* sheet is left out on purpose. Do not add a spec for it unless asked.
 
@@ -28,10 +35,11 @@ possible bug: a drilling engineer acts on what the screen shows.
   named `1.1.<run number>`.
 - Releases are signed with the permanent key in the `DRILLCALC_KEYSTORE_*` secrets. CI fails when that key or
   the finished APK does not match `app/release-cert.sha256`. Never change that file or those secrets unless the
-  owner asks: a different key stops every installed copy from updating. Releases up to 1.1.25 used other keys
-  and must be uninstalled once.
+  owner asks: a different key stops every installed copy from updating. 1.1.41 is the first release signed with
+  it. Releases up to 1.1.25 used other keys and must be uninstalled once.
 - Python tools run from the repo root with the project venv: `.venv/bin/python` (needs `openpyxl`, `pillow`).
-- Wait for the CI build of HEAD and install it on the attached phone: `tools/ci/phone.sh`
+- Wait for the CI build of a commit and install it on the attached phone: `tools/ci/phone.sh [ref]` (HEAD when
+  no ref is given). If it prints `no workflow run for <sha>`, the run had not been listed yet: run it again.
 
 ## Testing
 
@@ -44,6 +52,10 @@ possible bug: a drilling engineer acts on what the screen shows.
   inputs.
 - `WellDataCellsTest` — the Essentials engine and the workbook formulas must agree on INPUT DATA.
 - `SheetSpecsTest` — every bundled spec loads and evaluates.
+- `CheckTest`, `PicksTest`, `ReportTest` — the warnings a sheet raises, the row a `pick` writes, and the report
+  a sheet prints.
+- `KillSheetTest` — the kill sheet chosen for a well, and favourites and recents. `WellsTest` — saved wells, their
+  JSON, and saved text that cannot be read.
 - `NumberInputTest` — typed keys, pasted text and the grouped text a box shows at rest.
 - CI runs the core tests, `validate.py --strict` and the validator's own tests before it builds the APK.
 - After editing or adding a spec: `.venv/bin/python tools/sheetspec/validate.py --strict --write-index`
@@ -76,6 +88,8 @@ possible bug: a drilling engineer acts on what the screen shows.
   gives a sentence or `""`, and show it with a `check` item. Use `"level": "stop"` only for a well control hazard.
 - An input that is a row of a table is a `pick` item (flange by size, then rating), not a typed row number.
 - The three kill sheets are one home entry. `KillSheet.pick` in `core/` chooses the variant from the well data.
+- The PDF report holds what the screen shows and nothing else. Change what it says in `Reports.build`, which is
+  tested; `ReportPdf` only draws.
 - Commit one sheet spec per commit so a single sheet can be reverted.
 - Commit subject in the imperative, describing what changed for the user. No type prefixes.
 
@@ -90,6 +104,12 @@ possible bug: a drilling engineer acts on what the screen shows.
   engine has in a fix; `WorkbookParityTest` fails on any other.
 - Do not fix what the owner has not agreed to. Still as received by choice: the 42.22 gal/bbl factor in
   `INPUT DATA!U32`, the fixed factors in the FIT expected-pressure curve, the Gotnia rows that compare MD with TVD.
+- An input the owner typed as arithmetic (the stab-in top of cement) stays an input. Making it a formula would
+  stop the app from letting the user type over it.
+- Two results rest on assumptions the owner has not yet confirmed. Kick tolerance uses a single gas bubble,
+  vertical heights and a casing annulus at least as wide as the open hole (notes B37 to B44 on the sheet). The
+  flange part-number columns were matched to their captions from the table itself, not from a Cameron catalogue.
+  Do not describe either as verified.
 - Never loosen `WorkbookParityTest` or `WorkbookScenarioTest`: no tolerance changes, no skipped cells. A cell that
   cannot match needs an entry with a specific reason in the test's exceptions file.
 - Never edit files under `workbook/`, `workbook-expected/` or `workbook-scenarios/` by hand. Regenerate them.
@@ -105,7 +125,10 @@ possible bug: a drilling engineer acts on what the screen shows.
   documented behaviour, not from the engine's own output.
 - `WellData` is persisted as JSON on users' phones, inside the saved wells (`wells_v1`, see `core/Wells.kt`). New
   fields need defaults; do not rename or remove fields. Never write `wells_v1` before reading it: text that cannot
-  be read is copied to `wells_v1_unreadable` first.
+  be read is copied to `wells_v1_unreadable` first. The older keys `well_data_v1` and `sheet_inputs_v1` are read
+  once to make "Well 1" and never written again.
+- Favourites and recents (`favourites_v1`, `recents_v1`) are saved as calculator ids. Do not rename a spec id or
+  a home entry id: the saved star is dropped without a message.
 - Do not commit a release keystore or any secret. `app/dev.keystore` is the only key in the repository, and it only
   signs the `.dev` app id.
 - Do not push to `main` unless asked. Every push to `main` publishes a public Release.
