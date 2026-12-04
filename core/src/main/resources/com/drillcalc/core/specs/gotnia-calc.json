@@ -12,6 +12,7 @@
     "unit": "ft",
     "dp": 1
   },
+  "key": ["D17", "E17", "N13"],
   "sections": [
     {
       "title": "Current position",
@@ -21,13 +22,15 @@
           "type": "in",
           "cell": "D16",
           "label": "Current depth MD",
-          "unit": "ft"
+          "unit": "ft",
+          "well": "D4"
         },
         {
           "type": "in",
           "cell": "E16",
           "label": "Current depth TVD",
-          "unit": "ft"
+          "unit": "ft",
+          "well": "D5"
         },
         {
           "type": "out",
