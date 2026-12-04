@@ -86,8 +86,23 @@ object Reports {
                 onScreen.flatMap { it.value.items }.filterIsInstance<Check>().mapNotNull { c ->
                     c.message(source.values[spec.ref(c.cell)])?.let { ReportWarning(c.level, it) }
                 },
-            sections = onScreen.map { (i, section) -> section(spec, section, source, working = i in expanded) }.filter { it.blocks.isNotEmpty() },
+            sections = listOfNotNull(keyResults(spec, source)) +
+                onScreen.map { (i, section) -> section(spec, section, source, working = i in expanded) }.filter { it.blocks.isNotEmpty() },
             notes = spec.notes,
+        )
+    }
+
+    /** The results the screen shows first, as its first section; each row reads as it does further down. */
+    private fun keyResults(spec: SheetSpec, s: ReportSource): ReportSection? =
+        spec.keyResults(s.values).map { outputRow(spec, it, s) }.takeIf { it.isNotEmpty() }
+            ?.let { ReportSection(SheetSpec.KEY_TITLE, null, listOf(ReportBlock.Rows(it))) }
+
+    private fun outputRow(spec: SheetSpec, item: Output, s: ReportSource): ReportRow {
+        val v = s.values[spec.ref(item.cell)]
+        val text = s.showResult(v, item.dp, "number")
+        return ReportRow(
+            item.label, text, item.unit?.takeIf { v is CellValue.Num && text != EMPTY },
+            input = false, hint = item.hint, tone = item.toneOf(spec, s.values),
         )
     }
 
@@ -100,17 +115,10 @@ object Reports {
         }
         for (item in section.items.filter { working || !it.isDetail }) when (item) {
             is Input -> rows += inputRow(item.label, item.unit, item.hint, item.kind, s.input(spec.ref(item.cell)), s)
-            is Output -> {
-                val v = s.values[spec.ref(item.cell)]
-                val text = s.showResult(v, item.dp, "number")
-                rows += ReportRow(
-                    item.label, text, item.unit?.takeIf { v is CellValue.Num && text != EMPTY },
-                    input = false, hint = item.hint, tone = item.toneOf(spec, s.values),
-                )
-            }
+            is Output -> rows += outputRow(spec, item, s)
             is Link -> rows += linkRow(spec, item, s)
             is Check -> Unit      // shown at the top of a report, not among the rows
-            is Plug -> Unit       // a drawing of depths the rows already give
+            is Plug, is Bore -> Unit      // a drawing of depths the rows already give
             is Pick -> {
                 flush()
                 blocks += pickRows(spec, item, s)

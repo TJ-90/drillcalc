@@ -1,0 +1,27 @@
+{
+ "sheet": "Balanced Cement Plug",
+ "id": "bad-bore",
+ "title": "Balanced Cement Plug",
+ "blurb": "Test fixture",
+ "group": "Cementing",
+ "sections": [
+  {"title": "Fine", "items": [
+    {"type": "out", "cell": "B45", "label": "Top of plug", "unit": "ft"},
+    {"type": "bore", "bottom": "B20", "shoe": {"label": "Casing shoe", "depth": "B7"},
+     "string": {"label": "Drill pipe", "bottom": "B20"},
+     "fluids": [{"label": "Cement", "kind": "cement", "where": "hole", "bottom": "B20", "top": "B45"},
+                {"label": "Spacer", "kind": "spacer", "bottom": "B45", "length": "B43", "callout": false}],
+     "marks": [{"label": "Top of spacer", "depth": "B46"}]}]},
+  {"title": "Bad", "items": [
+    {"type": "bore", "bottom": "B9", "fluids": []},
+    {"type": "bore", "bottom": "B20", "fluids": [
+       {"label": "Cement", "kind": "concrete", "bottom": "B20", "top": "B45"},
+       {"label": "Cement", "kind": "cement", "where": "outside", "bottom": "B20", "top": "B45"},
+       {"label": "Cement", "kind": "cement", "bottom": "B20", "top": "B45", "length": "B43"},
+       {"label": "Cement", "kind": "cement", "bottom": "B20"},
+       {"label": "Cement", "kind": "cement", "bottom": "B20", "top": "B19"},
+       {"label": "Cement", "kind": "cement", "bottom": "B20", "top": "B45", "colour": "grey"}],
+     "marks": [{"label": "Crossover"}]},
+    {"type": "bore", "fluids": [{"label": "Cement", "kind": "cement", "bottom": "B20", "top": "B45"}]}]}
+ ]
+}

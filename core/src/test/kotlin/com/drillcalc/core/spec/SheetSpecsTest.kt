@@ -104,5 +104,37 @@ class SheetSpecsTest {
         }
     }
 
+    /**
+     * What a spec promises about the three things added to a screen's top: a key result is a row further down, an
+     * input that names a well cell names a number the app shares between screens, and a drawing can be drawn from
+     * the workbook's own example.
+     */
+    @Test
+    fun keyResultsWellInputsAndDrawingsHoldOnTheBundledWorkbook() {
+        val wb = Workbook.bundled()
+        val well = WellData()
+        val calc = wb.calc(WellDataCells.toCells(well))
+        val problems = mutableListOf<String>()
+        for (spec in SheetSpecs.all) {
+            val values = spec.cells().associateWith { calc.value(it) }
+            val rows = spec.sections.filter { !it.detail }.flatMap { it.items }.filterIsInstance<Output>().filter { !it.detail }.map { it.cell }
+            spec.key.filter { it !in rows }.forEach { problems += "${spec.id}: key $it is not a result on screen" }
+            if (spec.key.isNotEmpty() && spec.keyResults(values).isEmpty()) problems += "${spec.id}: no key result shows for the workbook's example"
+            for (item in spec.sections.flatMap { it.items }) when (item) {
+                is Input -> if (item.well != null) {
+                    if (WellFill.wellValue(item, well) == null) problems += "${spec.id} ${item.cell}: well ${item.well} is not a shared number input"
+                    if (values[spec.ref(item.cell)] !is CellValue.Num) problems += "${spec.id} ${item.cell}: takes a well value but holds no number"
+                }
+                is Bore -> {
+                    val scene = item.scene(spec, values)
+                    if (scene == null) problems += "${spec.id}: bore at ${item.bottom} cannot be drawn from the workbook's example"
+                    else if (scene.fluids.size != item.fluids.size) problems += "${spec.id}: bore at ${item.bottom} drops a fluid on the workbook's example"
+                }
+                else -> Unit
+            }
+        }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
     private val excelErrors = setOf("#DIV/0!", "#N/A", "#VALUE!", "#REF!", "#NAME?", "#NUM!")
 }

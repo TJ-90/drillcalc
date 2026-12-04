@@ -1,0 +1,12 @@
+# exit: 1
+ERROR bad-bore B9 .*bottom: a bore depth must be a number, saved value is 'No'
+ERROR bad-bore - .*a bore needs at least one fluid
+ERROR bad-bore - .*fluids\[0\]: kind "concrete" must be one of
+ERROR bad-bore - .*fluids\[1\]: where "outside" must be one of
+ERROR bad-bore - .*fluids\[2\]: give "top" or "length", one of them
+ERROR bad-bore - .*fluids\[3\]: give "top" or "length", one of them
+ERROR bad-bore B19 .*fluids\[4\].top: a bore depth must be a number
+ERROR bad-bore - .*fluids\[5\]: unknown key "colour"
+ERROR bad-bore - .*marks\[0\]: missing required key "depth"
+ERROR bad-bore - .*missing required key "bottom"
+! ERROR bad-bore .*sections\[0\]

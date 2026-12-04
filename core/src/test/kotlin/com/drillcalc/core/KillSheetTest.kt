@@ -89,4 +89,56 @@ class KillSheetTest {
         assertEquals(emptyList<String>(), HomeEntries.decode("not json") { true })
         assertEquals(emptyList<String>(), HomeEntries.decode("{\"a\":1}") { true })
     }
+
+    // ---- families
+
+    @Test
+    fun everyFamilyNamesBundledSheetsOfOneGroupAndNoSheetTwice() {
+        val specs = com.drillcalc.core.spec.SheetSpecs.all.associateBy { it.id }
+        val variants = Families.all.flatMap { f -> f.variants.map { it.id } }
+        assertEquals(variants, variants.distinct())
+        Families.all.forEach { f ->
+            assertEquals(f.id, true, f.variants.size in 2..3)
+            assertEquals(f.id, 1, f.variants.map { requireNotNull(specs[it.id]) { "${it.id} is not a bundled spec" }.group }.distinct().size)
+            // An entry id must not be a sheet id: the two share one namespace in favourites and recents.
+            assertNull(f.id, specs[f.id])
+        }
+        assertEquals(Families.all.map { it.id }, Families.all.map { it.id }.distinct())
+    }
+
+    @Test
+    fun aFamilyIsFoundByItsOwnIdOrByASheet() {
+        assertEquals(Families.KILL, Families.of("dev-kill-sheet"))
+        assertEquals(Families.KILL, Families.of(KillSheet.ENTRY_ID))
+        assertEquals(Families.HYDRAULICING, Families.of("liner-hydraulicing-force"))
+        assertNull(Families.of("fit-calc"))
+        assertNull(Families.byId("liner-hydraulicing-force"))
+        assertEquals("hydraulicing-force", HomeEntries.entryId("csg-hydraulicing-force"))
+    }
+
+    @Test
+    fun aFamilyOpensOnWhatTheWellCallsForElseOnTheVariantLastUsed() {
+        val liner = well(WellTypes.VERTICAL, WellboreConfig.LINER_IN_CASING)
+        // The kill sheet follows the well, whatever was open last.
+        assertEquals("liner-kill-sheet", Families.KILL.opening(liner, lastUsed = "ver-kill-sheet"))
+        assertEquals("ver-kill-sheet", Families.KILL.opening(WellData(), lastUsed = null))
+        // The others have nothing in the well data to go by.
+        assertEquals("wiper-plug-cementation", Families.CASING_CEMENTING.opening(liner, lastUsed = null))
+        assertEquals("stab-in-fc-cmt", Families.CASING_CEMENTING.opening(liner, lastUsed = "stab-in-fc-cmt"))
+        assertEquals("wiper-plug-cementation", Families.CASING_CEMENTING.opening(liner, lastUsed = "fit-calc"))
+    }
+
+    @Test
+    fun aStarGivenToASheetBeforeItJoinedAFamilyIsKept() {
+        val saved = HomeEntries.encode(listOf("csg-hydraulicing-force", "mud", "liner-hydraulicing-force", "stab-in-fc-cmt"))
+        assertEquals(listOf("hydraulicing-force", "mud", "casing-cementing"), HomeEntries.decode(saved) { true })
+    }
+
+    @Test
+    fun theVariantLastUsedIsSavedPerFamily() {
+        val text = HomeEntries.encodeVariants(mapOf("casing-cementing" to "stab-in-fc-cmt", "liner-cementing" to "fit-calc", "gone" to "x"))
+        assertEquals(mapOf("casing-cementing" to "stab-in-fc-cmt"), HomeEntries.decodeVariants(text))
+        assertEquals(emptyMap<String, String>(), HomeEntries.decodeVariants(null))
+        assertEquals(emptyMap<String, String>(), HomeEntries.decodeVariants("[1]"))
+    }
 }

@@ -17,11 +17,11 @@ from common import *  # noqa
 
 # schema mirror of SheetSpec.kt: field -> (python types, required)
 SPEC_F = {'sheet': (str, 1), 'id': (str, 1), 'title': (str, 1), 'blurb': (str, 1), 'group': (str, 1),
-          'icon': (str, 0), 'tint': (str, 0), 'hero': (dict, 0), 'sections': (list, 1), 'notes': (list, 0)}
+          'icon': (str, 0), 'tint': (str, 0), 'hero': (dict, 0), 'key': (list, 0), 'sections': (list, 1), 'notes': (list, 0)}
 SECTION_F = {'title': (str, 0), 'footer': (str, 0), 'items': (list, 1), 'when': (dict, 0), 'detail': (bool, 0)}
 WHEN_F = {'cell': (str, 1), 'is': (list, 1)}
 INPUT_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'kind': (str, 0),
-           'choices': (list, 0), 'hint': (str, 0), 'detail': (bool, 0)}
+           'choices': (list, 0), 'hint': (str, 0), 'detail': (bool, 0), 'well': (str, 0)}
 OUTPUT_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'unit': (str, 0), 'dp': (int, 0),
             'strong': (bool, 0), 'hint': (str, 0), 'tone': (dict, 0), 'detail': (bool, 0)}
 TONE_F = {'cell': (str, 0), 'good': (list, 0), 'warn': (list, 0), 'bad': (list, 0)}
@@ -38,8 +38,18 @@ CHECK_F = {'type': (str, 0), 'cell': (str, 1), 'level': (str, 0)}
 PICK_F = {'type': (str, 0), 'cell': (str, 1), 'label': (str, 1), 'value': (str, 1), 'by': (list, 1)}
 BY_F = {'label': (str, 1), 'range': (str, 1), 'unit': (str, 0)}
 PLUG_F = {'type': (str, 0), 'shoe': (str, 1), 'bottom': (str, 1), 'top': (str, 1), 'topPipeIn': (str, 1)}
+BORE_F = {'type': (str, 0), 'bottom': (str, 1), 'shoe': (dict, 0), 'string': (dict, 0), 'fluids': (list, 1),
+          'marks': (list, 0), 'unit': (str, 0)}
+MARK_F = {'label': (str, 1), 'depth': (str, 1)}
+STRING_F = {'label': (str, 1), 'bottom': (str, 1), 'top': (str, 0)}
+FLUID_F = {'label': (str, 1), 'kind': (str, 1), 'bottom': (str, 1), 'top': (str, 0), 'length': (str, 0),
+           'where': (str, 0), 'callout': (bool, 0)}
+FLUID_KINDS = ('lead', 'tail', 'cement', 'spacer', 'pill', 'influx')
+FLUID_WHERE = ('annulus', 'string', 'hole')
 ITEM_F = {'in': INPUT_F, 'out': OUTPUT_F, 'link': LINK_F, 'table': TABLE_F, 'note': NOTE_F, 'chart': CHART_F,
-          'check': CHECK_F, 'pick': PICK_F, 'plug': PLUG_F}
+          'check': CHECK_F, 'pick': PICK_F, 'plug': PLUG_F, 'bore': BORE_F}
+WELL_SHEET = 'INPUT DATA'
+KEY_MAX = 6             # key results on screen at once: more than this is a second results section, not a summary
 
 # An entry of a tone or a "when": a comparison for a number, "*" for any text, else the start of the cell's text.
 COMPARISON = re.compile(r'^(<=|>=|<>|<|>|=)\s*(-?\d+(?:\.\d+)?)$')
@@ -287,6 +297,27 @@ def validate_spec(path, wb, strict, refidx):
         style_label(cell, it.get('label'))
         style_unit(cell, it.get('unit'))
         hidden_warn(sh, a)
+        check_well(it, where, kind)
+
+    def check_well(it, where, kind):
+        """An input that names the well's cell for the same quantity: a number constant on INPUT DATA.
+
+        That the cell is one the app shares between screens is checked by SheetSpecsTest, which knows WellDataCells."""
+        well = it.get('well')
+        if well is None:
+            return
+        cell = it.get('cell')
+        src = wb.get(WELL_SHEET)
+        if not split_addr(well) or '!' in well:
+            rep.err(cell, f'{where}.well: "{well}" must be an A1 address on {WELL_SHEET} (no sheet name)')
+            return
+        if kind != 'number':
+            rep.err(cell, f'{where}.well: only a number input can take a well value, kind is "{kind}"')
+        if it.get('detail'):
+            rep.err(cell, f'{where}.well: working is not well data; drop "detail" or "well"')
+        val = src.value(well) if src is not None else None
+        if src is None or src.kind(well) != 'const' or not isinstance(val, (int, float)) or isinstance(val, bool):
+            rep.err(cell, f'{where}.well: {WELL_SHEET}!{well} is not a number the user enters (saved value {val!r})')
 
     _dd = {}
 
@@ -521,6 +552,49 @@ def validate_spec(path, wb, strict, refidx):
                 rep.err(it.get(k), f'{where}.{k}: a plug depth must be a number, saved value is {val!r}')
             mark(sh, a, 'plug')
 
+    def check_bore(it, where):
+        """A drawing of the hole: every address is a cell holding a number, and each fluid has a top or a length."""
+        def depth(addr, w):
+            r = ctx.loc(addr, w)
+            if not r:
+                return
+            sh, a = r
+            val = sh.value(a)
+            if not isinstance(val, (int, float)) or isinstance(val, bool):
+                rep.err(addr, f'{w}: a bore depth must be a number, saved value is {val!r}')
+            mark(sh, a, 'bore')
+
+        depth(it.get('bottom'), f'{where}.bottom')
+        for k, schema in (('shoe', MARK_F), ('string', STRING_F)):
+            part = it.get(k)
+            if part is None or not check_fields(rep, f'{where}.{k}', part, schema):
+                continue
+            style_label(None, part['label'])
+            for d in ('depth', 'bottom', 'top'):
+                if part.get(d) is not None:
+                    depth(part[d], f'{where}.{k}.{d}')
+        if not it['fluids']:
+            rep.err(None, f'{where}: a bore needs at least one fluid; a hole with nothing in it explains nothing')
+        for fi, f in enumerate(it['fluids']):
+            w = f'{where}.fluids[{fi}]'
+            if not check_fields(rep, w, f, FLUID_F):
+                continue
+            style_label(None, f['label'])
+            if f['kind'] not in FLUID_KINDS:
+                rep.err(None, f'{w}: kind "{f["kind"]}" must be one of {FLUID_KINDS}')
+            if f.get('where', 'annulus') not in FLUID_WHERE:
+                rep.err(None, f'{w}: where "{f.get("where")}" must be one of {FLUID_WHERE}')
+            if (f.get('top') is None) == (f.get('length') is None):
+                rep.err(None, f'{w}: give "top" or "length", one of them')
+            for d in ('bottom', 'top', 'length'):
+                if f.get(d) is not None:
+                    depth(f[d], f'{w}.{d}')
+        for mi, m in enumerate(it.get('marks') or []):
+            w = f'{where}.marks[{mi}]'
+            if check_fields(rep, w, m, MARK_F):
+                style_label(None, m['label'])
+                depth(m['depth'], f'{w}.depth')
+
     def check_detail(it, where):
         if it.get('detail') and it.get('strong'):
             rep.warn(it.get('cell'), f'{where}: a strong result is not working; drop "detail" or "strong"')
@@ -620,6 +694,7 @@ def validate_spec(path, wb, strict, refidx):
                 rep.err(hero.get('cell'), 'hero: the headline result cannot be "detail"')
 
     # ---- sections
+    key_rows = {}         # cell as written -> whether its section is for one case, for every result that may be key
     secs = spec.get('sections') if isinstance(spec.get('sections'), list) else []
     if not secs:
         rep.err(None, 'sections: at least one section required')
@@ -661,10 +736,14 @@ def validate_spec(path, wb, strict, refidx):
                 check_out(it, w)
                 check_tone(it, w)
                 check_detail(it, w)
+                if not it.get('detail') and not sec.get('detail'):
+                    key_rows.setdefault(it.get('cell'), sec.get('when') is not None)
             elif t == 'link':
                 check_link(it, w)
             elif t == 'plug':
                 check_plug(it, w)
+            elif t == 'bore':
+                check_bore(it, w)
             elif t == 'table':
                 check_table(it, w)
             elif t == 'chart':
@@ -676,6 +755,22 @@ def validate_spec(path, wb, strict, refidx):
             elif t == 'note':
                 if not it['text'].strip():
                     rep.err(None, f'{w}: note text is empty')
+
+    # ---- key results: rows that are on the screen further down, a handful of them
+    key = spec.get('key') if isinstance(spec.get('key'), list) else []
+    for ki, cell in enumerate(key):
+        kw = f'key[{ki}]'
+        if not isinstance(cell, str):
+            rep.err(None, f'{kw}: must be a cell address')
+        elif cell in key[:ki]:
+            rep.err(cell, f'{kw}: listed twice')
+        elif isinstance(hero, dict) and cell == hero.get('cell'):
+            rep.err(cell, f'{kw}: the headline result is already at the top')
+        elif cell not in key_rows:
+            rep.err(cell, f'{kw}: not the cell of an "out" item that is on screen (working cannot be a key result)')
+    always = [c for c in key if isinstance(c, str) and key_rows.get(c) is False]
+    if len(always) > KEY_MAX:
+        rep.err(None, f'key: {len(always)} results are always shown, more than {KEY_MAX}; keep the ones the engineer acts on')
 
     coverage(rep, wb, sheet, shown, stem, refidx)
     return rep

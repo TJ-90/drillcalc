@@ -1,0 +1,18 @@
+{
+ "sheet": "Balanced Cement Plug",
+ "id": "bad-key",
+ "title": "Balanced Cement Plug",
+ "blurb": "Test fixture",
+ "group": "Cementing",
+ "hero": {"cell": "B46", "label": "Top of spacer", "unit": "ft"},
+ "key": ["B45", "B46", "B43", "B26", "B27", "B45", "B5", "B99", 7, "B50"],
+ "sections": [
+  {"title": "Inputs", "items": [{"type": "in", "cell": "B5", "label": "Open hole diameter", "unit": "in"}]},
+  {"title": "Results", "items": [
+    {"type": "out", "cell": "B45", "label": "Top of plug", "unit": "ft"},
+    {"type": "out", "cell": "B43", "label": "Plug length", "unit": "ft"},
+    {"type": "out", "cell": "B26", "label": "Open hole capacity", "unit": "bbl/ft", "detail": true}]},
+  {"title": "Capacities", "detail": true, "items": [{"type": "out", "cell": "B27", "label": "Casing capacity", "unit": "bbl/ft"}]},
+  {"title": "Open hole", "when": {"cell": "B49", "is": ["VALID"]}, "items": [{"type": "out", "cell": "B50", "label": "Cement volume", "unit": "bbl"}]}
+ ]
+}

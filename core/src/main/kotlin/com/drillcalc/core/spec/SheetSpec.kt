@@ -31,6 +31,11 @@ data class SheetSpec(
     val tint: String = "blue",
     /** The headline result shown large at the top. */
     val hero: Output? = null,
+    /**
+     * The results to read first, shown under the headline before any input: the cells of `out` items further down,
+     * in the order to show them. Each row is the item's own, so it reads the same in both places.
+     */
+    val key: List<String> = emptyList(),
     val sections: List<Section>,
     /** Guidance from the sheet (notes, rules of thumb), shown behind the info button. */
     val notes: List<String> = emptyList(),
@@ -42,7 +47,17 @@ data class SheetSpec(
     fun noCaseApplies(values: Map<CellRef, CellValue>): Boolean =
         values.isNotEmpty() && sections.any { it.whenIs != null } && sections.none { it.whenIs != null && it.applies(this, values) }
 
+    /**
+     * The [key] results on screen for these values: each cell's row, taken from a section whose case applies. A cell
+     * listed for a case that does not apply gives no row, so a sheet can list the same result once per case.
+     */
+    fun keyResults(values: Map<CellRef, CellValue>): List<Output> {
+        val onScreen = sections.filter { !it.detail && it.applies(this, values) }.flatMap { it.items }.filterIsInstance<Output>().filter { !it.detail }
+        return key.mapNotNull { cell -> onScreen.firstOrNull { it.cell == cell } }
+    }
+
     companion object {
+        const val KEY_TITLE = "Key results"
         const val NO_CASE = "No case applies to these inputs, so its results are not shown. Check the inputs."
     }
 }
@@ -88,6 +103,11 @@ data class Input(
     val hint: String? = null,
     /** Working (a conversion factor nobody changes): folded behind "Show working". */
     val detail: Boolean = false,
+    /**
+     * The INPUT DATA cell that holds the same quantity for the whole well ("D9" for the casing shoe MD), in the same
+     * unit. The screen offers the well's value; the input changes only when the user takes it. See [WellFill].
+     */
+    val well: String? = null,
 ) : Item
 
 /**
@@ -294,6 +314,94 @@ data class Plug(val shoe: String, val bottom: String, val top: String, val topPi
         fun depth(cell: String) = (values[spec.ref(cell)] as? CellValue.Num)?.v
         return PlugScene.of(depth(shoe), depth(bottom), depth(top), depth(topPipeIn))
     }
+}
+
+/**
+ * A drawing of the hole with what stands in it: fluids as bands at the depths the sheet gives. [bottom] is the
+ * deepest point drawn, [shoe] where the casing already in the hole ends (open hole below it), [string] the pipe,
+ * casing or liner run in the hole. Every address is a cell holding a depth, all measured the same way (all MD or
+ * all TVD); see [BoreScene] for what is drawn.
+ */
+@Serializable
+@SerialName("bore")
+data class Bore(
+    val bottom: String,
+    val shoe: BoreMark? = null,
+    val string: BoreString? = null,
+    val fluids: List<BoreFluid>,
+    val marks: List<BoreMark> = emptyList(),
+    val unit: String = "ft",
+) : Item {
+    /** Every cell the drawing reads. */
+    fun cells(): List<String> = listOfNotNull(bottom, shoe?.depth, string?.bottom, string?.top) +
+        fluids.flatMap { listOfNotNull(it.bottom, it.top, it.length) } + marks.map { it.depth }
+
+    fun scene(spec: SheetSpec, values: Map<CellRef, CellValue>): BoreScene? {
+        fun depth(cell: String?) = cell?.let { (values[spec.ref(it)] as? CellValue.Num)?.v }
+        return BoreScene.of(
+            bottom = depth(bottom),
+            shoe = shoe?.let { s -> depth(s.depth)?.let { BoreScene.Mark(s.label, it) } },
+            string = string?.let { s ->
+                val base = depth(s.bottom)
+                val top = if (s.top == null) 0.0 else depth(s.top)
+                if (base == null || top == null) null else BoreScene.Pipe(s.label, top, base)
+            },
+            fluids = fluids.mapNotNull { f ->
+                val base = depth(f.bottom) ?: return@mapNotNull null
+                // A height the sheet gives is drawn up from the fluid's base; the height itself is what is named.
+                val length = if (f.length != null) depth(f.length) ?: return@mapNotNull null else null
+                val top = if (length != null) base - length else depth(f.top) ?: return@mapNotNull null
+                BoreScene.Fluid(f.label, f.kind, f.where, top, base, length, f.callout)
+            },
+            marks = marks.mapNotNull { m -> depth(m.depth)?.let { BoreScene.Mark(m.label, it) } },
+            unit = unit,
+        )
+    }
+}
+
+/** A depth the drawing names: a float collar, a liner top. */
+@Serializable
+data class BoreMark(val label: String, val depth: String)
+
+/** What is run in the hole. [top] is where it starts when that is not surface (a liner). */
+@Serializable
+data class BoreString(val label: String, val bottom: String, val top: String? = null)
+
+/**
+ * One fluid: from [bottom] up to [top], or up by [length] where the sheet gives a height and not a depth. [where]
+ * says which part of the hole it fills. callout = name its top (or its length) beside the drawing.
+ */
+@Serializable
+data class BoreFluid(
+    val label: String,
+    val kind: FluidKind,
+    val bottom: String,
+    val top: String? = null,
+    val length: String? = null,
+    val where: FluidWhere = FluidWhere.ANNULUS,
+    val callout: Boolean = true,
+) {
+    init {
+        require((top == null) != (length == null)) { "bore fluid \"$label\" needs \"top\" or \"length\", not both" }
+    }
+}
+
+@Serializable
+enum class FluidKind {
+    @SerialName("lead") LEAD,
+    @SerialName("tail") TAIL,
+    @SerialName("cement") CEMENT,
+    @SerialName("spacer") SPACER,
+    @SerialName("pill") PILL,
+    @SerialName("influx") INFLUX,
+}
+
+/** The part of the hole a fluid fills: around the string, inside it, or the whole hole where no string reaches. */
+@Serializable
+enum class FluidWhere {
+    @SerialName("annulus") ANNULUS,
+    @SerialName("string") STRING,
+    @SerialName("hole") HOLE,
 }
 
 /** An item that is working rather than something to act on. */

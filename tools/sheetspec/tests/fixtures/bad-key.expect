@@ -1,0 +1,11 @@
+# exit: 1
+ERROR bad-key B46 .*key\[1\]: the headline result is already at the top
+ERROR bad-key B26 .*key\[3\]: not the cell of an "out" item that is on screen
+ERROR bad-key B27 .*key\[4\]: not the cell of an "out" item that is on screen
+ERROR bad-key B45 .*key\[5\]: listed twice
+ERROR bad-key B5 .*key\[6\]: not the cell of an "out" item
+ERROR bad-key B99 .*key\[7\]: not the cell of an "out" item
+ERROR bad-key - .*key\[8\]: must be a cell address
+! ERROR bad-key B45 .*key\[0\]
+! ERROR bad-key B43
+! ERROR bad-key B50
