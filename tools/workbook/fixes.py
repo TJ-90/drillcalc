@@ -31,38 +31,50 @@ fix('ver-open-hole-volume', 'Ver KILL SHEET',
 
 # ---------------------------------------------------------------------------------------------- Kick Tolerance
 # The sheet as received gave MAASP / (mud gradient - gas gradient) x annular capacity: a swabbed kick only, read at
-# the shoe, with the smaller drill-collar case computed but not used. The method now is the usual one:
-#   height at shoe  = (frac pressure - mud hydrostatic at shoe - kick intensity x 0.052 x hole TVD) / (mud - gas gradient),
-#                     never more than the open hole;
-#   volume at shoe  = that height along hole x capacity around drill pipe, corrected to bottom-hole pressure (Boyle);
-#   volume at bottom = the same height around the drill collars, then drill pipe;
-#   kick tolerance  = the smaller of the two.
+# the shoe, with the smaller drill-collar case computed but not used. The method now is the usual single-bubble one:
+#   height at shoe   = (frac pressure - mud hydrostatic at shoe - kick intensity x 0.052 x hole TVD) / (mud - gas gradient),
+#                      never more than the open hole;
+#   volume at shoe   = that height of annulus just below the shoe (around collars where they reach that high,
+#                      drill pipe otherwise), corrected to bottom-hole pressure (Boyle);
+#   volume at bottom = the same height of annulus from bottom up (collars, then drill pipe);
+#   kick tolerance   = the smaller of the two.
+# Heights are vertical and are used as lengths. In a deviated hole the same height holds more, so the result errs
+# low. An average MD/TVD ratio is not applied: it overstates the tolerance when the hole is vertical at the shoe.
 GRADIENT = '(0.052*$C$5-$C$16)'
 
 
 def kt_row(b):
     """Kick tolerance with the hole TVD in cell b, for the depth table."""
     height = f'MAX(0,MIN({b}-$C$9,($H$7-$H$8-$C$17*0.052*{b})/{GRADIENT}))'
-    along = f'{height}*$H$19'
-    at_bottom = f'IF({along}<=$C$15,{along}*$H$11,$C$15*$H$11+({along}-$C$15)*$H$10)'
-    from_shoe = f'{along}*$H$10*$H$7/(($C$5+$C$17)*0.052*{b})'
-    return f'=IF({GRADIENT}>0,MIN({at_bottom},{from_shoe}),0)'
+    collars = f'MAX(0,MIN({height},{height}-({b}-$C$9-$C$15)))'              # collars inside the influx at the shoe
+    at_shoe = f'(({height}-{collars})*$H$10+{collars}*$H$11)*$H$7/(($C$5+$C$17)*0.052*{b})'
+    at_bottom = f'IF({height}<=$C$15,{height}*$H$11,$C$15*$H$11+({height}-$C$15)*$H$10)'
+    return f'=IF({GRADIENT}>0,MIN({at_bottom},{at_shoe}),"ERR")'
 
 
-def kt_by_hand(tvd, mw=15.5, lot=16.5, shoe_tvd=5778, shoe_md=5778, md=9036, hole=16, dp=5.5, dc=9.27,
-               dc_len=1581, gas=0.1, intensity=0.5):
-    """The same quantity from first principles, with the workbook's saved inputs as defaults."""
-    spare = (lot - mw) * 0.052 * shoe_tvd - intensity * 0.052 * tvd          # psi left for the gas column
-    height = max(0.0, min(tvd - shoe_tvd, spare / (0.052 * mw - gas)))
-    along = height * max(1.0, (md - shoe_md) / (9036 - shoe_tvd))             # 9036: the hole TVD today
-    around_dp, around_dc = (hole ** 2 - dp ** 2) / 1029.4, (hole ** 2 - dc ** 2) / 1029.4
-    at_bottom = along * around_dc if along <= dc_len else dc_len * around_dc + (along - dc_len) * around_dp
-    from_shoe = along * around_dp * (lot * 0.052 * shoe_tvd) / ((mw + intensity) * 0.052 * tvd)
-    return height, along * around_dp, at_bottom, from_shoe, min(at_bottom, from_shoe)
+def kt_by_hand(tvd, mw=15.5, lot=16.5, shoe=5778, hole=16, dp=5.5, dc=9.27, dc_len=1581, gas=0.1, intensity=0.5):
+    """Kick tolerance from the well's geometry, with the workbook's saved inputs as defaults. Written by depth
+    interval (where the collars start, where the gas sits) rather than by the lengths the sheet's formulas use."""
+    top_of_collars = tvd - dc_len
+
+    def annulus(top, bottom):                                      # bbl between two depths
+        around_dp = max(0.0, min(bottom, top_of_collars) - top) * (hole ** 2 - dp ** 2) / 1029.4
+        around_dc = max(0.0, bottom - max(top, top_of_collars)) * (hole ** 2 - dc ** 2) / 1029.4
+        return around_dp + around_dc
+
+    frac, formation = lot * 0.052 * shoe, (mw + intensity) * 0.052 * tvd
+    spare = frac - mw * 0.052 * shoe - intensity * 0.052 * tvd       # psi the gas column may take from the shoe
+    height = max(0.0, min(tvd - shoe, spare / (0.052 * mw - gas)))
+    at_shoe = annulus(shoe, shoe + height)
+    from_shoe = at_shoe * frac / formation
+    at_bottom = annulus(tvd - height, tvd)
+    return height, at_shoe, at_bottom, from_shoe, min(at_bottom, from_shoe)
 
 
 KT = kt_by_hand(9036)
-assert abs(KT[4] - 13.42) < 0.005 and abs(kt_by_hand(9036, intensity=0)[4] - 63.5) < 0.05, KT
+# Reference values worked out separately by the reviewer of this fix (a different model, from the same inputs).
+assert abs(KT[4] - 13.420789) < 1e-5 and abs(kt_by_hand(9036, intensity=0)[4] - 63.529193) < 1e-5, KT
+assert abs(kt_by_hand(6778)[4] - 25.5559) < 1e-4, kt_by_hand(6778)       # collars across the shoe
 
 fix('kick-tolerance-method', 'Kick Tolerance',
     why='Kick tolerance ignored kick intensity and hole depth, reported the volume at the shoe instead of at '
@@ -73,26 +85,30 @@ fix('kick-tolerance-method', 'Kick Tolerance',
         'B17': 'Kick Intensity (over current MW)',
         'G12': 'Formation Pressure at TD (MW + kick intensity)', 'H12': '=(C5+C17)*0.052*C8', 'I12': 'psi',
         'H14': f'=IF({GRADIENT}>0,MAX(0,MIN(C8-C9,(H7-H8-C17*0.052*C8)/{GRADIENT})),"ERR")',
-        'G15': 'Volume at Shoe (around DP)', 'H15': '=IF(ISNUMBER(H14),H14*H19*H10,"ERR")',
+        'G15': 'Volume at Shoe', 'H15': '=IF(ISNUMBER(H14),(H14-H19)*H10+H19*H11,"ERR")',
         'G16': 'Volume at Bottom (around DC, then DP)',
-        'H16': '=IF(ISNUMBER(H14),IF(H14*H19<=C15,H14*H19*H11,C15*H11+(H14*H19-C15)*H10),"ERR")',
+        'H16': '=IF(ISNUMBER(H14),IF(H14<=C15,H14*H11,C15*H11+(H14-C15)*H10),"ERR")',
         'G17': 'Shoe Volume Corrected to Bottom', 'H17': '=IF(ISNUMBER(H15),H15*H7/H12,"ERR")', 'I17': 'bbls',
         'H18': '=IF(ISNUMBER(H14),MIN(H16,H17),"ERR")',
-        'G19': 'Open Hole Length per ft of TVD', 'H19': '=IF(C8>C9,MAX(1,(C11-C10)/(C8-C9)),1)', 'I19': 'ft/ft',
+        'G19': 'Collars inside the Influx at Shoe', 'H19': '=IF(ISNUMBER(H14),MAX(0,MIN(H14,H14-(C8-C9-C15))),"ERR")',
+        'I19': 'ft',
         'G20': 'Max Formation Pressure (no influx)', 'H20': '=C5+H5/(0.052*C8)',
         'G21': 'Max Kick Intensity (no influx)',
         **{f'C{r}': kt_row(f'B{r}') for r in range(22, 34)},
+        **{f'D{r}': f'=IF(ISNUMBER(C{r}),C{r}*0.159,"ERR")' for r in range(22, 34)},
         'B37': '• Kick Tolerance = largest gas influx at bottom that can be shut in and circulated out '
                'without exceeding fracture pressure at the shoe.',
         'B38': '• Kick intensity = formation pressure above the current mud weight. Use 0 for a swabbed kick.',
+        'B40': '• Just below the shoe KT is limited by the open hole drilled; deeper, it falls as the kick '
+               'intensity uses up the margin. Monitor continuously.',
         'B42': '• The volume at the shoe is corrected to bottom-hole pressure (Boyle). Temperature and gas '
                'compressibility are ignored.',
-        'B43': '• Deviated wells: hole and shoe MD against TVD give the open hole length per ft of TVD.',
+        'B43': '• Heights are vertical and used as lengths. In a deviated hole the result errs low.',
     },
     style={'G12': 'G11', 'H12': 'H9', 'I12': 'I11', 'G17': 'G16', 'H17': 'H16', 'I17': 'I16',
-           'G19': 'G16', 'H19': 'H11', 'I19': 'I16', 'B42': 'B41', 'B43': 'B41'},
+           'G19': 'G16', 'H19': 'H14', 'I19': 'I14', 'B42': 'B41', 'B43': 'B41'},
     expect={'H12': (15.5 + 0.5) * 0.052 * 9036, 'H14': KT[0], 'H15': KT[1], 'H16': KT[2], 'H17': KT[3],
-            'H18': KT[4], 'H19': 1.0, 'H20': 15.5 + (16.5 - 15.5) * 0.052 * 5778 / (0.052 * 9036),
+            'H18': KT[4], 'H19': 0.0, 'H20': 15.5 + (16.5 - 15.5) * 0.052 * 5778 / (0.052 * 9036),
             'H21': (16.5 - 15.5) * 5778 / 9036,
             'C22': 0.0, 'C27': kt_by_hand(5778 + 1000)[4], 'C33': kt_by_hand(5778 + 2200)[4],
             'D27': kt_by_hand(5778 + 1000)[4] * 0.159})
@@ -201,6 +217,11 @@ fix('flange-ratings-in-psi', 'Sheet1',
            if (v := received()['Sheet1'][f'D{r}'].value) in RATING_PSI},
     expect={'D69': 10000})
 
+fix('flange-21-5m-bolt-circle', 'Sheet1',
+    why='The 21 1/4 in 5,000 psi flange had a bolt circle of 37.7/8 in beside 885.8 mm. 885.8 mm is 34 7/8 in, '
+        'the API 6BX figure, so the inch value was a typing slip.',
+    cells={'AO63': '34.7/8'})
+
 
 # -------------------------------------------------------------------------------------------------- Warnings
 # Cells that hold a sentence when the inputs do not make sense and nothing otherwise. Column AA is unused on these
@@ -210,7 +231,8 @@ fix('kick-tolerance-warnings', 'Kick Tolerance', why='Warnings for inputs that c
            'AA2': '=IF(C8<=C9,"Hole TVD is not below the casing shoe TVD.","")',
            'AA3': '=IF(OR(C13>=C12,C14>=C12),"A pipe OD is not smaller than the hole size.","")',
            'AA4': '=IF(C11-C10<C8-C9,"The open hole is shorter in MD than in TVD. Check the hole and shoe depths.","")',
-           'AA5': '=IF(AND(ISNUMBER(H18),H18<20),"Kick tolerance is below 20 bbl. Consider setting casing before drilling ahead.","")'},
+           'AA5': '=IF(AND(ISNUMBER(H18),H18<20),"Kick tolerance is below 20 bbl. Consider setting casing before drilling ahead.","")',
+           'AA6': '=IF((0.052*C5-C16)<=0,"The gas gradient is not below the mud gradient.","")'},
     expect={'AA5': 'Kick tolerance is below 20 bbl. Consider setting casing before drilling ahead.'})
 
 for sheet, sidpp, sicp in (('Ver KILL SHEET', 'C57', 'G57'), ('Dev KILL SHEET', 'B52', 'F52'), ('Liner KILL SHEET', 'C69', 'H69')):
@@ -224,5 +246,6 @@ fix('hole-cleaning-warning', 'Hole Cleaning', why='Warning when the pump rate ca
 
 DENSITIES = 'B14,B15,B22,B23,B31,B32,B34,B39,B40,B42,B47,B49,B62,B70,B78,B88,B96,B97,B106,B112,B123,B124'
 fix('mud-unit-warning', 'Mud Engg Calc', why='Warning when the densities typed do not fit the unit chosen.',
-    cells={'AA1': f'=IF(AND($B$2="ppg",MIN({DENSITIES})<3),"A density is below 3 with the unit on ppg. Check for SG values.",'
-                  f'IF(AND($B$2="SG",MAX({DENSITIES})>3),"A density is above 3 with the unit on SG. Check for ppg values.",""))'})
+    # The third fluid of "mix two or three muds" (B51) counts only when it has a volume (B52).
+    cells={'AA1': f'=IF(AND($B$2="ppg",MIN({DENSITIES},IF($B$52>0,$B$51,99))<3),"A density is below 3 with the unit on ppg. Check for SG values.",'
+                  f'IF(AND($B$2="SG",MAX({DENSITIES},IF($B$52>0,$B$51,0))>3),"A density is above 3 with the unit on SG. Check for ppg values.",""))'})

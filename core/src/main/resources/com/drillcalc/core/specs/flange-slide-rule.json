@@ -2,7 +2,7 @@
   "sheet": "Flange-Slide rule",
   "id": "flange-slide-rule",
   "title": "Flange Slide Rule",
-  "blurb": "Cameron flange rating, dimensions and ring by flange number",
+  "blurb": "Cameron flange rating, dimensions, ring and bolting by size and rating",
   "group": "Tools & reference",
   "icon": "plumbing",
   "tint": "orange",

@@ -35,6 +35,11 @@
         },
         {
           "type": "check",
+          "cell": "AA6",
+          "level": "stop"
+        },
+        {
+          "type": "check",
           "cell": "AA5"
         },
         {
@@ -80,7 +85,8 @@
           "type": "in",
           "cell": "C11",
           "label": "Hole MD",
-          "unit": "ft"
+          "unit": "ft",
+          "hint": "Only checked against the TVDs; the tolerance uses vertical heights"
         },
         {
           "type": "link",
@@ -199,14 +205,14 @@
         {
           "type": "out",
           "cell": "H19",
-          "label": "Open hole length per ft of TVD",
-          "unit": "ft/ft",
-          "dp": 3
+          "label": "Collars inside influx at shoe",
+          "unit": "ft",
+          "dp": 0
         },
         {
           "type": "out",
           "cell": "H15",
-          "label": "Volume at shoe, around DP",
+          "label": "Volume at shoe",
           "unit": "bbl",
           "dp": 1
         },
@@ -279,8 +285,9 @@
     "Kick tolerance is the largest gas influx at bottom that can be shut in and circulated out without exceeding fracture pressure at the shoe.",
     "Kick intensity is the formation pressure above the current mud weight. Use 0 for a swabbed kick.",
     "The answer is the smaller of two limits: the influx around the drill collars at bottom, and the influx at the shoe corrected to bottom-hole pressure.",
+    "Heights are vertical and are used as lengths. In a deviated hole the same height holds more, so the result errs low.",
     "Assumes a gas influx (worst case). Temperature and gas compressibility are ignored.",
     "Gas gradient is typically 0.05 – 0.15 psi/ft depending on depth and composition.",
-    "Kick tolerance decreases as you drill deeper past the shoe. Monitor it continuously."
+    "Just below the shoe the tolerance is limited by the open hole drilled; deeper, it falls as the kick intensity uses up the margin."
   ]
 }

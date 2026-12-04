@@ -116,13 +116,13 @@ declared, or when the recalculated value differs from the hand calculation.
 
 | Sheet | Was | Now |
 |---|---|---|
-| Kick Tolerance | swabbed kick only, read at the shoe, larger of two cases (93.3 bbl with the saved inputs); a depth table that did not vary; a "max kill mud weight" below the mud weight in the hole | kick intensity is an input, the influx is limited by the open hole and corrected to bottom-hole pressure, and the smaller limit is reported (13.4 bbl at 0.5 ppg, 63.5 bbl swabbed) |
+| Kick Tolerance | swabbed kick only, read at the shoe, larger of two cases (93.3 bbl with the saved inputs); a depth table that did not vary; a "max kill mud weight" below the mud weight in the hole | kick intensity is an input, the influx is limited by the open hole, read around the collars where they reach the shoe, corrected to bottom-hole pressure, and the smaller limit is reported (13.4 bbl at 0.5 ppg, 63.5 bbl swabbed). Heights are vertical, so a deviated hole reads low |
 | Ver KILL SHEET | open hole volume held a space, so two totals were `#VALUE!` | summed like the strokes beside it |
 | Ver, Dev and Liner KILL SHEET | step-down schedule stopped before the bit on a long string | the step grows from 100 strokes when the rows would run out |
 | FIT CALC | hole volume used a fixed 12.375 in | the size is an input |
 | Mud Engg Calc | SG-scale example densities under a ppg unit | the same muds in ppg |
 | Liner and Wiper plug cementation | tail slurry in cubic feet typed as 516.53 | follows the tail volume |
-| Flange-Slide rule | five part rows read the flange table three columns too far left; ratings mixed `5000` and `"10M"` | rows match their captions; ratings are psi numbers |
+| Flange-Slide rule | five part rows read the flange table three columns too far left; ratings mixed `5000` and `"10M"`; the 21 1/4 in 5,000 psi bolt circle read 37 7/8 in beside 885.8 mm | rows match their captions; ratings are psi numbers; the bolt circle is 34 7/8 in |
 | Several sheets | no warning for inputs that cannot be right | a cell in column AA holds a sentence when they are not |
 
 Left as received because they may be deliberate: the SPM→GPM factor of 159.59 ÷ 3.78 ≈ 42.22 gal/bbl (the exact

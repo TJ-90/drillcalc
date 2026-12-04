@@ -14,7 +14,7 @@ declared, or when a fix's hand-calculated expectation is not met.
 The saved values of moved cells therefore come from LibreOffice until the workbook is next saved from Excel
 (Excel recalculates it on opening). Re-run export.py after such a save.
 """
-import os, re, shutil, sys, zipfile
+import json, os, re, shutil, sys, zipfile
 from xml.sax.saxutils import escape, unescape
 
 import openpyxl
@@ -203,6 +203,8 @@ def main():
     lo_new = scenarios.values(os.path.join(out, 'fix-fixed.xlsx'), new_cells)
 
     declared = {s for fix in FIXES for s in [fix['sheet'], *fix.get('also', [])]}
+    with open(os.path.join(export.TEST, 'parity-exceptions.json'), encoding='utf-8') as fh:
+        volatile = set(json.load(fh))                # =NOW() cells: a different value on every recalculation
     # Rewriting a formula drops its saved value, so these get one back even when the value did not move.
     rewritten = {(fix['sheet'], a) for fix in FIXES for a, v in fix['cells'].items() if isinstance(v, str) and v.startswith('=')}
     moved, stray, unsure = {}, [], []
@@ -215,8 +217,10 @@ def main():
                 if (sheet, a) in rewritten:
                     xml = set_saved(xml, a, new)
                 continue
+            if f'{sheet}!{a}' in volatile:
+                continue
             if known and (sheet, a) not in rewritten and not scenarios.same(excel[sheet][a], lo_old[sheet][a]):
-                unsure.append(f'{sheet}!{a}')        # LibreOffice never reproduced Excel here: saved value kept
+                unsure.append(f'{sheet}!{a}')        # LibreOffice never reproduced Excel here, and now it moved
                 continue
             moved.setdefault(sheet, {})[a] = (excel[sheet].get(a) if known else None, new)
             xml = set_saved(xml, a, new)
@@ -228,10 +232,10 @@ def main():
         print(f'{sheet}: {len(cells)} cells moved')
         for a, (old, new) in list(cells.items())[:int(os.environ.get('SHOW', 12))]:
             print(f'    {a:8} {old!r:>28} -> {new!r}')
-    if unsure:
-        print('kept as saved (LibreOffice differs from Excel on these in the original too): ' + ', '.join(unsure))
-
     failed = [f'value moved on a sheet no fix declares: {", ".join(stray[:20])}'] if stray else []
+    if unsure:
+        failed.append('a fix moves cells whose value LibreOffice cannot be trusted for (it differs from Excel on '
+                      f'them in the original): {", ".join(unsure[:20])}')
     for fix in FIXES:
         for ref, want in fix.get('expect', {}).items():
             sheet, addr = ref.rsplit('!', 1) if '!' in ref else (fix['sheet'], ref)
@@ -245,7 +249,19 @@ def main():
     if failed:
         sys.exit('NOT WRITTEN\n  ' + '\n  '.join(failed))
 
-    write(export.XLSX, parts, infos)
+    final = os.path.join(stage, 'fix-final.xlsx')
+    write(final, parts, infos)
+    wanted = {}
+    for fix in FIXES:
+        for ref, want in fix.get('expect', {}).items():
+            sheet, addr = ref.rsplit('!', 1) if '!' in ref else (fix['sheet'], ref)
+            wanted.setdefault(sheet, {})[addr] = (fix['id'], want)
+    stored = scenarios.values(final, {s: list(c) for s, c in wanted.items()})
+    stale = [f'{name}: {s}!{a} is stored as {stored[s][a]!r}, expected {want!r}'
+             for s, c in wanted.items() for a, (name, want) in c.items() if not scenarios.same(want, stored[s][a])]
+    if stale:
+        sys.exit('NOT WRITTEN: a saved value in the finished file misses its expectation\n  ' + '\n  '.join(stale))
+    shutil.copy(final, export.XLSX)
     export.main()
     print(f'{len(FIXES)} fixes applied, {sum(map(len, moved.values()))} saved values updated, expectations met')
 
