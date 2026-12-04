@@ -55,7 +55,7 @@
         {"type": "out", "cell": "F10", "label": "Total LCM concentration", "unit": "ppb", "dp": 0},
         {"type": "out", "cell": "D13", "label": "Largest particle in the pill", "unit": "mm", "dp": 1},
         {"type": "out", "cell": "D12", "label": "Largest particle allowed", "unit": "mm", "dp": 1, "hint": "80 % of a third of the smallest nozzle"},
-        {"type": "out", "cell": "A12", "label": "Advisable to pump", "strong": true}
+        {"type": "out", "cell": "A12", "label": "Advisable to pump", "strong": true, "tone": {"good": ["YES"], "bad": ["NO"]}}
       ]
     },
     {
@@ -67,9 +67,9 @@
         {"type": "in", "cell": "C19", "label": "Reading 2 pump pressure", "unit": "psi"},
         {"type": "in", "cell": "C20", "label": "Reading 2 flow rate", "unit": "gpm"},
         {"type": "in", "cell": "B25", "label": "Max surface pressure for rig", "unit": "psi"},
-        {"type": "out", "cell": "B22", "label": "Parasitic loss, reading 1", "unit": "psi", "dp": 0},
-        {"type": "out", "cell": "B23", "label": "Parasitic loss, reading 2", "unit": "psi", "dp": 0},
-        {"type": "out", "cell": "B24", "label": "Flow exponent M", "dp": 2}
+        {"type": "out", "cell": "B22", "label": "Parasitic loss, reading 1", "unit": "psi", "dp": 0, "detail": true},
+        {"type": "out", "cell": "B23", "label": "Parasitic loss, reading 2", "unit": "psi", "dp": 0, "detail": true},
+        {"type": "out", "cell": "B24", "label": "Flow exponent M", "dp": 2, "detail": true}
       ]
     },
     {
