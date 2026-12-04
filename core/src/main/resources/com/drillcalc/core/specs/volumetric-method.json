@@ -118,7 +118,8 @@
           "label": "Annulus capacity, open hole",
           "unit": "bbl/ft",
           "dp": 4,
-          "hint": "Around DP"
+          "hint": "Around DP",
+          "detail": true
         },
         {
           "type": "out",
@@ -126,25 +127,33 @@
           "label": "Annulus capacity, cased hole",
           "unit": "bbl/ft",
           "dp": 4,
-          "hint": "Tightest cased zone, around DP"
+          "hint": "Tightest cased zone, around DP",
+          "detail": true
         },
         {
           "type": "out",
           "cell": "C20",
           "label": "Hydrostatic per bbl, open hole",
-          "unit": "psi/bbl"
+          "unit": "psi/bbl",
+          "detail": true
         },
         {
           "type": "out",
           "cell": "C21",
           "label": "Hydrostatic per bbl, cased hole",
-          "unit": "psi/bbl"
+          "unit": "psi/bbl",
+          "detail": true
         },
         {
           "type": "out",
           "cell": "C23",
           "label": "Bleed per step, cased hole",
-          "unit": "bbl"
+          "unit": "bbl",
+          "tone": {
+            "bad": [
+              "CHECK"
+            ]
+          }
         }
       ]
     },
