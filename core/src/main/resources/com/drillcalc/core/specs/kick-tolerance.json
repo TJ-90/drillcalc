@@ -28,7 +28,7 @@
   "sections": [
     {
       "title": "Influx at the bottom, shut in",
-      "footer": "The sheet's max influx height, standing at the bottom of the hole, in true vertical depth. The kick tolerance above is the smallest of three limits; this draws the first, the limit at bottom. Widths are not to scale.",
+      "footer": "The sheet's max influx height, standing at the bottom of the hole, drawn to scale from the casing shoe down in true vertical depth. The kick tolerance above is the smallest of three limits; this draws the first, the limit at bottom. Widths are not to scale.",
       "items": [
         {
           "type": "bore",
@@ -48,7 +48,8 @@
               "bottom": "C8",
               "length": "H14"
             }
-          ]
+          ],
+          "fromShoe": true
         }
       ]
     },
