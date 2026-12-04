@@ -7,6 +7,7 @@
   "icon": "swap",
   "tint": "teal",
   "hero": {"cell": "I10", "label": "Net force while pumping", "unit": "klbs", "dp": 1},
+  "key": ["I14", "I11", "I12", "I13"],
   "sections": [
     {
       "title": "Liner",
@@ -50,7 +51,7 @@
     {
       "title": "Mud and pumping",
       "items": [
-        {"type": "in", "cell": "B23", "label": "Mud weight in well", "unit": "ppg"},
+        {"type": "in", "cell": "B23", "label": "Mud weight in well", "unit": "ppg", "well": "D3"},
         {"type": "out", "cell": "B24", "label": "Buoyancy factor, mud", "dp": 4, "detail": true},
         {"type": "in", "cell": "B26", "label": "Count pump pressure upward?", "kind": "choice", "choices": ["YES", "NO"]},
         {"type": "in", "cell": "B25", "label": "Max circulating pump pressure", "unit": "psi"}
