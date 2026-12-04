@@ -15,6 +15,57 @@
   },
   "sections": [
     {
+      "when": {
+        "cell": "B49",
+        "is": [
+          "VALID"
+        ]
+      },
+      "items": [
+        {
+          "type": "plug",
+          "shoe": "B7",
+          "bottom": "B20",
+          "top": "B45",
+          "topPipeIn": "B55"
+        }
+      ]
+    },
+    {
+      "when": {
+        "cell": "B61",
+        "is": [
+          "VALID"
+        ]
+      },
+      "items": [
+        {
+          "type": "plug",
+          "shoe": "B7",
+          "bottom": "B20",
+          "top": "B45",
+          "topPipeIn": "B74"
+        }
+      ]
+    },
+    {
+      "when": {
+        "cell": "B79",
+        "is": [
+          "VALID"
+        ]
+      },
+      "items": [
+        {
+          "type": "plug",
+          "shoe": "B7",
+          "bottom": "B20",
+          "top": "B45",
+          "topPipeIn": "B85"
+        }
+      ]
+    },
+    {
       "title": "Well geometry",
       "items": [
         {
@@ -124,7 +175,8 @@
           "type": "in",
           "cell": "B17",
           "label": "Cuft to bbl conversion",
-          "unit": "cuft/bbl"
+          "unit": "cuft/bbl",
+          "detail": true
         },
         {
           "type": "in",
@@ -218,7 +270,8 @@
           "dp": 0,
           "hint": "0 if not tapered"
         }
-      ]
+      ],
+      "detail": true
     },
     {
       "title": "Plug without pipe in the hole",
@@ -255,14 +308,9 @@
       ]
     },
     {
-      "title": "Scenario 1: plug entirely in open hole",
-      "footer": "Valid when the plug top is at or below the casing shoe. Ignore this block when it reads INVALID.",
+      "title": "Plug entirely in open hole",
+      "footer": "Shown because the top of the plug, with the pipe out, is at or below the casing shoe.",
       "items": [
-        {
-          "type": "out",
-          "cell": "B49",
-          "label": "Validity check"
-        },
         {
           "type": "out",
           "cell": "B50",
@@ -283,14 +331,16 @@
           "cell": "B52",
           "label": "Cement height below crossover",
           "unit": "ft",
-          "dp": 0
+          "dp": 0,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "B53",
           "label": "Cement height above crossover",
           "unit": "ft",
-          "dp": 0
+          "dp": 0,
+          "detail": true
         },
         {
           "type": "out",
@@ -327,17 +377,18 @@
           "unit": "ft",
           "hint": "With pipe in"
         }
-      ]
+      ],
+      "when": {
+        "cell": "B49",
+        "is": [
+          "VALID"
+        ]
+      }
     },
     {
-      "title": "Scenario 2: plug across the casing shoe",
-      "footer": "Valid when the plug starts below the shoe and ends above it. Ignore this block when it reads INVALID.",
+      "title": "Plug across the casing shoe",
+      "footer": "Shown because the plug starts below the casing shoe and, with the pipe out, ends above it.",
       "items": [
-        {
-          "type": "out",
-          "cell": "B61",
-          "label": "Validity check"
-        },
         {
           "type": "out",
           "cell": "B62",
@@ -381,32 +432,37 @@
           "cell": "B68",
           "label": "Open hole volume",
           "unit": "bbl",
-          "hint": "With pipe in"
+          "hint": "With pipe in",
+          "detail": true
         },
         {
           "type": "out",
           "cell": "B69",
           "label": "Remaining volume for cased hole",
           "unit": "bbl",
-          "hint": "With pipe in"
+          "hint": "With pipe in",
+          "detail": true
         },
         {
           "type": "out",
           "cell": "B70",
           "label": "Cased height below crossover",
-          "unit": "ft"
+          "unit": "ft",
+          "detail": true
         },
         {
           "type": "out",
           "cell": "B71",
           "label": "Cased height above crossover",
-          "unit": "ft"
+          "unit": "ft",
+          "detail": true
         },
         {
           "type": "out",
           "cell": "B72",
           "label": "Balanced height in cased hole",
-          "unit": "ft"
+          "unit": "ft",
+          "detail": true
         },
         {
           "type": "out",
@@ -434,17 +490,18 @@
           "label": "Displacement fluid volume",
           "unit": "bbl"
         }
-      ]
+      ],
+      "when": {
+        "cell": "B61",
+        "is": [
+          "VALID"
+        ]
+      }
     },
     {
-      "title": "Scenario 3: plug entirely in cased hole",
-      "footer": "Valid when the plug bottom is at or above the casing shoe. Ignore this block when it reads INVALID.",
+      "title": "Plug entirely in cased hole",
+      "footer": "Shown because the bottom of the plug is at or above the casing shoe.",
       "items": [
-        {
-          "type": "out",
-          "cell": "B79",
-          "label": "Validity check"
-        },
         {
           "type": "out",
           "cell": "B80",
@@ -462,13 +519,15 @@
           "type": "out",
           "cell": "B82",
           "label": "Cement height below crossover",
-          "unit": "ft"
+          "unit": "ft",
+          "detail": true
         },
         {
           "type": "out",
           "cell": "B83",
           "label": "Cement height above crossover",
-          "unit": "ft"
+          "unit": "ft",
+          "detail": true
         },
         {
           "type": "out",
@@ -496,7 +555,13 @@
           "label": "Displacement fluid volume",
           "unit": "bbl"
         }
-      ]
+      ],
+      "when": {
+        "cell": "B79",
+        "is": [
+          "VALID"
+        ]
+      }
     },
     {
       "title": "Pumping schedule",
