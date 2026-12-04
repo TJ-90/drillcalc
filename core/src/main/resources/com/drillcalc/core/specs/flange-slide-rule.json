@@ -12,6 +12,11 @@
     "unit": "bar",
     "dp": 0
   },
+  "key": [
+    "D13",
+    "H17",
+    "H18"
+  ],
   "sections": [
     {
       "title": "Flange selection",
