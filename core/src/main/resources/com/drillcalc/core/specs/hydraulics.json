@@ -19,8 +19,8 @@
         {"type": "link", "cell": "B19", "label": "Fann 300 reading", "unit": "dial", "dp": 0},
         {"type": "in", "cell": "B20", "label": "Flow behaviour index n", "hint": "Only when not using Fann readings"},
         {"type": "in", "cell": "B21", "label": "Consistency index K", "unit": "Pa·s^n", "hint": "Only when not using Fann readings"},
-        {"type": "out", "cell": "E17", "label": "Flow behaviour index used", "dp": 3},
-        {"type": "out", "cell": "E18", "label": "Consistency index used", "unit": "Pa·s^n", "dp": 4}
+        {"type": "out", "cell": "E17", "label": "Flow behaviour index used", "dp": 3, "detail": true},
+        {"type": "out", "cell": "E18", "label": "Consistency index used", "unit": "Pa·s^n", "dp": 4, "detail": true}
       ]
     },
     {
@@ -101,6 +101,7 @@
     },
     {
       "title": "Model settings",
+      "detail": true,
       "items": [
         {"type": "in", "cell": "B25", "label": "Laminar limit (Reynolds)", "hint": "Leave default"},
         {"type": "in", "cell": "B26", "label": "Turbulent limit (Reynolds)", "hint": "Leave default"},
