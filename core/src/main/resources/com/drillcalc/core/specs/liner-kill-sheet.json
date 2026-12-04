@@ -626,8 +626,7 @@
           "unit": "psi",
           "dp": 2
         }
-      ],
-      "detail": true
+      ]
     },
     {
       "title": "Step-down schedule (wait and weight)",
