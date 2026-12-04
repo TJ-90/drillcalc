@@ -17,6 +17,7 @@ import com.drillcalc.core.spec.ReportCell
 import com.drillcalc.core.spec.ReportRow
 import com.drillcalc.core.spec.ReportSection
 import com.drillcalc.core.spec.ReportSeries
+import com.drillcalc.core.spec.Tone
 import java.io.File
 import kotlin.math.max
 import kotlin.math.min
@@ -76,6 +77,16 @@ private class ReportPainter(private val report: Report, private val doc: PdfDocu
     private val line = 0xFFD1D1D6.toInt()
     private val blue = 0xFF0A63D8.toInt()
     private val blueFill = 0x1F0A63D8
+
+    /** A toned result's text colour, as on a light screen. */
+    private fun toneInk(tone: Tone): Int = when (tone) {
+        Tone.GOOD -> 0xFF1E7B34.toInt()
+        Tone.WARN -> 0xFF9A5A00.toInt()
+        Tone.BAD -> 0xFFC0271B.toInt()
+    }
+
+    /** The highlight behind a toned result: its text colour, mostly transparent. */
+    private fun toneFill(tone: Tone): Int = (toneInk(tone) and 0x00FFFFFF) or 0x24000000
     private val palette = intArrayOf(0xFF0A63D8.toInt(), 0xFFFF9500.toInt(), 0xFF34C759.toInt(), 0xFFAF52DE.toInt(), 0xFF30B0C7.toInt(), 0xFFFF2D55.toInt())
 
     private fun paint(size: Float, color: Int = ink, bold: Boolean = false) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -228,7 +239,7 @@ private class ReportPainter(private val report: Report, private val doc: PdfDocu
         ensure(60f)
         box(left, y, right, y + 56, 0xFFF2F2F7.toInt(), 8f)
         text(hero.label, left + 14, y + 20, paint(10.5f, gray))
-        val value = paint(26f, bold = true)
+        val value = paint(26f, hero.tone?.let(::toneInk) ?: ink, bold = true)
         text(hero.value, left + 14, y + 46, value)
         hero.unit?.let { text(it, left + 14 + value.measureText(hero.value) + 6, y + 46, paint(12f, gray)) }
         y += 70
@@ -268,8 +279,15 @@ private class ReportPainter(private val report: Report, private val doc: PdfDocu
     /** One label and value. A value too long to sit beside its label goes under it. */
     private fun drawRow(row: ReportRow, first: Boolean) {
         val unit = row.unit?.let { " $it" }.orEmpty()
-        val valuePaint = if (row.input) paint(10.5f, blue, bold = true) else bodyBold
-        val valueWidth = valuePaint.measureText(row.value) + body.measureText(unit) + if (row.input) 12 else 0
+        val tone = row.tone.takeIf { !row.input }
+        val valuePaint = when {
+            row.input -> paint(10.5f, blue, bold = true)
+            tone != null -> paint(10.5f, toneInk(tone), bold = true)
+            else -> bodyBold
+        }
+        // An input sits in a blue box and a toned result on its highlight; both need the box's padding.
+        val boxFill = if (row.input) blueFill else tone?.let(::toneFill)
+        val valueWidth = valuePaint.measureText(row.value) + body.measureText(unit) + if (boxFill != null) 12 else 0
         val stacked = valueWidth > width * 0.5f
         val labelLines = wrap(row.label, body, if (stacked) width else width - valueWidth - 14)
         val hintLines = row.hint?.let { wrap(it, small, width * 0.7f) }.orEmpty()
@@ -289,9 +307,9 @@ private class ReportPainter(private val report: Report, private val doc: PdfDocu
                 x -= body.measureText(unit)
                 text(unit, x, base, paint(10.5f, gray))
             }
-            if (row.input) {
+            if (boxFill != null) {
                 val bw = valuePaint.measureText(row.value) + 12
-                box(x - bw, base - 12.5f, x, base + 4.5f, blueFill)
+                box(x - bw, base - 12.5f, x, base + 4.5f, boxFill)
                 text(row.value, x - bw + 6, base, valuePaint)
             } else {
                 text(row.value, x - valuePaint.measureText(row.value), base, valuePaint)

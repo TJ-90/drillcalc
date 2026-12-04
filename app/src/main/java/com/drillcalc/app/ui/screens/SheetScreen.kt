@@ -2,6 +2,8 @@ package com.drillcalc.app.ui.screens
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +28,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Error
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.DropdownMenu
@@ -33,6 +37,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -74,12 +80,15 @@ import com.drillcalc.app.ui.components.fmtInputGrouped
 import com.drillcalc.app.ui.components.inputBox
 import com.drillcalc.app.ui.components.pressable
 import com.drillcalc.app.ui.components.rememberHaptics
+import com.drillcalc.app.ui.components.toneColors
+import com.drillcalc.app.ui.components.toneHighlight
 import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.viz.ChartSeries
 import com.drillcalc.app.ui.viz.LegendDot
 import com.drillcalc.app.ui.viz.LineChart
+import com.drillcalc.app.ui.viz.PlugDiagram
 import com.drillcalc.core.WellData
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
@@ -94,12 +103,15 @@ import com.drillcalc.core.spec.Link
 import com.drillcalc.core.spec.Note
 import com.drillcalc.core.spec.Output
 import com.drillcalc.core.spec.Pick
+import com.drillcalc.core.spec.Plug
 import com.drillcalc.core.spec.Section
 import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.Table
+import com.drillcalc.core.spec.Tone
 import com.drillcalc.core.spec.ReportSource
 import com.drillcalc.core.spec.Reports
 import com.drillcalc.core.spec.cells
+import com.drillcalc.core.spec.isDetail
 import com.drillcalc.core.spec.linkTarget
 import com.drillcalc.core.spec.pickTable
 import com.drillcalc.core.spec.range
@@ -224,6 +236,8 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val focus = LocalFocusManager.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // The sections whose working the user has opened, by position in the spec. A report prints the same ones.
+    var expanded by rememberSaveable(spec.id) { mutableStateOf(emptyList<Int>()) }
 
     ModuleScaffold(
         id = chrome.id,
@@ -242,11 +256,25 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         key(spec) {
             spec.hero?.let { hero ->
                 val v = values[spec.ref(hero.cell)]
+                val tone = hero.toneOf(spec, values)?.let { toneColors(it) }
                 Card {
-                    HeroNumber(hero.label, v.number(), hero.dp, hero.unit?.takeIf { v is CellValue.Num } ?: "", tint, text = v.display(hero.dp))
+                    HeroNumber(
+                        hero.label, v.number(), hero.dp, hero.unit?.takeIf { v is CellValue.Num } ?: "", tint,
+                        caption = hero.hint, text = v.display(hero.dp), valueColor = tone?.ink,
+                    )
                 }
             }
-            spec.sections.forEach { section -> SectionView(section, state, tint) }
+            spec.sections.forEachIndexed { index, section ->
+                key(index) {
+                    // A section for one case is on screen only while the workbook says that case applies.
+                    if (section.applies(spec, values)) {
+                        val open = index in expanded
+                        val toggle = { expanded = if (open) expanded - index else expanded + index }
+                        if (section.whenIs != null) Appearing { SectionView(section, state, tint, open, toggle) }
+                        else SectionView(section, state, tint, open, toggle)
+                    }
+                }
+            }
             InsetGroup {
                 row {
                     TextRow("Share as PDF", "Report ›", valueColor = c.accent, onClick = {
@@ -262,7 +290,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                                 runCatching {
                                     val fresh = vm.evaluate(cells)
                                     check(fresh.isNotEmpty()) { "sheet did not evaluate" }
-                                    val report = Reports.build(spec, state.reportSource(fresh, typed, data), spec.title, well, generated)
+                                    val report = Reports.build(spec, state.reportSource(fresh, typed, data), spec.title, well, generated, expanded.toSet())
                                     val file = withContext(Dispatchers.IO) { ReportPdf.write(context.cacheDir, report) }
                                     ReportPdf.share(context, file, report)
                                 }.onFailure {
@@ -286,18 +314,56 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     }
 }
 
+/** Content that fades in as it first appears: a section for one case, when its case starts to apply. */
+@Composable
+private fun Appearing(content: @Composable () -> Unit) {
+    val fade = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { fade.animateTo(1f, tween(280)) }
+    Box(Modifier.graphicsLayer { alpha = fade.value }) { content() }
+}
+
+/** The row that opens and closes a section's working. [title] = the row stands for a whole section and carries its name. */
+@Composable
+private fun DisclosureRow(label: String, open: Boolean, title: Boolean, onClick: () -> Unit) {
+    val c = Theme.colors
+    val haptics = rememberHaptics()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable {
+                haptics.tick()
+                onClick()
+            }
+            .heightIn(min = Dimens.rowMinHeight)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = AppType.body, color = if (title) c.label else c.accent, modifier = Modifier.weight(1f))
+        Icon(
+            if (open) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, if (open) "Hide" else "Show",
+            tint = if (title) c.tertiaryLabel else c.accent, modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
 /**
- * Rows (inputs, results, links, notes) are grouped into one card; a table, chart or warning ends the card and
- * gets its own. A warning is there only while the workbook raises it.
+ * Rows (inputs, results, links, notes) are grouped into one card; a table, chart, drawing or warning ends the card
+ * and gets its own. A warning is there only while the workbook raises it. Working stays folded until [open]: a
+ * section that is all working shows as one row with its name, and one with some working ends in "Show working".
  */
 @Composable
-private fun SectionView(section: Section, state: SheetState, tint: Color) {
+private fun SectionView(section: Section, state: SheetState, tint: Color, open: Boolean, onToggle: () -> Unit) {
     val c = Theme.colors
-    val blocks = remember(section) {
+    if (section.detail && !open) {
+        InsetGroup { row { DisclosureRow(section.title.orEmpty(), open = false, title = true, onClick = onToggle) } }
+        return
+    }
+    val foldable = section.detail || section.items.any { it.isDetail }
+    val blocks = remember(section, open) {
         val out = mutableListOf<List<Item>>()
         var rows = mutableListOf<Item>()
-        for (item in section.items) {
-            if (item is Table || item is Chart || item is Check) {
+        for (item in if (open) section.items else section.items.filterNot { it.isDetail }) {
+            if (item is Table || item is Chart || item is Check || item is Plug) {
                 if (rows.isNotEmpty()) out += rows
                 rows = mutableListOf()
                 out += listOf(item)
@@ -309,6 +375,9 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
     // The section's title and footer belong to its first and last block that is not a warning.
     val titled = blocks.indexOfFirst { it.singleOrNull() !is Check }
     val footed = blocks.indexOfLast { it.singleOrNull() !is Check }
+    // "Show working" closes the section's last card of rows; a section that ends in a table gets a card for it.
+    val folding = blocks.lastIndex.takeIf { foldable && it >= 0 && blocks[it].first().let { i -> i !is Table && i !is Chart && i !is Check && i !is Plug } }
+    val foldLabel = if (open) "Hide working" else "Show working"
     // The 12 dp between blocks is padding inside each block, so a warning that is not showing leaves no gap behind.
     var shown = false
     Column {
@@ -325,13 +394,20 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
                 if (message != null) shown = true
                 return@forEachIndexed
             }
+            // A drawing with nothing to draw (a depth is missing) takes no room.
+            val scene = (single as? Plug)?.scene(state.spec, state.values)
+            if (single is Plug && scene == null) return@forEachIndexed
             shown = true
             Column(Modifier.padding(top = gap)) {
-                if (single is Table || single is Chart) {
+                if (single is Table || single is Chart || single is Plug) {
                     if (header != null) {
                         Text(header.uppercase(), style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, bottom = 7.dp))
                     }
-                    if (single is Table) TableView(single, state) else ChartView(single as Chart, state, tint)
+                    when {
+                        single is Table -> TableView(single, state)
+                        single is Chart -> ChartView(single, state, tint)
+                        scene != null -> Card { PlugDiagram(scene) }
+                    }
                     if (footer != null) {
                         Text(footer, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 7.dp))
                     }
@@ -342,8 +418,14 @@ private fun SectionView(section: Section, state: SheetState, tint: Color) {
                             if (item is Pick) item.by.indices.forEach { level -> row("pick-${item.cell}-$level") { PickRow(item, level, state) } }
                             else row { RowItem(item, state) }
                         }
+                        if (index == folding) row("working") { DisclosureRow(foldLabel, open, title = false, onClick = onToggle) }
                     }
                 }
+            }
+        }
+        if (foldable && folding == null) {
+            InsetGroup(Modifier.padding(top = if (shown) 12.dp else 0.dp)) {
+                row { DisclosureRow(foldLabel, open, title = false, onClick = onToggle) }
             }
         }
     }
@@ -383,8 +465,9 @@ private fun RowItem(item: Item, state: SheetState) {
         is Input -> InputRow(item.label, item.unit, item.hint, item.kind, item.choices, spec.ref(item.cell), state, linked = false)
         is Output -> {
             val v = state.values[spec.ref(item.cell)]
-            if (v is CellValue.Num) ValueRow(item.label, v.v, item.dp, item.unit, sub = item.hint, emphasis = item.strong)
-            else TextResultRow(item.label, v.display(item.dp), item.hint)
+            val tone = item.toneOf(spec, state.values)
+            if (v is CellValue.Num) ValueRow(item.label, v.v, item.dp, item.unit, sub = item.hint, emphasis = item.strong, tone = tone)
+            else TextResultRow(item.label, v.display(item.dp), item.hint, tone)
         }
         is Link -> {
             val ref = spec.ref(item.cell)
@@ -404,7 +487,7 @@ private fun RowItem(item: Item, state: SheetState) {
             }
         }
         is Note -> Text(item.text, style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp))
-        is Table, is Chart, is Check, is Pick -> Unit
+        is Table, is Chart, is Check, is Pick, is Plug -> Unit
     }
 }
 
@@ -484,17 +567,36 @@ private fun PickRow(pick: Pick, level: Int, state: SheetState) {
     }
 }
 
-/** A text result. Short text sits beside its label; a sentence goes underneath it so neither is squeezed. */
+/**
+ * A text result. Short text sits beside its label; a sentence goes underneath it so neither is squeezed. A verdict
+ * with a [tone] is written in that colour on a highlight of the same colour.
+ */
 @Composable
-private fun TextResultRow(label: String, value: String, hint: String?) {
+private fun TextResultRow(label: String, value: String, hint: String?, tone: Tone? = null) {
     val c = Theme.colors
+    val toned = tone?.let { toneColors(it) }
     if (value.length <= 22) {
-        TextRow(label, value, sub = hint, valueColor = c.label)
+        if (toned == null) {
+            TextRow(label, value, sub = hint, valueColor = c.label)
+            return
+        }
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Dimens.rowMinHeight).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = AppType.body, color = c.label)
+                if (hint != null) Text(hint, style = AppType.footnote, color = c.secondaryLabel)
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(value, style = AppType.headline, color = toned.ink, modifier = Modifier.toneHighlight(toned.highlight))
+        }
         return
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(label, style = AppType.footnote, color = c.secondaryLabel)
-        Text(value, style = AppType.body, color = c.label, modifier = Modifier.padding(top = 2.dp))
+        if (toned == null) Text(value, style = AppType.body, color = c.label, modifier = Modifier.padding(top = 2.dp))
+        else Text(value, style = AppType.headline, color = toned.ink, modifier = Modifier.padding(top = 5.dp).toneHighlight(toned.highlight))
         if (hint != null) Text(hint, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(top = 2.dp))
     }
 }

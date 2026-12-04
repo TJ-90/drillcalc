@@ -93,6 +93,7 @@ import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.core.NumberInput
+import com.drillcalc.core.spec.Tone
 
 // ------------------------------------------------------------------ motion & haptics
 
@@ -437,8 +438,10 @@ fun ValueRow(
     emphasis: Boolean = false,
     valueColor: Color? = null,
     text: String = fmt(value, decimals),
+    tone: Tone? = null,
 ) {
     val c = Theme.colors
+    val toned = tone?.let { toneColors(it) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -448,15 +451,18 @@ fun ValueRow(
     ) {
         RowLabel(label, sub, false, Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
-        AnimatedNumber(
-            value = value,
-            decimals = decimals,
-            text = text,
-            style = if (emphasis) AppType.numberHeadline else AppType.numberBody,
-            color = valueColor ?: c.label,
-        )
-        if (unit != null && text != DASH) {
-            Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
+        // A toned result sits on a highlight of its own colour, number and unit together.
+        Row(if (toned != null) Modifier.toneHighlight(toned.highlight) else Modifier, verticalAlignment = Alignment.CenterVertically) {
+            AnimatedNumber(
+                value = value,
+                decimals = decimals,
+                text = text,
+                style = if (emphasis || toned != null) AppType.numberHeadline else AppType.numberBody,
+                color = toned?.ink ?: valueColor ?: c.label,
+            )
+            if (unit != null && text != DASH) {
+                Text(unit, style = AppType.body, color = toned?.ink ?: c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
+            }
         }
     }
 }
@@ -715,6 +721,33 @@ fun <T> MenuRow(label: String, options: List<T>, selected: T, display: (T) -> St
 
 // ------------------------------------------------------------------ status & hero
 
+/** The colours of a toned result: [ink] for its text and [highlight] behind it. */
+class ToneColors(val ink: Color, val highlight: Color)
+
+/**
+ * Green for good, amber for a warning, red for bad. On a light card the text is a darker shade of the colour so it
+ * stays readable on its own highlight, the way a spreadsheet's good and bad cells are.
+ */
+@Composable
+fun toneColors(tone: Tone): ToneColors {
+    val c = Theme.colors
+    val system = when (tone) {
+        Tone.GOOD -> c.green
+        Tone.WARN -> c.orange
+        Tone.BAD -> c.red
+    }
+    val ink = when (tone) {
+        Tone.GOOD -> Color(0xFF1E7B34)
+        Tone.WARN -> Color(0xFF9A5A00)
+        Tone.BAD -> Color(0xFFC0271B)
+    }
+    return ToneColors(if (c.isDark) system else ink, system.copy(alpha = if (c.isDark) 0.24f else 0.16f))
+}
+
+/** The highlight behind a toned result. */
+fun Modifier.toneHighlight(color: Color): Modifier =
+    clip(RoundedCornerShape(8.dp)).background(color).padding(horizontal = 9.dp, vertical = 3.dp)
+
 enum class Status { OK, WARN, BAD }
 
 @Composable
@@ -771,12 +804,13 @@ fun HeroNumber(
     text: String = fmt(value, decimals),
     style: TextStyle = AppType.numberHero,
     centered: Boolean = false,
+    valueColor: Color? = null,
 ) {
     val c = Theme.colors
     Column(modifier, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
         Text(label.uppercase(), style = AppType.caption.copy(fontWeight = FontWeight.SemiBold), color = tint)
         Row(verticalAlignment = Alignment.Bottom) {
-            AnimatedNumber(value, decimals, style, text = text)
+            AnimatedNumber(value, decimals, style, color = valueColor ?: c.label, text = text)
             if (text != DASH) {
                 Text(unit, style = AppType.title3, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp, bottom = if (style.fontSize.value > 30) 6.dp else 3.dp))
             }
