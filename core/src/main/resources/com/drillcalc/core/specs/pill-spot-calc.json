@@ -7,6 +7,7 @@
   "icon": "layers",
   "tint": "purple",
   "hero": {"cell": "H15", "label": "Displacement after spacer behind", "unit": "bbl", "dp": 1},
+  "key": ["H17", "H16", "C16", "N14", "S17"],
   "sections": [
     {
       "title": "Fluids to spot",
