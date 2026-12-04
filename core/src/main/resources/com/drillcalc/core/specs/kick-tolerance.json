@@ -27,8 +27,8 @@
   ],
   "sections": [
     {
-      "title": "Largest influx the shoe can hold",
-      "footer": "True vertical depths from the sheet: its max influx height, standing at the bottom of the hole. Widths are not to scale.",
+      "title": "Influx at the bottom, shut in",
+      "footer": "The sheet's max influx height, standing at the bottom of the hole, in true vertical depth. The kick tolerance above is the smallest of three limits; this draws the first, the limit at bottom. Widths are not to scale.",
       "items": [
         {
           "type": "bore",
