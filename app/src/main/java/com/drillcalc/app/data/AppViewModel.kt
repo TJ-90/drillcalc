@@ -69,7 +69,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- Favourites and recents: entry ids, where the sheets of a family are the one entry ----
 
-    /** In the order starred. Not part of the well data, so resetting to the workbook leaves them alone. */
+    /** In the order starred. Not part of any well's data. */
     var favourites: List<String> by mutableStateOf(HomeEntries.decode(prefs.getString(KEY_FAVOURITES, null)) { isKnownEntry(it) })
         private set
 
@@ -133,12 +133,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         scheduleSave()
     }
 
-    /** Restores the workbook's values for one calculator: the cells its spec shows, on whichever sheet they are. */
-    fun resetCells(cells: Collection<CellRef>) {
-        sheetInputs = sheetInputs - cells.toSet()
-        scheduleSave(immediate = true)
-    }
-
     /** Evaluates cells with the current inputs, off the main thread. A cell that fails reads as an error. */
     suspend fun evaluate(cells: Collection<CellRef>): Map<CellRef, CellValue> {
         val shared = WellDataCells.toCells(data)
@@ -173,13 +167,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             data = next
             scheduleSave()
         }
-    }
-
-    /** Restores the workbook's values for the open well only. */
-    fun resetToWorkbook() {
-        data = WellData()
-        sheetInputs = emptyMap()
-        scheduleSave(immediate = true)
     }
 
     // ---- Wells ----

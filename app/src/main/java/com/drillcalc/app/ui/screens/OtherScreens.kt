@@ -90,6 +90,7 @@ fun MudScreen(vm: AppViewModel, onBack: () -> Unit) {
         }
         InsetGroup(header = "Inputs") {
             row { NumberRow("Mud weight", d.mudWeight, { v -> vm.update { it.copy(mudWeight = v) } }, "ppg", linked = true) }
+            row { ValueRow("Buoyancy factor", r.string.buoyancyFactor, 3, sub = "Steel in this mud") }
             row { SegmentRow("Mud type", MudType.entries.map { it.label }, d.mudType.ordinal, { i -> vm.update { it.copy(mudType = MudType.entries[i]) } }, linked = true) }
             row { NumberRow("Yield point", d.yieldPoint, { v -> vm.update { it.copy(yieldPoint = v) } }, "lbf/100ft²", sub = "YP of mud") }
             row { NumberRow("Losses", d.lossRateBph, { v -> vm.update { it.copy(lossRateBph = v) } }, "bph") }

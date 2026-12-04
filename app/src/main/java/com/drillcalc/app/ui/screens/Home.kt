@@ -40,12 +40,9 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -121,9 +118,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
         vm.introPlayed = true
     }
     var menu by remember { mutableStateOf(false) }
-    var confirmReset by remember { mutableStateOf(false) }
     var wellsOpen by remember { mutableStateOf(false) }
-    val haptics = rememberHaptics()
     var query by rememberSaveable { mutableStateOf("") }
     // The operation the list is narrowed to, by its chip's label; null shows everything.
     var operation by rememberSaveable { mutableStateOf<String?>(null) }
@@ -225,7 +220,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                             Text("DrillCalc", style = AppType.largeTitle, color = c.label)
                             Row { WellSwitcher(vm.wellName) { wellsOpen = true } }
                             Text(
-                                "${fmtInches(d.holeSize)} hole · ${fmt(d.holeMd, 0)} ft MD · ${fmt(d.mudWeight, 1)} ppg ${d.mudType.label}",
+                                "${fmtInches(d.holeSize)} hole · ${fmt(d.holeMd, 0)} ft MD · ${fmt(d.mudWeight, 1)} ppg ${d.mudType.label} · BF ${fmt(r.string.buoyancyFactor, 3)}",
                                 style = AppType.subhead, color = c.secondaryLabel,
                             )
                         }
@@ -357,43 +352,10 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                     Text("12.7", style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent, modifier = Modifier.inputBox(false))
                     Text("Blue boxes are inputs — tap to edit. Everything else is calculated.", style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 12.dp).weight(1f))
                 }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(c.card)
-                        .pressable { confirmReset = true }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.RestartAlt, null, tint = c.red)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Reset to workbook values", style = AppType.body, color = c.red)
-                        Text("Restore every input of ${vm.wellName} to the Excel file", style = AppType.footnote, color = c.secondaryLabel)
-                    }
-                }
             }
         }
     }
     if (wellsOpen) WellsSheet(vm) { wellsOpen = false }
-    if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text("Reset all inputs?", style = AppType.headline) },
-            text = { Text("The inputs of ${vm.wellName} will be replaced with the values from the workbook. Your other wells are not changed.", style = AppType.subhead) },
-            confirmButton = {
-                TextButton(onClick = {
-                    haptics.heavy()
-                    vm.resetToWorkbook()
-                    confirmReset = false
-                    menu = false
-                }) { Text("Reset", color = c.red, fontWeight = FontWeight.SemiBold) }
-            },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel", color = c.accent) } },
-            containerColor = c.card,
-        )
-    }
 }
 
 private const val RECENTS_SHOWN = 4

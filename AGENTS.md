@@ -20,10 +20,13 @@ possible bug: a drilling engineer acts on what the screen shows.
   - `Wells.kt` — the saved wells and their JSON (`WellsJson`), including the move from the single-well format.
   - `NumberInput.kt` — how typed and pasted numbers are read. Every number field calls `NumberInput.edit`.
   - `core/src/main/resources/com/drillcalc/core/workbook/` — the exported workbook. Generated. Never edit by hand.
+  - `core/src/main/resources/com/drillcalc/core/figures/` — drawings the workbook's author made on a sheet, exported
+    by `tools/workbook/figures.py` (`Figure`, shown by a `figure` item). Generated. Never edit by hand.
 - `app/` — Compose UI. `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/screens/FamilyScreen.kt` wraps
   it for each of the five families of sheets in `Families` (the three kill sheets are one). `ui/screens/WellsSheet.kt`
   switches, adds, renames and deletes wells. `share/ReportPdf.kt` draws a `Report` as an A4 PDF and shares it.
-  `ui/viz/PlugDiagram.kt` draws a `PlugScene` and `ui/viz/BoreDiagram.kt` a `BoreScene`.
+  `ui/viz/PlugDiagram.kt` draws a `PlugScene`, `ui/viz/BoreDiagram.kt` a `BoreScene` and `ui/viz/FigureView.kt` a
+  `Figure`.
   `ui/components/` holds shared rows and input fields. `data/AppViewModel.kt` owns all state.
 - `tools/workbook/` — `fixes.py` (the corrections made to the workbook) and `fix.py` (applies them), plus the
   export, dump and scenario scripts. `original/` holds the workbook as received. `tools/sheetspec/` — spec
@@ -61,6 +64,9 @@ possible bug: a drilling engineer acts on what the screen shows.
   drawing shows at each step.
 - `KeyResultsTest`, `WellFillTest`, `BoreSceneTest` — the rows a screen shows first, the inputs offered the well's
   value, and what the hole drawing shows and names.
+- `FigureTest` — a figure exported from the workbook carries every letter the sheet gives a value for.
+- After the workbook's drawing on a sheet changes, or to add one: `.venv/bin/python tools/workbook/figures.py`
+  (`--png <dir>` renders it to look at).
 - `CheckTest`, `PicksTest`, `ReportTest` — the warnings a sheet raises, the row a `pick` writes, and the report
   a sheet prints.
 - `KillSheetTest` — the kill sheet chosen for a well, the families of sheets, and favourites and recents. `WellsTest` — saved wells, their
@@ -100,9 +106,14 @@ possible bug: a drilling engineer acts on what the screen shows.
 - An input that is a row of a table is a `pick` item (flange by size, then rating), not a typed row number.
 - A result is coloured by a `tone`, which only maps a verdict the workbook gives (a formula's text, a rule from
   its conditional formatting, a `check` cell) to green, amber or red. Never put a threshold in a spec or in app code.
-- Working (capacities, buoyancy factors, conversion constants) is marked `"detail": true` and folds behind "Show
-  working". Never fold a value the engineer acts on, and never fold anything on a kill sheet except its
-  intermediate tables.
+- Working (capacities, conversion constants) is marked `"detail": true` and folds behind "Show working". Never fold
+  a value the engineer acts on, and never fold anything on a kill sheet except its intermediate tables. The buoyancy
+  factor is not working: the owner reads it, so it shows wherever a sheet has one, and beside the mud weight on Home,
+  Well & Hole and Mud Properties.
+- There is no "reset to the workbook's values": the owner removed it. A new well starts from the workbook's example;
+  taking the well's values on a calculator has its own Undo.
+- A sheet's letters need its figure. Where the sheet's author drew one (the flange cross-section), show that drawing
+  with a `figure` item, exported from the workbook, and name the rows by its letters. Never redraw it.
 - A sheet that works several cases side by side shows one: give each case's section a `when` on the cell the
   workbook marks `VALID`.
 - Sheets that do one job for different cases are one home entry, a family in `Families` (`core/`). The kill sheet

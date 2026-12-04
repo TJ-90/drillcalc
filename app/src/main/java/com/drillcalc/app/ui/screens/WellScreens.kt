@@ -88,6 +88,7 @@ fun WellScreen(vm: AppViewModel, onBack: () -> Unit) {
             row {
                 NumberRow("Mud weight", d.mudWeight, { v -> vm.update { it.copy(mudWeight = v) } }, "ppg", sub = "${fmt(r.well.mudSg, 3)} SG")
             }
+            row { ValueRow("Buoyancy factor", r.string.buoyancyFactor, 3, sub = "Steel in this mud", emphasis = true) }
             row {
                 SegmentRow("Mud type", MudType.entries.map { it.label }, d.mudType.ordinal, { i -> vm.update { it.copy(mudType = MudType.entries[i]) } })
             }

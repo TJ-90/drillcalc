@@ -95,6 +95,7 @@ import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.viz.BoreDiagram
 import com.drillcalc.app.ui.viz.ChartSeries
+import com.drillcalc.app.ui.viz.FigureView
 import com.drillcalc.app.ui.viz.LegendDot
 import com.drillcalc.app.ui.viz.LineChart
 import com.drillcalc.app.ui.viz.PlugDiagram
@@ -106,6 +107,7 @@ import com.drillcalc.core.spec.Bore
 import com.drillcalc.core.spec.Chart
 import com.drillcalc.core.spec.Check
 import com.drillcalc.core.spec.CheckLevel
+import com.drillcalc.core.spec.FigureRef
 import com.drillcalc.core.spec.Column as SpecColumn
 import com.drillcalc.core.spec.Input
 import com.drillcalc.core.spec.Item
@@ -262,6 +264,9 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         .filter { it.message(values[spec.ref(it.cell)]) != null }.map { it.level }
     val worst = if (CheckLevel.STOP in raised) CheckLevel.STOP else raised.firstOrNull()
     val headline = spec.hero.takeIf { values.isNotEmpty() }
+    // After the well's values are taken: the typed inputs as that left them, and what each input held before
+    // (null = the workbook's own value). While the typed inputs are still that same map, the tap can be undone.
+    var taken by remember(spec) { mutableStateOf<Pair<Map<CellRef, CellValue>, Map<CellRef, CellValue?>>?>(null) }
     val pinned: (@Composable () -> Unit)? = if (headline == null) null else (@Composable {
         val v = values[spec.ref(headline.cell)]
         PinnedAnswer(headline.label, v.display(headline.dp), headline.unit?.takeIf { v is CellValue.Num }, headline.toneOf(spec, values)?.let { toneColors(it) }, worst)
@@ -310,7 +315,19 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                     haptics.click()
                     // A focused box keeps showing what was typed; release it so every box shows the value taken.
                     focus.clearFocus()
+                    val before = differences.associate { it.ref to vm.sheetInputs[it.ref] }
                     differences.forEach { state.setNumber(it.ref, it.well) }
+                    taken = vm.sheetInputs to before
+                }
+            } else {
+                // Taking the well's values can be taken back, until something else is typed on this calculator.
+                taken?.takeIf { it.first === vm.sheetInputs }?.let { (_, before) ->
+                    WellTakenRow(vm.wellName, before.size) {
+                        haptics.click()
+                        focus.clearFocus()
+                        before.forEach { (ref, value) -> vm.setCell(ref, value) }
+                        taken = null
+                    }
                 }
             }
             spec.sections.forEachIndexed { index, section ->
@@ -351,14 +368,6 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                         }
                     })
                 }
-                row {
-                    TextRow("Reset this calculator", "Workbook values", valueColor = c.red, onClick = {
-                        haptics.heavy()
-                        // A focused box keeps showing what was typed; release it so every box shows the restored value.
-                        focus.clearFocus()
-                        vm.resetCells(cells)
-                    })
-                }
             }
         }
     }
@@ -372,12 +381,13 @@ private fun Appearing(content: @Composable () -> Unit) {
     Box(Modifier.graphicsLayer { alpha = fade.value }) { content() }
 }
 
-private val Item.isDrawing: Boolean get() = this is Plug || this is Bore
+private val Item.isDrawing: Boolean get() = this is Plug || this is Bore || this is FigureRef
 
 /** Whether a drawing has something to draw for these values. */
 private fun Item.drawable(spec: SheetSpec, values: Map<CellRef, CellValue>): Boolean = when (this) {
     is Plug -> scene(spec, values) != null
     is Bore -> scene(spec, values) != null
+    is FigureRef -> figure() != null
     else -> false
 }
 
@@ -408,7 +418,7 @@ private fun PinnedAnswer(label: String, value: String, unit: String?, tone: Tone
 private fun WellFillRow(well: String, differences: List<WellDifference>, onFill: () -> Unit) {
     val c = Theme.colors
     val what = differences.joinToString("\n") { d -> "${d.name} ${fmtInputGrouped(d.well)}" + (d.input.unit?.let { " $it" } ?: "") }
-    InsetGroup(footer = "From Well & Hole. Nothing here changes until you tap Use. Reset this calculator, at the foot of the page, brings the workbook's values back.") {
+    InsetGroup(footer = "From Well & Hole. Nothing here changes until you tap Use.") {
         row {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Link, null, tint = c.accent, modifier = Modifier.size(20.dp))
@@ -425,6 +435,33 @@ private fun WellFillRow(well: String, differences: List<WellDifference>, onFill:
                         .clip(RoundedCornerShape(50))
                         .background(c.accent)
                         .pressable(scaleDown = 0.92f, haptic = false, onClick = onFill)
+                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                )
+            }
+        }
+    }
+}
+
+/** What stands where the offer was once it is taken: how many values came from the well, and a way to take that back. */
+@Composable
+private fun WellTakenRow(well: String, count: Int, onUndo: () -> Unit) {
+    val c = Theme.colors
+    InsetGroup {
+        row {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Link, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    if (count == 1) "1 value taken from $well" else "$count values taken from $well",
+                    style = AppType.body, color = c.label, modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "Undo", style = AppType.subhead.copy(fontWeight = FontWeight.SemiBold), color = c.accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(c.accent.copy(alpha = 0.14f))
+                        .pressable(scaleDown = 0.92f, haptic = false, onClick = onUndo)
                         .padding(horizontal = 16.dp, vertical = 7.dp),
                 )
             }
@@ -507,7 +544,8 @@ private fun SectionView(section: Section, state: SheetState, tint: Color, open: 
             // A drawing with nothing to draw (a depth is missing) takes no room.
             val plug = (single as? Plug)?.scene(state.spec, state.values)
             val bore = (single as? Bore)?.scene(state.spec, state.values)
-            if (single != null && single.isDrawing && plug == null && bore == null) return@forEachIndexed
+            val figure = (single as? FigureRef)?.figure()
+            if (single != null && single.isDrawing && plug == null && bore == null && figure == null) return@forEachIndexed
             shown = true
             Column(Modifier.padding(top = gap)) {
                 if (single is Table || single is Chart || (single != null && single.isDrawing)) {
@@ -519,6 +557,7 @@ private fun SectionView(section: Section, state: SheetState, tint: Color, open: 
                         single is Chart -> ChartView(single, state, tint)
                         plug != null -> Card { PlugDiagram(plug) }
                         bore != null -> Card { BoreDiagram(bore) }
+                        figure != null -> Card { FigureView(figure) }
                     }
                     if (footer != null) {
                         Text(footer, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 7.dp))
@@ -607,7 +646,7 @@ private fun RowItem(item: Item, state: SheetState) {
             }
         }
         is Note -> Text(item.text, style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp))
-        is Table, is Chart, is Check, is Pick, is Plug, is Bore -> Unit
+        is Table, is Chart, is Check, is Pick, is Plug, is Bore, is FigureRef -> Unit
     }
 }
 

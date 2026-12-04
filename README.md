@@ -47,7 +47,7 @@ The other sheets are listed by group on the home screen (search finds any of the
 
 **Blue boxes are inputs; everything else is calculated.** A value with a link mark comes from the shared well data:
 change the mud weight in one place and every calculator that reads it updates. Inputs are saved on the device.
-*Home → ⋯* has the theme switch and *Reset to workbook values*; each sheet calculator also has its own reset.
+*Home → ⋯* has the theme switch. A new well starts from the workbook's example values.
 
 * **One Kill sheet.** The home screen has a single Kill sheet entry. It opens the vertical, deviated or liner sheet
   that the well data calls for, says why, and lets you switch.
