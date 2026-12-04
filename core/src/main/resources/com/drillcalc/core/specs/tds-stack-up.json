@@ -12,6 +12,7 @@
     "unit": "ft",
     "dp": 1
   },
+  "key": ["H19", "H27"],
   "sections": [
     {
       "title": "Rig and top drive",
