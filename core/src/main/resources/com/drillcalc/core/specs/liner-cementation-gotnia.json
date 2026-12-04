@@ -51,7 +51,7 @@
           {"col": "G", "head": "Internal volume", "unit": "bbl", "dp": 2}
         ]},
         {"type": "out", "cell": "C31", "label": "Active work string length", "unit": "ft", "dp": 0},
-        {"type": "out", "cell": "C33", "label": "Length check"},
+        {"type": "out", "cell": "C33", "label": "Length check", "tone": {"good": ["OK"], "bad": ["ADJUST"]}},
         {"type": "out", "cell": "C34", "label": "Work string internal volume", "unit": "bbl", "strong": true}
       ]
     },
@@ -89,6 +89,7 @@
     },
     {
       "title": "Capacity and annulus factors",
+      "detail": true,
       "items": [
         {"type": "out", "cell": "C50", "label": "Liner internal capacity", "unit": "bbl/ft", "dp": 5},
         {"type": "out", "cell": "C51", "label": "Liner in open hole annulus", "unit": "bbl/ft", "dp": 5},
