@@ -29,17 +29,17 @@
         {"type": "out", "cell": "C14", "label": "Drill collar length", "unit": "ft", "dp": 0},
         {"type": "link", "cell": "C15", "label": "LOT / FIT value (EMW)", "unit": "ppg", "dp": 1},
         {"type": "link", "cell": "C16", "label": "Casing shoe TVD", "unit": "ft", "dp": 0},
-        {"type": "out", "cell": "H9", "label": "Annular capacity around DC", "unit": "bbl/ft", "dp": 4},
-        {"type": "out", "cell": "H10", "label": "Annular capacity around DP", "unit": "bbl/ft", "dp": 4}
+        {"type": "out", "cell": "H9", "label": "Annular capacity around DC", "unit": "bbl/ft", "dp": 4, "detail": true},
+        {"type": "out", "cell": "H10", "label": "Annular capacity around DP", "unit": "bbl/ft", "dp": 4, "detail": true}
       ]
     },
     {
       "title": "Influx type",
       "items": [
         {"type": "out", "cell": "H19", "label": "Influx identification", "strong": true},
-        {"type": "out", "cell": "H12", "label": "Influx height around DC", "unit": "ft", "dp": 1},
-        {"type": "out", "cell": "H13", "label": "Mud hydrostatic above influx", "unit": "psi", "dp": 0},
-        {"type": "out", "cell": "H14", "label": "Influx hydrostatic", "unit": "psi", "dp": 0},
+        {"type": "out", "cell": "H12", "label": "Influx height around DC", "unit": "ft", "dp": 1, "detail": true},
+        {"type": "out", "cell": "H13", "label": "Mud hydrostatic above influx", "unit": "psi", "dp": 0, "detail": true},
+        {"type": "out", "cell": "H14", "label": "Influx hydrostatic", "unit": "psi", "dp": 0, "detail": true},
         {"type": "out", "cell": "H16", "label": "Influx density", "unit": "ppg", "dp": 2},
         {"type": "out", "cell": "H36", "label": "Estimated gas surface pressure", "unit": "psi", "dp": 0, "hint": "Approximate"}
       ]
@@ -55,9 +55,9 @@
     {
       "title": "Risk assessment",
       "items": [
-        {"type": "out", "cell": "C19", "label": "Kill mud weight within limit?", "hint": "Limit is the shoe LOT / FIT"},
-        {"type": "out", "cell": "C20", "label": "Kill mud weight margin", "hint": "Below LOT / FIT at shoe", "unit": "ppg", "dp": 2},
-        {"type": "out", "cell": "C21", "label": "Can circulate out safely?"},
+        {"type": "out", "cell": "C19", "label": "Kill mud weight within limit?", "hint": "Limit is the shoe LOT / FIT", "tone": {"good": ["YES"], "bad": ["NO"]}},
+        {"type": "out", "cell": "C20", "label": "Kill mud weight margin", "hint": "Below LOT / FIT at shoe", "unit": "ppg", "dp": 2, "tone": {"cell": "C19", "good": ["YES"], "bad": ["NO"]}},
+        {"type": "out", "cell": "C21", "label": "Can circulate out safely?", "tone": {"good": ["YES"], "warn": ["CAUTION"]}},
         {"type": "out", "cell": "C23", "label": "Recommended action"}
       ]
     },
