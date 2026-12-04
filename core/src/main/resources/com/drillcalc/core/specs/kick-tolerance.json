@@ -10,7 +10,13 @@
     "cell": "H18",
     "label": "Kick tolerance",
     "unit": "bbl",
-    "dp": 1
+    "dp": 1,
+    "tone": {
+      "cell": "AA5",
+      "warn": [
+        "*"
+      ]
+    }
   },
   "sections": [
     {
@@ -160,14 +166,16 @@
           "cell": "H8",
           "label": "Hydrostatic at shoe",
           "unit": "psi",
-          "dp": 0
+          "dp": 0,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "H9",
           "label": "Hydrostatic at TD",
           "unit": "psi",
-          "dp": 0
+          "dp": 0,
+          "detail": true
         },
         {
           "type": "out",
@@ -181,14 +189,16 @@
           "cell": "H10",
           "label": "Annular capacity around DP",
           "unit": "bbl/ft",
-          "dp": 4
+          "dp": 4,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "H11",
           "label": "Annular capacity around DC",
           "unit": "bbl/ft",
-          "dp": 4
+          "dp": 4,
+          "detail": true
         }
       ]
     },
@@ -232,7 +242,8 @@
           "cell": "H15",
           "label": "Volume at shoe before correction",
           "unit": "bbl",
-          "dp": 1
+          "dp": 1,
+          "detail": true
         },
         {
           "type": "out",
