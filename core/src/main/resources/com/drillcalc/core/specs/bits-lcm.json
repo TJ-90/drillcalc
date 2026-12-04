@@ -7,6 +7,7 @@
   "icon": "hardware",
   "tint": "orange",
   "hero": {"cell": "B7", "label": "Pressure drop across nozzles", "unit": "psi", "dp": 0},
+  "key": ["A7", "D7", "A12"],
   "sections": [
     {
       "title": "Bit nozzles",
@@ -32,7 +33,7 @@
       "items": [
         {"type": "link", "cell": "N2", "label": "Mud weight", "unit": "ppg", "dp": 1},
         {"type": "in", "cell": "M2", "label": "Flow rate", "unit": "gpm"},
-        {"type": "in", "cell": "O2", "label": "Hole size", "unit": "in"}
+        {"type": "in", "cell": "O2", "label": "Hole size", "unit": "in", "well": "D1"}
       ]
     },
     {
