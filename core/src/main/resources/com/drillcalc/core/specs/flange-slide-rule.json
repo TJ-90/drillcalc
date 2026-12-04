@@ -275,6 +275,10 @@
           "cell": "D18",
           "label": "Wrench dash number",
           "hint": "Wrench part 713114"
+        },
+        {
+          "type": "note",
+          "text": "Bolt holes are 3.2 mm (1/8 in) larger than the bolts."
         }
       ]
     }
