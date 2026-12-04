@@ -42,17 +42,17 @@
       "items": [
         {"type": "in", "cell": "B17", "label": "Lead slurry length", "unit": "ft"},
         {"type": "in", "cell": "B18", "label": "Lead slurry weight", "unit": "ppg"},
-        {"type": "out", "cell": "B19", "label": "Buoyancy factor, lead slurry", "dp": 4, "detail": true},
+        {"type": "out", "cell": "B19", "label": "Buoyancy factor, lead slurry", "dp": 4},
         {"type": "in", "cell": "B20", "label": "Tail slurry length", "unit": "ft"},
         {"type": "in", "cell": "B21", "label": "Tail slurry weight", "unit": "ppg"},
-        {"type": "out", "cell": "B22", "label": "Buoyancy factor, tail slurry", "dp": 4, "detail": true}
+        {"type": "out", "cell": "B22", "label": "Buoyancy factor, tail slurry", "dp": 4}
       ]
     },
     {
       "title": "Mud and pumping",
       "items": [
         {"type": "in", "cell": "B23", "label": "Mud weight in well", "unit": "ppg", "well": "D3"},
-        {"type": "out", "cell": "B24", "label": "Buoyancy factor, mud", "dp": 4, "detail": true},
+        {"type": "out", "cell": "B24", "label": "Buoyancy factor, mud", "dp": 4},
         {"type": "in", "cell": "B26", "label": "Count pump pressure upward?", "kind": "choice", "choices": ["YES", "NO"]},
         {"type": "in", "cell": "B25", "label": "Max circulating pump pressure", "unit": "psi"}
       ]
