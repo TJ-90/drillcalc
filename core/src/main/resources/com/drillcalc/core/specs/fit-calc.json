@@ -12,6 +12,9 @@
     "unit": "psi",
     "dp": 0
   },
+  "key": [
+    "B10"
+  ],
   "sections": [
     {
       "title": "Test data",
@@ -39,7 +42,8 @@
           "type": "in",
           "cell": "B8",
           "label": "Mud weight",
-          "unit": "ppg"
+          "unit": "ppg",
+          "well": "D3"
         },
         {
           "type": "in",
