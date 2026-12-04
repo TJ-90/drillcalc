@@ -69,19 +69,22 @@
           "type": "in",
           "cell": "F2",
           "label": "Oil compressibility (Co)",
-          "unit": "1/psi"
+          "unit": "1/psi",
+          "detail": true
         },
         {
           "type": "in",
           "cell": "F3",
           "label": "Water compressibility (Cw)",
-          "unit": "1/psi"
+          "unit": "1/psi",
+          "detail": true
         },
         {
           "type": "in",
           "cell": "F4",
           "label": "Solids compressibility (Cs)",
-          "unit": "1/psi"
+          "unit": "1/psi",
+          "detail": true
         }
       ]
     },
@@ -108,25 +111,29 @@
           "cell": "I2",
           "label": "Effective compressibility (Ce)",
           "unit": "1/psi",
-          "dp": 8
+          "dp": 8,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "D2",
           "label": "Oil fraction (Fo)",
-          "dp": 4
+          "dp": 4,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "D3",
           "label": "Water fraction (Fw)",
-          "dp": 4
+          "dp": 4,
+          "detail": true
         },
         {
           "type": "out",
           "cell": "D4",
           "label": "Solids fraction (Fs)",
-          "dp": 4
+          "dp": 4,
+          "detail": true
         },
         {
           "type": "out",
