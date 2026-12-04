@@ -12,6 +12,7 @@
     "unit": "ft",
     "dp": 1
   },
+  "key": ["I17", "K19", "T17", "T34"],
   "sections": [
     {
       "title": "Whipstock assembly",
