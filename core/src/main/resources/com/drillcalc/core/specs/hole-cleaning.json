@@ -12,6 +12,14 @@
     "unit": "gpm",
     "dp": 0
   },
+  "key": [
+    "H24",
+    "H22",
+    "H29",
+    "H6",
+    "H11",
+    "H51"
+  ],
   "sections": [
     {
       "title": "Well and mud",
@@ -67,7 +75,8 @@
           "type": "in",
           "cell": "C10",
           "label": "YP",
-          "unit": "lb/100ft²"
+          "unit": "lb/100ft²",
+          "well": "T23"
         },
         {
           "type": "link",
