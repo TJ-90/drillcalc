@@ -7,6 +7,7 @@
   "icon": "compress",
   "tint": "indigo",
   "hero": {"cell": "I10", "label": "Net force while pumping", "unit": "klbs", "dp": 1, "tone": {"good": [">0"], "bad": ["<0"]}},
+  "key": ["I11", "I12"],
   "sections": [
     {
       "title": "Casing string",
@@ -25,7 +26,7 @@
     {
       "title": "Mud and cement",
       "items": [
-        {"type": "in", "cell": "B16", "label": "Mud weight in well", "unit": "ppg"},
+        {"type": "in", "cell": "B16", "label": "Mud weight in well", "unit": "ppg", "well": "D3"},
         {"type": "out", "cell": "B17", "label": "Buoyancy factor, mud", "dp": 2, "detail": true},
         {"type": "in", "cell": "B10", "label": "Lead slurry length", "unit": "ft"},
         {"type": "in", "cell": "B11", "label": "Lead slurry weight", "unit": "ppg"},
