@@ -49,6 +49,19 @@ The other sheets are listed by group on the home screen (search finds any of the
 change the mud weight in one place and every calculator that reads it updates. Inputs are saved on the device.
 *Home → ⋯* has the theme switch and *Reset to workbook values*; each sheet calculator also has its own reset.
 
+* **One Kill sheet.** The home screen has a single Kill sheet entry. It opens the vertical, deviated or liner sheet
+  that the well data calls for, says why, and lets you switch.
+* **Favourites and recents.** The star in a calculator's navigation bar pins it to the top of the home screen; the
+  last few you used are listed below.
+* **Wells.** Tap the well name on the home screen to keep several wells. Each has its own inputs in every
+  calculator.
+* **Warnings.** A sheet shows a warning row when its inputs do not make sense: SICP above MAASP, mud weight at the
+  LOT value, a kick tolerance under 20 bbl, densities that do not fit the unit chosen. The sentences come from
+  cells in the workbook, so Excel shows them too.
+* **Pick, don't type.** The flange slide rule is chosen by flange size and then pressure rating.
+* **Share as PDF.** *Report* at the bottom of a sheet calculator makes a PDF of its inputs, warnings and results
+  with the well name and the time, and hands it to the Android share sheet.
+
 Not included: the *Loss monitoring* sheet (left out on purpose) and the well schematic drawing on the stab-in
 cementing sheet.
 
@@ -116,7 +129,7 @@ declared, or when the recalculated value differs from the hand calculation.
 
 | Sheet | Was | Now |
 |---|---|---|
-| Kick Tolerance | swabbed kick only, read at the shoe, larger of two cases (93.3 bbl with the saved inputs); a depth table that did not vary; a "max kill mud weight" below the mud weight in the hole | kick intensity is an input, the influx is limited by the open hole, read around the collars where they reach the shoe, corrected to bottom-hole pressure, and the smaller limit is reported (13.4 bbl at 0.5 ppg, 63.5 bbl swabbed). Heights are vertical, so a deviated hole reads low |
+| Kick Tolerance | swabbed kick only, read at the shoe, larger of two cases (93.3 bbl with the saved inputs); a depth table that did not vary; a "max kill mud weight" below the mud weight in the hole | kick intensity is an input and the influx height is limited by the open hole. The smallest of three limits is reported, each corrected to bottom-hole pressure: the influx at bottom, with its top at the top of the collars, and with its top at the shoe (12.9 bbl at 0.5 ppg, 60.9 bbl swabbed). Heights are vertical, which is on the safe side while the hole keeps descending |
 | Ver KILL SHEET | open hole volume held a space, so two totals were `#VALUE!` | summed like the strokes beside it |
 | Ver, Dev and Liner KILL SHEET | step-down schedule stopped before the bit on a long string | the step grows from 100 strokes when the rows would run out |
 | FIT CALC | hole volume used a fixed 12.375 in | the size is an input |

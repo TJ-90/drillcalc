@@ -13,7 +13,13 @@ for _ in $(seq 1 30); do
   sleep 5
 done
 [ -n "$RID" ] || { echo "no workflow run for $SHA"; exit 2; }
-if ! gh run watch "$RID" --exit-status --interval 15 >/dev/null 2>&1; then
+# `gh run watch` also fails when the connection drops, so the run's own verdict decides.
+gh run watch "$RID" --exit-status --interval 15 >/dev/null 2>&1 || true
+for _ in $(seq 1 120); do
+  [ "$(gh run view "$RID" --json status --jq .status 2>/dev/null)" = "completed" ] && break
+  sleep 15
+done
+if [ "$(gh run view "$RID" --json conclusion --jq .conclusion 2>/dev/null)" != "success" ]; then
   echo "BUILD FAILED  run $RID"
   gh run view "$RID" --log-failed 2>/dev/null | cut -f3- | cut -d' ' -f2- \
     | grep -E "^e: |FAILED|What went wrong|AssertionError|expected:" | sed -E "s#file:///home/runner/work/[^/]+/[^/]+/##" | head -60

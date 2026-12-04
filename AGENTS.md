@@ -66,6 +66,10 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Blue input boxes mean "editable". Results are plain text. Keep that distinction in any new component.
 - A cell in error shows its Excel code (`#DIV/0!`), not a dash. Show a unit only beside a number.
 - A `link` cell that the sheet means to be typed over takes `"override": true` in its spec.
+- A warning is a workbook cell, not app logic: add a formula in column AA through `tools/workbook/fixes.py` that
+  gives a sentence or `""`, and show it with a `check` item. Use `"level": "stop"` only for a well control hazard.
+- An input that is a row of a table is a `pick` item (flange by size, then rating), not a typed row number.
+- The three kill sheets are one home entry. `KillSheet.pick` in `core/` chooses the variant from the well data.
 - Commit one sheet spec per commit so a single sheet can be reverted.
 - Commit subject in the imperative, describing what changed for the user. No type prefixes.
 
@@ -93,7 +97,9 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Do not add dependencies to `core/`. Do not use Android APIs in `core/`.
 - Engine changes need a test in `WorkbookEngineTest` that asserts the value Excel would give, derived from Excel's
   documented behaviour, not from the engine's own output.
-- `WellData` is persisted as JSON on users' phones. New fields need defaults; do not rename or remove fields.
+- `WellData` is persisted as JSON on users' phones, inside the saved wells (`wells_v1`, see `core/Wells.kt`). New
+  fields need defaults; do not rename or remove fields. Never write `wells_v1` before reading it: text that cannot
+  be read is copied to `wells_v1_unreadable` first.
 - Do not commit a release keystore or any secret. `app/dev.keystore` is the only key in the repository, and it only
   signs the `.dev` app id.
 - Do not push to `main` unless asked. Every push to `main` publishes a public Release.

@@ -31,31 +31,45 @@ fix('ver-open-hole-volume', 'Ver KILL SHEET',
 
 # ---------------------------------------------------------------------------------------------- Kick Tolerance
 # The sheet as received gave MAASP / (mud gradient - gas gradient) x annular capacity: a swabbed kick only, read at
-# the shoe, with the smaller drill-collar case computed but not used. The method now is the usual single-bubble one:
-#   height at shoe   = (frac pressure - mud hydrostatic at shoe - kick intensity x 0.052 x hole TVD) / (mud - gas gradient),
-#                      never more than the open hole;
-#   volume at shoe   = that height of annulus just below the shoe (around collars where they reach that high,
-#                      drill pipe otherwise), corrected to bottom-hole pressure (Boyle);
-#   volume at bottom = the same height of annulus from bottom up (collars, then drill pipe);
-#   kick tolerance   = the smaller of the two.
-# Heights are vertical and are used as lengths. In a deviated hole the same height holds more, so the result errs
-# low. An average MD/TVD ratio is not applied: it overstates the tolerance when the hole is vertical at the shoe.
+# the shoe, with the smaller drill-collar case computed but not used. The method now is the single-bubble one.
+#
+# While the gas is below the shoe, the shoe pressure depends only on how tall the bubble is. The tallest it may be:
+#   height = (frac pressure - mud hydrostatic at shoe - kick intensity x 0.052 x hole TVD) / (mud - gas gradient),
+#            never more than the open hole.
+# A bubble that tall holds a different volume at each point of its way up, and each volume is brought back to
+# bottom-hole pressure (Boyle, with the pressure at the top of the bubble). The kick tolerance is the smallest:
+#   at bottom           that height of annulus from bottom up (collars, then drill pipe);
+#   top at collar top   that height around the collars, where the bubble is narrow and so tall for its volume
+#                       (only when the collars are below the shoe and longer than the bubble);
+#   top at the shoe     that height of annulus just below the shoe (around collars where they reach that high).
+# Between those points the allowed volume is larger: the hand calculation below scans every foot to show it.
+#
+# Heights are vertical and are used as lengths, which is on the safe side while the hole keeps descending and the
+# collars are no smaller than the pipe. An average MD/TVD ratio is not applied: it overstates the tolerance when
+# the hole is vertical at the shoe.
 GRADIENT = '(0.052*$C$5-$C$16)'
 
 
 def kt_row(b):
     """Kick tolerance with the hole TVD in cell b, for the depth table."""
     height = f'MAX(0,MIN({b}-$C$9,($H$7-$H$8-$C$17*0.052*{b})/{GRADIENT}))'
-    collars = f'MAX(0,MIN({height},{height}-({b}-$C$9-$C$15)))'              # collars inside the influx at the shoe
-    at_shoe = f'(({height}-{collars})*$H$10+{collars}*$H$11)*$H$7/(($C$5+$C$17)*0.052*{b})'
+    collars = f'MAX(0,MIN({height},{height}-({b}-$C$9-$C$15)))'              # collars inside the bubble at the shoe
+    formation = f'(($C$5+$C$17)*0.052*{b})'
+    at_shoe = f'(({height}-{collars})*$H$10+{collars}*$H$11)*$H$7/{formation}'
     at_bottom = f'IF({height}<=$C$15,{height}*$H$11,$C$15*$H$11+({height}-$C$15)*$H$10)'
-    return f'=IF({GRADIENT}>0,MIN({at_bottom},{at_shoe}),"ERR")'
+    at_collar_top = (f'IF(AND({b}-$C$15>$C$9,{height}<=$C$15),'
+                     f'{height}*$H$11*($H$7+0.052*$C$5*({b}-$C$15-$C$9))/{formation},{at_bottom})')
+    return f'=IF({GRADIENT}>0,MIN({at_bottom},{at_shoe},{at_collar_top}),"ERR")'
 
 
-def kt_by_hand(tvd, mw=15.5, lot=16.5, shoe=5778, hole=16, dp=5.5, dc=9.27, dc_len=1581, gas=0.1, intensity=0.5):
+def kt_by_hand(tvd, mw=15.5, lot=16.5, shoe=5778, hole=16, dp=5.5, dc=9.27, dc_len=1581, gas=0.1, intensity=0.5,
+               scan=False):
     """Kick tolerance from the well's geometry, with the workbook's saved inputs as defaults. Written by depth
-    interval (where the collars start, where the gas sits) rather than by the lengths the sheet's formulas use."""
+    (where the collars start, where the bubble sits) rather than by the lengths the sheet's formulas use.
+    Returns (height, at shoe before correction, at bottom, from shoe, from collar top or None, kick tolerance).
+    With scan=True the tolerance is instead the smallest allowed volume over every foot of the bubble's way up."""
     top_of_collars = tvd - dc_len
+    mud = 0.052 * mw
 
     def annulus(top, bottom):                                      # bbl between two depths
         around_dp = max(0.0, min(bottom, top_of_collars) - top) * (hole ** 2 - dp ** 2) / 1029.4
@@ -63,35 +77,53 @@ def kt_by_hand(tvd, mw=15.5, lot=16.5, shoe=5778, hole=16, dp=5.5, dc=9.27, dc_l
         return around_dp + around_dc
 
     frac, formation = lot * 0.052 * shoe, (mw + intensity) * 0.052 * tvd
-    spare = frac - mw * 0.052 * shoe - intensity * 0.052 * tvd       # psi the gas column may take from the shoe
-    height = max(0.0, min(tvd - shoe, spare / (0.052 * mw - gas)))
-    at_shoe = annulus(shoe, shoe + height)
-    from_shoe = at_shoe * frac / formation
+    spare = frac - mud * shoe - intensity * 0.052 * tvd              # psi the gas column may take from the shoe
+    height = max(0.0, min(tvd - shoe, spare / (mud - gas)))
+
+    def allowed(top):                                              # bbl at bottom for a bubble that tall, top here
+        return annulus(top, top + height) * (frac + mud * (top - shoe)) / formation
+
     at_bottom = annulus(tvd - height, tvd)
-    return height, at_shoe, at_bottom, from_shoe, min(at_bottom, from_shoe)
+    from_shoe = allowed(shoe)
+    from_collar_top = allowed(top_of_collars) if top_of_collars > shoe and height <= dc_len else None
+    if scan:
+        tops = [shoe + i * (tvd - height - shoe) / 20000 for i in range(20001)]
+        return min([at_bottom] + [allowed(t) for t in tops])
+    limits = [at_bottom, from_shoe] + ([from_collar_top] if from_collar_top is not None else [])
+    return height, annulus(shoe, shoe + height), at_bottom, from_shoe, from_collar_top, min(limits)
 
 
 KT = kt_by_hand(9036)
 # Reference values worked out separately by the reviewer of this fix (a different model, from the same inputs).
-assert abs(KT[4] - 13.420789) < 1e-5 and abs(kt_by_hand(9036, intensity=0)[4] - 63.529193) < 1e-5, KT
-assert abs(kt_by_hand(6778)[4] - 25.5559) < 1e-4, kt_by_hand(6778)       # collars across the shoe
+assert abs(KT[5] - 12.867054) < 1e-5 and abs(KT[3] - 13.420789) < 1e-5, KT
+assert abs(kt_by_hand(7978)[5] - 17.895218) < 1e-5, kt_by_hand(7978)      # collar top governs
+assert abs(kt_by_hand(6778)[5] - 25.555882) < 1e-5, kt_by_hand(6778)      # collars across the shoe
+assert abs(kt_by_hand(7200)[5] - 21.933183) < 1e-5, kt_by_hand(7200)
+# No other point of the bubble's way up allows less: the three limits against a scan of every position.
+for case in (dict(tvd=9036), dict(tvd=9036, intensity=0), dict(tvd=6778), dict(tvd=7200), dict(tvd=7400),
+             dict(tvd=7978), dict(tvd=6078, intensity=0), dict(tvd=9036, dc_len=50), dict(tvd=12000, lot=18)):
+    exact, scanned = kt_by_hand(**case)[5], kt_by_hand(scan=True, **case)
+    assert scanned >= exact * (1 - 2e-3), (case, exact, scanned)
 
 fix('kick-tolerance-method', 'Kick Tolerance',
     why='Kick tolerance ignored kick intensity and hole depth, reported the volume at the shoe instead of at '
-        'bottom, and took the larger of its two cases: 93.3 bbl where the usual method gives 13.4 bbl for a '
-        '0.5 ppg kick. "Max kill MW" scaled the LOT by shoe depth over hole depth (10.55 ppg, below the mud '
-        'weight in the hole). Every row of the depth table used the shoe depth.',
+        'bottom, and took the larger of its two cases: 93.3 bbl where the single-bubble method gives 12.9 bbl '
+        'for a 0.5 ppg kick. "Max kill MW" scaled the LOT by shoe depth over hole depth (10.55 ppg, below the '
+        'mud weight in the hole). Every row of the depth table used the shoe depth.',
     cells={
         'B17': 'Kick Intensity (over current MW)',
         'G12': 'Formation Pressure at TD (MW + kick intensity)', 'H12': '=(C5+C17)*0.052*C8', 'I12': 'psi',
+        'G14': 'Max Influx Height (below shoe)',
         'H14': f'=IF({GRADIENT}>0,MAX(0,MIN(C8-C9,(H7-H8-C17*0.052*C8)/{GRADIENT})),"ERR")',
-        'G15': 'Volume at Shoe', 'H15': '=IF(ISNUMBER(H14),(H14-H19)*H10+H19*H11,"ERR")',
-        'G16': 'Volume at Bottom (around DC, then DP)',
+        'G15': 'Volume at Shoe',
+        'H15': '=IF(ISNUMBER(H14),(H14-MAX(0,MIN(H14,H14-(C8-C9-C15))))*H10+MAX(0,MIN(H14,H14-(C8-C9-C15)))*H11,"ERR")',
+        'G16': 'Limit at Bottom (around DC, then DP)',
         'H16': '=IF(ISNUMBER(H14),IF(H14<=C15,H14*H11,C15*H11+(H14-C15)*H10),"ERR")',
-        'G17': 'Shoe Volume Corrected to Bottom', 'H17': '=IF(ISNUMBER(H15),H15*H7/H12,"ERR")', 'I17': 'bbls',
-        'H18': '=IF(ISNUMBER(H14),MIN(H16,H17),"ERR")',
-        'G19': 'Collars inside the Influx at Shoe', 'H19': '=IF(ISNUMBER(H14),MAX(0,MIN(H14,H14-(C8-C9-C15))),"ERR")',
-        'I19': 'ft',
+        'G17': 'Limit with Influx Top at Shoe', 'H17': '=IF(ISNUMBER(H15),H15*H7/H12,"ERR")', 'I17': 'bbls',
+        'H18': '=IF(ISNUMBER(H14),MIN(H16,H17,IF(ISNUMBER(H19),H19,H17)),"ERR")',
+        'G19': 'Limit with Influx Top at Collar Top',
+        'H19': '=IF(ISNUMBER(H14),IF(AND(C8-C15>C9,H14<=C15),H14*H11*(H7+0.052*C5*(C8-C15-C9))/H12,""),"ERR")',
+        'I19': 'bbls',
         'G20': 'Max Formation Pressure (no influx)', 'H20': '=C5+H5/(0.052*C8)',
         'G21': 'Max Kick Intensity (no influx)',
         **{f'C{r}': kt_row(f'B{r}') for r in range(22, 34)},
@@ -99,19 +131,20 @@ fix('kick-tolerance-method', 'Kick Tolerance',
         'B37': '• Kick Tolerance = largest gas influx at bottom that can be shut in and circulated out '
                'without exceeding fracture pressure at the shoe.',
         'B38': '• Kick intensity = formation pressure above the current mud weight. Use 0 for a swabbed kick.',
-        'B40': '• Just below the shoe KT is limited by the open hole drilled; deeper, it falls as the kick '
-               'intensity uses up the margin. Monitor continuously.',
-        'B42': '• The volume at the shoe is corrected to bottom-hole pressure (Boyle). Temperature and gas '
+        'B40': '• KT changes with depth: the open hole drilled, the kick intensity and where the collars sit '
+               'all move it. Recalculate as you drill.',
+        'B42': '• The smallest of three limits is reported: influx at bottom, its top at the collar top, its top '
+               'at the shoe. Volumes are corrected to bottom-hole pressure (Boyle); temperature and gas '
                'compressibility are ignored.',
-        'B43': '• Heights are vertical and used as lengths. In a deviated hole the result errs low.',
+        'B43': '• Heights are vertical and used as lengths: on the safe side while the hole keeps descending.',
     },
     style={'G12': 'G11', 'H12': 'H9', 'I12': 'I11', 'G17': 'G16', 'H17': 'H16', 'I17': 'I16',
-           'G19': 'G16', 'H19': 'H14', 'I19': 'I14', 'B42': 'B41', 'B43': 'B41'},
+           'G19': 'G16', 'H19': 'H16', 'I19': 'I16', 'B42': 'B41', 'B43': 'B41'},
     expect={'H12': (15.5 + 0.5) * 0.052 * 9036, 'H14': KT[0], 'H15': KT[1], 'H16': KT[2], 'H17': KT[3],
-            'H18': KT[4], 'H19': 0.0, 'H20': 15.5 + (16.5 - 15.5) * 0.052 * 5778 / (0.052 * 9036),
+            'H19': KT[4], 'H18': KT[5], 'H20': 15.5 + (16.5 - 15.5) * 0.052 * 5778 / (0.052 * 9036),
             'H21': (16.5 - 15.5) * 5778 / 9036,
-            'C22': 0.0, 'C27': kt_by_hand(5778 + 1000)[4], 'C33': kt_by_hand(5778 + 2200)[4],
-            'D27': kt_by_hand(5778 + 1000)[4] * 0.159})
+            'C22': 0.0, 'C27': kt_by_hand(5778 + 1000)[5], 'C31': kt_by_hand(5778 + 1800)[5],
+            'C33': kt_by_hand(5778 + 2200)[5], 'D27': kt_by_hand(5778 + 1000)[5] * 0.159})
 
 
 # ------------------------------------------------------------------------------------- reading the original

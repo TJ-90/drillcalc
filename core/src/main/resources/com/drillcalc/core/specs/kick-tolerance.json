@@ -198,39 +198,41 @@
         {
           "type": "out",
           "cell": "H14",
-          "label": "Max influx height at shoe",
+          "label": "Max influx height below shoe",
           "unit": "ft",
           "dp": 1
-        },
-        {
-          "type": "out",
-          "cell": "H19",
-          "label": "Collars inside influx at shoe",
-          "unit": "ft",
-          "dp": 0
-        },
-        {
-          "type": "out",
-          "cell": "H15",
-          "label": "Volume at shoe",
-          "unit": "bbl",
-          "dp": 1
-        },
-        {
-          "type": "out",
-          "cell": "H17",
-          "label": "Shoe volume corrected to bottom",
-          "unit": "bbl",
-          "dp": 1,
-          "strong": true
         },
         {
           "type": "out",
           "cell": "H16",
-          "label": "Volume at bottom, DC then DP",
+          "label": "Limit at bottom",
           "unit": "bbl",
           "dp": 1,
           "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "H19",
+          "label": "Limit, top at collar top",
+          "unit": "bbl",
+          "dp": 1,
+          "strong": true,
+          "hint": "Blank when the collars reach the shoe or are shorter than the influx"
+        },
+        {
+          "type": "out",
+          "cell": "H17",
+          "label": "Limit, top at shoe",
+          "unit": "bbl",
+          "dp": 1,
+          "strong": true
+        },
+        {
+          "type": "out",
+          "cell": "H15",
+          "label": "Volume at shoe before correction",
+          "unit": "bbl",
+          "dp": 1
         },
         {
           "type": "out",
@@ -247,7 +249,7 @@
           "dp": 2
         }
       ],
-      "footer": "Kick tolerance is the smaller of the two volumes in bold."
+      "footer": "Kick tolerance is the smallest of the three limits in bold."
     },
     {
       "title": "Sensitivity vs depth",
@@ -284,10 +286,10 @@
   "notes": [
     "Kick tolerance is the largest gas influx at bottom that can be shut in and circulated out without exceeding fracture pressure at the shoe.",
     "Kick intensity is the formation pressure above the current mud weight. Use 0 for a swabbed kick.",
-    "The answer is the smaller of two limits: the influx around the drill collars at bottom, and the influx at the shoe corrected to bottom-hole pressure.",
-    "Heights are vertical and are used as lengths. In a deviated hole the same height holds more, so the result errs low.",
-    "Assumes a gas influx (worst case). Temperature and gas compressibility are ignored.",
+    "The answer is the smallest of three limits: the influx at bottom, with its top at the top of the drill collars, and with its top at the shoe. Each is corrected to bottom-hole pressure.",
+    "Heights are vertical and are used as lengths, which is on the safe side while the hole keeps descending.",
+    "Assumes a single gas bubble (worst case). Temperature and gas compressibility are ignored.",
     "Gas gradient is typically 0.05 – 0.15 psi/ft depending on depth and composition.",
-    "Just below the shoe the tolerance is limited by the open hole drilled; deeper, it falls as the kick intensity uses up the margin."
+    "Kick tolerance changes with depth: the open hole drilled, the kick intensity and where the collars sit all move it. Recalculate as you drill."
   ]
 }
