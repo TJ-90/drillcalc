@@ -131,9 +131,9 @@ fun ModuleScaffold(
                     .graphicsLayer { alpha = 1f - progress() * 0.9f },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ModuleIcon(icon, tint, 36.dp, Modifier.sharedPiece("icon-$sharedKey"))
+                ModuleIcon(icon, tint, 36.dp, Modifier.sharedPiece("icon", sharedKey))
                 Spacer(Modifier.width(11.dp))
-                Text(title, style = AppType.largeTitle, color = c.label, modifier = Modifier.sharedPiece("title-$sharedKey"))
+                Text(title, style = AppType.largeTitle, color = c.label, modifier = Modifier.sharedPiece("title", sharedKey))
             }
             if (subtitle != null) {
                 Text(

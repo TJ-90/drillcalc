@@ -87,6 +87,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putString(KEY_VARIANTS, HomeEntries.encodeVariants(lastVariant)).apply()
     }
 
+    /**
+     * The Home entry that carries the shared-element modifiers, as its key prefix and id: the one last tapped. See
+     * [com.drillcalc.app.ui.components.LocalSharedEntry].
+     */
+    var sharedEntry: String by mutableStateOf("")
+
     /** Shared-element key prefix of the Home row last tapped; see [com.drillcalc.app.ui.components.LocalSharedKeyPrefix]. */
     var tappedFrom: String by mutableStateOf("")
 

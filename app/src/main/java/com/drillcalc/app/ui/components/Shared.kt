@@ -19,12 +19,22 @@ val LocalNavAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null 
  */
 val LocalSharedKeyPrefix = compositionLocalOf { "" }
 
+/**
+ * The one Home entry that carries the shared-element modifiers: the entry being opened, or the one the open
+ * calculator will return to. Null means every element carries them, which is right for a calculator screen: it has
+ * only its own. On Home every row used to carry three of them all the time, and each one redraws as it moves:
+ * measured on a 120 Hz phone, 3 ms of the 8.3 ms a scrolled frame has.
+ */
+val LocalSharedEntry = compositionLocalOf<String?> { null }
+
 private val CardBounds = BoundsTransform { _, _ -> spring(dampingRatio = 0.86f, stiffness = 340f) }
 private val ElementBounds = BoundsTransform { _, _ -> spring(dampingRatio = 0.8f, stiffness = 380f) }
 
 /** Shared container: the Home tile and the calculator screen morph into each other. */
 @Composable
 fun Modifier.sharedCard(key: String, shape: Shape): Modifier {
+    val only = LocalSharedEntry.current
+    if (only != null && only != key) return this
     val shared = LocalSharedTransitionScope.current ?: return this
     val anim = LocalNavAnimatedScope.current ?: return this
     return with(shared) {
@@ -37,14 +47,16 @@ fun Modifier.sharedCard(key: String, shape: Shape): Modifier {
     }
 }
 
-/** Shared element (icon / title) that flies between the tile and the screen header. */
+/** Shared element ([part]: "icon" or "title") of the entry [entry], which flies between the tile and the screen header. */
 @Composable
-fun Modifier.sharedPiece(key: String): Modifier {
+fun Modifier.sharedPiece(part: String, entry: String): Modifier {
+    val only = LocalSharedEntry.current
+    if (only != null && only != entry) return this
     val shared = LocalSharedTransitionScope.current ?: return this
     val anim = LocalNavAnimatedScope.current ?: return this
     return with(shared) {
         this@sharedPiece.sharedBounds(
-            sharedContentState = rememberSharedContentState(key = key),
+            sharedContentState = rememberSharedContentState(key = "$part-$entry"),
             animatedVisibilityScope = anim,
             boundsTransform = ElementBounds,
         )
