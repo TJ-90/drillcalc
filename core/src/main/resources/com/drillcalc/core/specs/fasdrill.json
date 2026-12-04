@@ -12,6 +12,7 @@
   "unit": "psi",
   "dp": 0
  },
+ "key": ["R17", "Q19", "Q11", "Q46", "D46"],
  "sections": [
   {
    "title": "Hole and string",
@@ -20,13 +21,15 @@
      "type": "in",
      "cell": "B1",
      "label": "Open hole size",
-     "unit": "in"
+     "unit": "in",
+     "well": "D1"
     },
     {
      "type": "in",
      "cell": "B2",
      "label": "Previous casing ID",
-     "unit": "in"
+     "unit": "in",
+     "well": "D8"
     },
     {
      "type": "in",
@@ -50,25 +53,29 @@
      "type": "in",
      "cell": "B6",
      "label": "Current hole depth, MD",
-     "unit": "ft"
+     "unit": "ft",
+     "well": "D4"
     },
     {
      "type": "in",
      "cell": "C6",
      "label": "Current hole depth, TVD",
-     "unit": "ft"
+     "unit": "ft",
+     "well": "D5"
     },
     {
      "type": "in",
      "cell": "B7",
      "label": "Previous casing shoe, MD",
-     "unit": "ft"
+     "unit": "ft",
+     "well": "D9"
     },
     {
      "type": "in",
      "cell": "C7",
      "label": "Previous casing shoe, TVD",
-     "unit": "ft"
+     "unit": "ft",
+     "well": "D10"
     },
     {
      "type": "in",
