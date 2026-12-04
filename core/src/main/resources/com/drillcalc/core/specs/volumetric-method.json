@@ -12,6 +12,7 @@
     "unit": "bbl",
     "dp": 1
   },
+  "key": ["C23", "C24", "C11", "C19"],
   "sections": [
     {
       "title": "Shut-in and well data",
