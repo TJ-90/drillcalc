@@ -80,7 +80,7 @@ fun ModuleIcon(icon: ImageVector, tint: Color, size: Dp, modifier: Modifier = Mo
 /**
  * Calculator screen chrome: large title that collapses into an inline navigation bar on scroll
  * (UINavigationBar large-title behaviour), back button, and an ⓘ sheet listing the formulas used. [pinned] is a
- * line the bar carries under its title while [pinnedVisible]: the answer, once it has scrolled out of sight.
+ * line the bar carries under its title while [pinnedVisible] says so: the answer, once it has scrolled out of sight.
  */
 @Composable
 fun ModuleScaffold(
@@ -94,7 +94,7 @@ fun ModuleScaffold(
     notes: List<String> = emptyList(),
     source: String = "the INPUT DATA sheet",
     pinned: (@Composable () -> Unit)? = null,
-    pinnedVisible: Boolean = false,
+    pinnedVisible: () -> Boolean = { false },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Theme.colors
@@ -195,21 +195,30 @@ fun ModuleScaffold(
                     }
                 }
             }
-            val pinAlpha by animateFloatAsState(if (pinned != null && pinnedVisible) 1f else 0f, label = "pinned")
-            if (pinned != null && pinAlpha > 0.01f) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer { alpha = pinAlpha }
-                        .padding(horizontal = Dimens.screenPadding + 2.dp)
-                        .padding(bottom = 9.dp),
-                ) { pinned() }
-            }
+            if (pinned != null) PinnedLine(pinnedVisible, pinned)
             Hairline(Modifier.graphicsLayer { alpha = progress() })
         }
     }
 
     if (showInfo) FormulaSheet(title, tint, formulas, notes, source) { showInfo = false }
+}
+
+/**
+ * The line under the navigation bar's title. [visible] is read here and nowhere above, so the line coming and going
+ * recomposes this and not the screen that owns it.
+ */
+@Composable
+private fun PinnedLine(visible: () -> Boolean, content: @Composable () -> Unit) {
+    val fade by animateFloatAsState(if (visible()) 1f else 0f, label = "pinned")
+    if (fade > 0.01f) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .graphicsLayer { alpha = fade }
+                .padding(horizontal = Dimens.screenPadding + 2.dp)
+                .padding(bottom = 9.dp),
+        ) { content() }
+    }
 }
 
 @Composable

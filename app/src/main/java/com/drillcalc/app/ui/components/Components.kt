@@ -55,12 +55,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,6 +94,7 @@ import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.core.NumberInput
 import com.drillcalc.core.spec.Tone
+import kotlinx.coroutines.delay
 
 // ------------------------------------------------------------------ motion & haptics
 
@@ -141,6 +142,11 @@ fun Modifier.pressable(
 /**
  * Rolling-digit number: each character slides up when the value rises and down when it falls,
  * like the stock Calculator / Stocks apps.
+ *
+ * A digit that can roll is drawn in a layer of its own. A sheet with fifty results would hold three hundred such
+ * layers, and the render thread walks every one of them for each scrolled frame (9 ms a frame on the test phone,
+ * against the 8.3 ms a 120 Hz display allows). So the rolling digits exist only around a change: at rest the same
+ * characters are plain text, laid out the same way, and they are swapped for the rolling ones as a new value arrives.
  */
 @Composable
 fun AnimatedNumber(
@@ -151,27 +157,49 @@ fun AnimatedNumber(
     color: Color = Theme.colors.label,
     text: String = fmt(value, decimals),
 ) {
+    // What the characters show. It trails [text] by a frame when a value changes, so the digits have the old value
+    // to roll away from; it always ends equal to [text].
+    var shown by remember { mutableStateOf(text) }
+    var rolling by remember { mutableStateOf(false) }
+    var rising by remember { mutableStateOf(true) }
     var previous by remember { mutableStateOf(value) }
-    val rising = (value ?: 0.0) >= (previous ?: 0.0)
-    SideEffect { previous = value }
+    LaunchedEffect(text) {
+        if (text == shown) return@LaunchedEffect
+        rising = (value ?: 0.0) >= (previous ?: 0.0)
+        previous = value
+        if (!rolling) {
+            rolling = true
+            withFrameNanos { }
+        }
+        shown = text
+        delay(ROLL_SETTLED_MS)
+        rolling = false
+    }
     Row(modifier) {
-        val chars = text.toList()
+        val chars = shown.toList()
         chars.forEachIndexed { i, ch ->
             key(chars.size - i) {
-                AnimatedContent(
-                    targetState = ch,
-                    transitionSpec = {
-                        val dir = if (rising) 1 else -1
-                        (slideInVertically(spring(dampingRatio = 0.8f, stiffness = 520f)) { h -> h * dir } + fadeIn())
-                            .togetherWith(slideOutVertically(spring(dampingRatio = 0.8f, stiffness = 520f)) { h -> -h * dir } + fadeOut())
-                            .using(SizeTransform(clip = false))
-                    },
-                    label = "digit",
-                ) { c -> Text(c.toString(), style = style, color = color, maxLines = 1) }
+                if (!rolling) {
+                    Text(ch.toString(), style = style, color = color, maxLines = 1)
+                } else {
+                    AnimatedContent(
+                        targetState = ch,
+                        transitionSpec = {
+                            val dir = if (rising) 1 else -1
+                            (slideInVertically(spring(dampingRatio = 0.8f, stiffness = 520f)) { h -> h * dir } + fadeIn())
+                                .togetherWith(slideOutVertically(spring(dampingRatio = 0.8f, stiffness = 520f)) { h -> -h * dir } + fadeOut())
+                                .using(SizeTransform(clip = false))
+                        },
+                        label = "digit",
+                    ) { c -> Text(c.toString(), style = style, color = color, maxLines = 1) }
+                }
             }
         }
     }
 }
+
+/** Long enough for a digit's spring to come to rest before its layer is given up. */
+private const val ROLL_SETTLED_MS = 900L
 
 // ------------------------------------------------------------------ grouped lists
 

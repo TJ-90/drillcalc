@@ -279,7 +279,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         source = "the ${spec.sheet} sheet",
         // Once the headline has scrolled away, the bar carries it: the answer stays in sight while inputs change.
         pinned = pinned,
-        pinnedVisible = heroGone,
+        pinnedVisible = { heroGone },
     ) {
         header()
         // Keyed on the sheet so a screen that swaps sheets in place starts every box afresh: a box that kept its
