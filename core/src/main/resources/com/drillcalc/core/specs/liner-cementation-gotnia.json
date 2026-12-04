@@ -11,9 +11,9 @@
   "sections": [
     {
       "title": "Cement in the hole",
-      "footer": "Measured depths from the sheet. Widths are not to scale.",
+      "footer": "Measured depths from the sheet, from the top of cement it uses. Lead and tail are not drawn apart. Widths are not to scale.",
       "items": [
-        {"type": "bore", "bottom": "C8", "shoe": {"label": "Previous casing shoe", "depth": "C17"}, "string": {"label": "Liner", "bottom": "C8", "top": "C10"}, "fluids": [{"label": "Lead slurry", "kind": "lead", "bottom": "C38", "top": "C37"}, {"label": "Tail slurry", "kind": "tail", "bottom": "C8", "top": "C38"}, {"label": "Shoe track", "kind": "tail", "bottom": "C8", "top": "C9", "where": "string", "callout": false}], "marks": [{"label": "Liner top", "depth": "C10"}, {"label": "Float collar", "depth": "C9"}]}
+        {"type": "bore", "bottom": "C8", "shoe": {"label": "Previous casing shoe", "depth": "C17"}, "string": {"label": "Liner", "bottom": "C8", "top": "C10"}, "fluids": [{"label": "Cement", "kind": "cement", "bottom": "C8", "top": "C37"}, {"label": "Shoe track", "kind": "cement", "bottom": "C8", "top": "C9", "where": "string", "callout": false}], "marks": [{"label": "Liner top", "depth": "C10"}, {"label": "Float collar", "depth": "C9"}]}
       ]
     },
     {
