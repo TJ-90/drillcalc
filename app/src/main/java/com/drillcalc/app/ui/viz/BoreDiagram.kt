@@ -54,8 +54,9 @@ import kotlin.math.min
 import kotlin.math.sin
 
 private fun fluidColor(kind: FluidKind, c: AppColors): Color = when (kind) {
-    FluidKind.LEAD -> if (c.isDark) Color(0xFFC3C3CA) else Color(0xFFA9A9B0)
-    FluidKind.TAIL, FluidKind.CEMENT -> if (c.isDark) Color(0xFF8C8C94) else Color(0xFF6F6F76)
+    // Lead is the lighter slurry and is drawn lighter; the two must read apart at a glance in either theme.
+    FluidKind.LEAD -> if (c.isDark) Color(0xFFDADAE0) else Color(0xFFB4B4BB)
+    FluidKind.TAIL, FluidKind.CEMENT -> if (c.isDark) Color(0xFF77777F) else Color(0xFF5C5C63)
     FluidKind.SPACER -> c.cyan.copy(alpha = 0.8f)
     FluidKind.PILL -> c.purple.copy(alpha = 0.8f)
     FluidKind.INFLUX -> c.yellow.copy(alpha = 0.9f)
@@ -219,7 +220,8 @@ fun BoreDiagram(scene: BoreScene, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            scene.fluids.distinctBy { it.label }.forEach { f ->
+            // The fluids the drawing names; one that only fills in a part already named (a shoe track) needs no key.
+            scene.fluids.filter { it.callout }.distinctBy { it.label }.forEach { f ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LegendDot(fluidColor(f.kind, c), Modifier.size(9.dp))
                     Text(" ${f.label}", style = AppType.caption, color = c.secondaryLabel)

@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.ui.components.AnimatedNumber
@@ -306,7 +307,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
 
             // compact bar that appears once the large title scrolls away; its button brings the search field back
             val barAlpha by androidx.compose.animation.core.animateFloatAsState(if (scrolled) 1f else 0f, label = "bar")
-            Column(Modifier.fillMaxWidth().graphicsLayer { alpha = barAlpha }.background(c.background.copy(alpha = 0.96f))) {
+            Column(Modifier.fillMaxWidth().graphicsLayer { alpha = barAlpha }.background(c.background)) {
                 Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(44.dp)) {
                     Text("DrillCalc", style = AppType.headline, color = c.label, modifier = Modifier.align(Alignment.Center))
                     // Composed only while the bar shows: an unseen button here would take taps meant for the header.
@@ -553,7 +554,7 @@ private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, 
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(m.title, style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title", keyPrefix + m.id))
-            Text(blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1)
+            Text(blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
     }

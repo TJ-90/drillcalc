@@ -148,8 +148,10 @@ fun ModuleScaffold(
         }
 
         // Inline navigation bar (materialises as the large title scrolls away)
+        // Opaque once shown: with nothing to blur what is behind it, a see-through bar only lets the page's text
+        // ghost through its own.
         val barColor = c.background
-        Column(Modifier.fillMaxWidth().drawBehind { drawRect(barColor.copy(alpha = 0.96f * progress())) }) {
+        Column(Modifier.fillMaxWidth().drawBehind { drawRect(barColor.copy(alpha = progress())) }) {
             Box(
                 Modifier
                     .fillMaxWidth()
