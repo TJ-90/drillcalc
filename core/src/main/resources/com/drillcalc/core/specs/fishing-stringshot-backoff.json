@@ -13,6 +13,7 @@
     "dp": 1,
     "hint": "Do not go below this weight while applying left-hand torque"
   },
+  "key": ["C33", "D33"],
   "sections": [
     {
       "title": "Stuck string",
