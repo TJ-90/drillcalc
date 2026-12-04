@@ -6,6 +6,7 @@
   "group": "Stuck pipe & fishing",
   "icon": "search",
   "tint": "orange",
+  "key": ["B22", "B23", "B24"],
   "sections": [
     {
       "title": "Pipe motion before sticking",
