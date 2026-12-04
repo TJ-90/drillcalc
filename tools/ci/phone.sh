@@ -4,7 +4,7 @@
 #   PHONE_HOST=user@host tools/ci/phone.sh
 # On a failed build it prints the compiler / Gradle errors instead.
 set -euo pipefail
-HOST="${PHONE_HOST:-100.126.128.15}"
+. "$(dirname "$0")/host.sh"
 SHA=$(git rev-parse "${1:-HEAD}")
 RID=""
 for _ in $(seq 1 30); do

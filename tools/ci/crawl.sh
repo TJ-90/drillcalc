@@ -2,7 +2,7 @@
 # Open every sheet calculator on the attached phone, edit nothing, and report crashes.
 # Saves the first screenful of each to OUT_DIR.   tools/ci/crawl.sh OUT_DIR
 set -uo pipefail
-HOST="${PHONE_HOST:-100.126.128.15}"; PKG="${PKG:-com.drillcalc.app.dev}"; OUT="$1"; mkdir -p "$OUT"
+. "$(dirname "$0")/host.sh"; PKG="${PKG:-com.drillcalc.app.dev}"; OUT="$1"; mkdir -p "$OUT"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 "$ROOT/.venv/bin/python" - "$ROOT" <<'PY' > "$OUT/list.txt"
 import json, sys, os

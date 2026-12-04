@@ -15,8 +15,8 @@ writes realistic changed inputs into the workbook, has LibreOffice recalculate i
   python tools/workbook/scenarios.py edge spread  recalculate only these (the rest reuse build/workbook-scenarios/out)
   python tools/workbook/scenarios.py --reuse      recalculate nothing; rewrite the resources from the saved results
 
-LibreOffice runs locally when `soffice` is on PATH, otherwise over ssh on $LO_HOST (user@host; default the build
-host) in /tmp/drillcalc-lo, with profiles of its own there so the host's LibreOffice settings stay untouched. The
+LibreOffice runs locally when `soffice` is on PATH, otherwise over ssh on $LO_HOST (user@host, from the environment
+or from tools/ci/local.env, which git ignores) in /tmp/drillcalc-lo, with profiles of its own there so the host's LibreOffice settings stay untouched. The
 profiles force a full recalculation on load (OOXMLRecalcMode = always). A full run takes about 20 minutes.
 """
 import json, os, shutil, subprocess, sys, warnings
@@ -27,7 +27,20 @@ import export                                   # same Serial patch, slugs and v
 ROOT = os.path.normpath(os.path.join(export.HERE, '..', '..'))
 WORK = os.path.join(ROOT, 'build', 'workbook-scenarios')
 OUT = os.path.join(ROOT, 'core', 'src', 'test', 'resources', 'com', 'drillcalc', 'core', 'workbook-scenarios')
-LO_HOST = os.environ.get('LO_HOST', 'admin@100.126.128.15')   # the build host tools/ci uses
+
+
+def lo_host():
+    """Where LibreOffice runs when it is not installed here. Not kept in the repository, which is public."""
+    host = os.environ.get('LO_HOST')
+    local = os.path.join(ROOT, 'tools', 'ci', 'local.env')
+    if not host and os.path.isfile(local):
+        for line in open(local):
+            key, _, value = line.partition('=')
+            if key.strip() == 'LO_HOST':
+                host = value.strip().strip('"').strip("'")
+    return host or sys.exit('soffice is not on PATH: set LO_HOST=user@host, or put it in tools/ci/local.env')
+
+
 LO_DIR = '/tmp/drillcalc-lo'
 PROFILE_XCU = '''<?xml version="1.0" encoding="UTF-8"?>
 <oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
@@ -342,6 +355,7 @@ def recalculate(paths, jobs=3):
         for p in procs:
             p.wait()
     else:
+        LO_HOST = lo_host()
         setup = ' && '.join([f'rm -rf {LO_DIR}/in {LO_DIR}/out', f'mkdir -p {LO_DIR}/in {LO_DIR}/out'] +
                             [f'mkdir -p {p}/user' for p in profiles])
         run(['ssh', LO_HOST, setup])

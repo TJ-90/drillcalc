@@ -47,6 +47,9 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Python tools run from the repo root with the project venv: `.venv/bin/python` (needs `openpyxl`, `pillow`).
 - Wait for the CI build of a commit and install it on the attached phone: `tools/ci/phone.sh [ref]` (HEAD when
   no ref is given). If it prints `no workflow run for <sha>`, the run had not been listed yet: run it again.
+- The tools in `tools/ci/` reach the phone over ssh on `$PHONE_HOST`, and the scenario tool reaches LibreOffice on
+  `$LO_HOST`. Neither host is in the repository, which is public: set them, or put them in `tools/ci/local.env`
+  (ignored by git).
 
 ## Testing
 
@@ -174,5 +177,12 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Do not commit a release keystore or any secret. `app/dev.keystore` is the only key in the repository, and it only
   signs the `.dev` app id.
 - Do not push to `main` unless asked. Every push to `main` publishes a public Release.
+- The repository and its build logs are public. `tools/ci/check-repo.py` runs in CI and holds four rules, each a
+  fault found in a security audit: every action is pinned to a commit, the workflow's default token is read-only (a
+  job that publishes or pushes asks for `contents: write` itself), no text from a push or pull request is written
+  into a `run:` script, and no private host address is in a tracked file.
+- The release keystore reaches a runner only on `main` and version tags, only after the tests and Python tools have
+  run, and is deleted before the next step. Do not move those steps earlier or widen their `if:`. Publishing is a
+  job of its own that runs no build code; only `main` and version tags publish.
 - Do not approve your own change to `core/` or to number entry. Have it reviewed independently before it reaches
   `main`.

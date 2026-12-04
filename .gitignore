@@ -15,3 +15,5 @@
 !gradle/wrapper/gradle-wrapper.jar
 __pycache__/
 .undo-stack/
+# where this machine keeps its test phone and LibreOffice; see tools/ci/host.sh
+tools/ci/local.env

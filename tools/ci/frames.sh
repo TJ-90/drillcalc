@@ -10,7 +10,7 @@
 # Read the UI-thread numbers first: the totals also include time the display spent waiting when it ran below 120 Hz.
 # Branch builds are release builds (minified, not debuggable), so what this measures is what a user gets.
 set -euo pipefail
-HOST="${PHONE_HOST:-100.126.128.15}"; PKG="${PKG:-com.drillcalc.app.dev}"
+. "$(dirname "$0")/host.sh"; PKG="${PKG:-com.drillcalc.app.dev}"
 Q="${1:?usage: frames.sh home|<calculator-id>}"
 OPEN=""; [ "$Q" != "home" ] && OPEN="--es open $Q"
 UP='adb shell input swipe 540 1900 540 500 220; sleep 0.9;'; DOWN='adb shell input swipe 540 600 540 2000 220; sleep 0.9;'
