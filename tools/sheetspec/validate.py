@@ -633,7 +633,8 @@ def validate_spec(path, wb, strict, refidx):
         if sec.get('detail') and not (sec.get('title') or '').strip():
             rep.err(None, f'{sw}: a "detail" section folds to its title, so it needs one')
         rows = [it for it in sec['items'] if isinstance(it, dict)]
-        # A kill sheet is checked line by line against the rig: only a table that feeds another table may fold.
+        # A kill sheet is checked line by line against the rig: only a section of tables may fold. Whether a table is
+        # intermediate (it feeds another table) is the author's call (AGENTS.md, Conventions).
         if stem.endswith('-kill-sheet'):
             if any(it.get('detail') for it in rows):
                 rep.err(None, f'{sw}: nothing on a kill sheet is "detail" except a section of tables')

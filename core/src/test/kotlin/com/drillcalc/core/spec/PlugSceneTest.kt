@@ -46,10 +46,10 @@ class PlugSceneTest {
     @Test
     fun theCementRisesWithThePipeInThenSettlesAsThePipeLeaves() {
         val s = openHole
-        assertEquals(PlugScene.Frame(cementTop = s.bottom, pipeEnd = s.bottom), s.frame(0f))
+        assertEquals(PlugScene.Frame(cementTop = s.bottom, pipeEnd = s.bottom, settled = false), s.frame(0f))
         assertEquals(s.bottom, s.frame(0.5f).pipeEnd, 0.0)
         assertEquals((s.bottom + s.topPipeIn) / 2, s.frame(0.5f).cementTop, 1e-9)
-        assertEquals(PlugScene.Frame(cementTop = s.topPipeIn, pipeEnd = s.bottom), s.frame(1f))
+        assertEquals(PlugScene.Frame(cementTop = s.topPipeIn, pipeEnd = s.bottom, settled = false), s.frame(1f))
         // The cement never stands above its balanced height or below its settled top, and falls as the pipe rises.
         val frames = (10..20).map { s.frame(it / 10f) }
         assertTrue(frames.zipWithNext().all { (a, b) -> b.pipeEnd < a.pipeEnd && b.cementTop >= a.cementTop })
@@ -60,6 +60,22 @@ class PlugSceneTest {
         assertEquals(s.top, s.frame(2f).cementTop, 1e-9)
         assertTrue(s.frame(2f).pipeEnd < s.from)
         assertEquals(s.frame(2f), s.frame(7f))
+    }
+
+    @Test
+    fun thePlugIsSettledOnlyOnceThePipeHasClearedIt() {
+        // While cement is pumped and while the pipe is still in it, the plug is not settled: the drawing must not
+        // say "pipe pulled" during the first half of the job.
+        for (s in listOf(openHole, PlugScene.of(0.0, 100.0, 40.0, 30.0)!!, PlugScene.of(9000.0, 5640.0, 5500.0, 5500.0)!!)) {
+            val frames = (0..200).map { s.frame(it / 100f) }
+            assertTrue(frames.take(101).none { it.settled })
+            assertEquals(frames.map { it.pipeEnd <= s.top }, frames.map { it.settled })
+            // It settles once and stays settled, exactly at the plug's top.
+            assertEquals(1, frames.zipWithNext().count { (a, b) -> a.settled != b.settled })
+            assertTrue(frames.last().settled)
+            assertTrue(frames.filter { it.settled }.all { it.cementTop == s.top })
+            assertTrue(frames.all { it.cementTop >= s.topPipeIn })
+        }
     }
 
     @Test

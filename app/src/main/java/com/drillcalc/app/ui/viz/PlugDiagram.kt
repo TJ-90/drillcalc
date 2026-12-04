@@ -73,7 +73,7 @@ fun PlugDiagram(scene: PlugScene, modifier: Modifier = Modifier) {
     }
     // Read here only as "settled or not", so the text below changes once, not every frame, and at the same moment as
     // the label in the drawing.
-    val pulled by remember(scene) { derivedStateOf { scene.frame(progress.value).cementTop >= scene.top } }
+    val pulled by remember(scene) { derivedStateOf { scene.frame(progress.value).settled } }
     val labelStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
     val cement = if (c.isDark) Color(0xFFA9A9B0) else Color(0xFF8A8A90)
     val pipe = c.label.copy(alpha = 0.78f)
@@ -171,7 +171,7 @@ fun PlugDiagram(scene: PlugScene, modifier: Modifier = Modifier) {
 
             // Depths, each beside the level it names; labels that would collide move down. The two tops carry the
             // names the rows below give them and the sheet's own depths, never a depth from mid-animation.
-            val settled = frame.cementTop >= scene.top
+            val settled = frame.settled
             val labels = buildList {
                 if (scene.shoeInView) add(DepthLabel("Shoe ${fmt(scene.shoe, 0)} ft", shoeY, false))
                 if (settled) add(DepthLabel("Top of plug ${fmt(scene.top, 0)} ft", y(scene.top), true))

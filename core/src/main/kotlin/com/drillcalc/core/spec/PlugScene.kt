@@ -36,16 +36,18 @@ data class PlugScene(
      */
     fun frame(progress: Float): Frame {
         val p = progress.coerceIn(0f, 2f).toDouble()
-        if (p <= 1.0) return Frame(cementTop = bottom - (bottom - topPipeIn) * p, pipeEnd = bottom)
+        if (p <= 1.0) return Frame(cementTop = bottom - (bottom - topPipeIn) * p, pipeEnd = bottom, settled = false)
         val pipeEnd = bottom - (bottom - pipeOut) * (p - 1.0)
-        val cleared = ((bottom - pipeEnd) / (bottom - top)).coerceIn(0.0, 1.0)
-        return Frame(cementTop = topPipeIn + (top - topPipeIn) * cleared, pipeEnd = pipeEnd)
+        if (pipeEnd <= top) return Frame(cementTop = top, pipeEnd = pipeEnd, settled = true)
+        val cleared = (bottom - pipeEnd) / (bottom - top)
+        return Frame(cementTop = (topPipeIn + (top - topPipeIn) * cleared).coerceAtMost(top), pipeEnd = pipeEnd, settled = false)
     }
 
     /** Where the end of the pipe is once it has left the drawing. */
     private val pipeOut: Double get() = from - (to - from) * 0.1
 
-    data class Frame(val cementTop: Double, val pipeEnd: Double)
+    /** [settled] once the end of the pipe has cleared the cement, which then stands at the plug's top. */
+    data class Frame(val cementTop: Double, val pipeEnd: Double, val settled: Boolean)
 
     companion object {
         /**

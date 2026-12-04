@@ -43,7 +43,7 @@ data class SheetSpec(
         values.isNotEmpty() && sections.any { it.whenIs != null } && sections.none { it.whenIs != null && it.applies(this, values) }
 
     companion object {
-        const val NO_CASE = "No case applies to these inputs, so its results are not shown. Check the inputs above."
+        const val NO_CASE = "No case applies to these inputs, so its results are not shown. Check the inputs."
     }
 }
 
