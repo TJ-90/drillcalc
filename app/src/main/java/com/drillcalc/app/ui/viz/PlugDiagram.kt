@@ -71,8 +71,9 @@ fun PlugDiagram(scene: PlugScene, modifier: Modifier = Modifier) {
         delay(650)
         progress.animateTo(2f, tween(1900, easing = FastOutSlowInEasing))
     }
-    // Read here only as "before or after the pipe is pulled", so the text below changes once, not every frame.
-    val pulled by remember { derivedStateOf { progress.value > 1f } }
+    // Read here only as "settled or not", so the text below changes once, not every frame, and at the same moment as
+    // the label in the drawing.
+    val pulled by remember(scene) { derivedStateOf { scene.frame(progress.value).cementTop >= scene.top } }
     val labelStyle = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
     val cement = if (c.isDark) Color(0xFFA9A9B0) else Color(0xFF8A8A90)
     val pipe = c.label.copy(alpha = 0.78f)
