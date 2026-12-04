@@ -6,15 +6,15 @@ Human Interface Guidelines: inset-grouped lists, large titles that collapse into
 segmented control, springy feedback, and a light or dark theme you can switch in the app.
 
 <p>
-  <img src="docs/screenshots/00_home.png" width="24%" alt="Home">
-  <img src="docs/screenshots/01_well.png" width="24%" alt="Well &amp; Hole">
-  <img src="docs/screenshots/09_jarring.png" width="24%" alt="Jarring">
-  <img src="docs/screenshots/20_home_dark.png" width="24%" alt="Home in dark mode">
+  <img src="docs/screenshots/50_phone_home.png" width="24%" alt="Home, with the well switcher, favourites and recents">
+  <img src="docs/screenshots/51_phone_kill_sheet.png" width="24%" alt="Kill sheet with a warning">
+  <img src="docs/screenshots/52_phone_kick_tolerance.png" width="24%" alt="Kick tolerance">
+  <img src="docs/screenshots/53_phone_flange.png" width="24%" alt="Flange slide rule chosen by size and rating">
 </p>
 
-All screens: [`docs/screenshots`](docs/screenshots). They are rendered in CI with Robolectric
-(`app/src/test/.../ScreenshotTest.kt`). Put `[screenshots]` in a commit message to refresh them; the workflow
-commits the new images to the same branch.
+These four are captures from a phone. The Essentials screens in [`docs/screenshots`](docs/screenshots) are older
+renders made in CI with Robolectric (`app/src/test/.../ScreenshotTest.kt`); put `[screenshots]` in a commit
+message to refresh them.
 
 ## Get the APK
 

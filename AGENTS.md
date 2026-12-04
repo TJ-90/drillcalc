@@ -51,6 +51,11 @@ possible bug: a drilling engineer acts on what the screen shows.
 - After changing `tools/workbook/fixes.py`: `.venv/bin/python tools/workbook/fix.py` (it runs the export), then
   `.venv/bin/python tools/workbook/scenarios.py`, then the core tests. Both need `soffice` locally or on
   `$LO_HOST`, and must not run at the same time.
+- To check a rebuilt workbook in Excel on a Mac: `open -a "Microsoft Excel" <a copy>`, then script it with
+  `osascript` (Excel ignores scripts while only its start window is open). Compare, do not adopt: an Excel without
+  LET saves `#NAME?` into `Ver KILL SHEET!P35:R35`.
+- A change to a well control calculation (kick tolerance, kill sheets) needs a hand calculation in `fixes.py` and
+  an independent review of the method before it reaches `main`. Kick tolerance took three review passes.
 - After the owner saves the workbook from Excel: copy it to `tools/workbook/original/` only if they changed it on
   purpose; otherwise run `.venv/bin/python tools/workbook/export.py` to take Excel's recalculated values.
 - After adding or editing a scenario in `tools/workbook/scenarios.py`: run it and commit the regenerated
@@ -64,6 +69,7 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Write a spec by following `tools/sheetspec/AUTHORING.md`. Labels in sentence case, units in the `unit` field,
   oilfield acronyms in capitals.
 - Blue input boxes mean "editable". Results are plain text. Keep that distinction in any new component.
+- Keep the existing animations as they are; the owner likes them. New UI reuses the same helpers.
 - A cell in error shows its Excel code (`#DIV/0!`), not a dash. Show a unit only beside a number.
 - A `link` cell that the sheet means to be typed over takes `"override": true` in its spec.
 - A warning is a workbook cell, not app logic: add a formula in column AA through `tools/workbook/fixes.py` that
