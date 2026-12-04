@@ -52,8 +52,7 @@
           "type": "out",
           "cell": "C5",
           "label": "Buoyancy factor",
-          "dp": 3,
-          "detail": true
+          "dp": 3
         }
       ]
     },
