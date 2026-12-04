@@ -288,6 +288,7 @@
     "Kick intensity is the formation pressure above the current mud weight. Use 0 for a swabbed kick.",
     "The answer is the smallest of three limits: the influx at bottom, with its top at the top of the drill collars, and with its top at the shoe. Each is corrected to bottom-hole pressure.",
     "Heights are vertical and are used as lengths, which is on the safe side while the hole keeps descending.",
+    "Assumes the annulus inside the casing is at least as wide as the open hole. An under-reamed hole below a smaller casing needs its own check.",
     "Assumes a single gas bubble (worst case). Temperature and gas compressibility are ignored.",
     "Gas gradient is typically 0.05 – 0.15 psi/ft depending on depth and composition.",
     "Kick tolerance changes with depth: the open hole drilled, the kick intensity and where the collars sit all move it. Recalculate as you drill."

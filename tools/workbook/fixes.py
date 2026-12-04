@@ -42,11 +42,14 @@ fix('ver-open-hole-volume', 'Ver KILL SHEET',
 #   top at collar top   that height around the collars, where the bubble is narrow and so tall for its volume
 #                       (only when the collars are below the shoe and longer than the bubble);
 #   top at the shoe     that height of annulus just below the shoe (around collars where they reach that high).
-# Between those points the allowed volume is larger: the hand calculation below scans every foot to show it.
+# The bottom limit is the influx itself, so nothing is corrected. The other two divide by the formation pressure,
+# a little more than the pressure at the top of the bubble when it was at bottom, which keeps them on the low side.
+# Counted the same way, no position between allows less than these: the hand calculation below scans them.
 #
 # Heights are vertical and are used as lengths, which is on the safe side while the hole keeps descending and the
 # collars are no smaller than the pipe. An average MD/TVD ratio is not applied: it overstates the tolerance when
-# the hole is vertical at the shoe.
+# the hole is vertical at the shoe. Once gas is inside the casing the sheet assumes the shoe pressure falls, which
+# holds when the annulus in the casing is at least as wide as the open hole; the sheet has no casing ID to check.
 GRADIENT = '(0.052*$C$5-$C$16)'
 
 
@@ -67,7 +70,8 @@ def kt_by_hand(tvd, mw=15.5, lot=16.5, shoe=5778, hole=16, dp=5.5, dc=9.27, dc_l
     """Kick tolerance from the well's geometry, with the workbook's saved inputs as defaults. Written by depth
     (where the collars start, where the bubble sits) rather than by the lengths the sheet's formulas use.
     Returns (height, at shoe before correction, at bottom, from shoe, from collar top or None, kick tolerance).
-    With scan=True the tolerance is instead the smallest allowed volume over every foot of the bubble's way up."""
+    With scan=True it returns instead the smallest allowed volume over 20,001 positions of the bubble on its way
+    up, and the smallest at the end points alone."""
     top_of_collars = tvd - dc_len
     mud = 0.052 * mw
 
@@ -86,9 +90,10 @@ def kt_by_hand(tvd, mw=15.5, lot=16.5, shoe=5778, hole=16, dp=5.5, dc=9.27, dc_l
     at_bottom = annulus(tvd - height, tvd)
     from_shoe = allowed(shoe)
     from_collar_top = allowed(top_of_collars) if top_of_collars > shoe and height <= dc_len else None
-    if scan:
+    if scan:                                                       # every position, all counted as `allowed`
         tops = [shoe + i * (tvd - height - shoe) / 20000 for i in range(20001)]
-        return min([at_bottom] + [allowed(t) for t in tops])
+        ends = [from_shoe, allowed(tvd - height)] + ([from_collar_top] if from_collar_top is not None else [])
+        return min(allowed(t) for t in tops), min(ends)
     limits = [at_bottom, from_shoe] + ([from_collar_top] if from_collar_top is not None else [])
     return height, annulus(shoe, shoe + height), at_bottom, from_shoe, from_collar_top, min(limits)
 
@@ -99,11 +104,16 @@ assert abs(KT[5] - 12.867054) < 1e-5 and abs(KT[3] - 13.420789) < 1e-5, KT
 assert abs(kt_by_hand(7978)[5] - 17.895218) < 1e-5, kt_by_hand(7978)      # collar top governs
 assert abs(kt_by_hand(6778)[5] - 25.555882) < 1e-5, kt_by_hand(6778)      # collars across the shoe
 assert abs(kt_by_hand(7200)[5] - 21.933183) < 1e-5, kt_by_hand(7200)
-# No other point of the bubble's way up allows less: the three limits against a scan of every position.
+# No position between the end points allows less than the end points do, tall bubbles included.
+TALL = dict(tvd=10000, shoe=6000, dc_len=2500, hole=12.25, dp=5.5, dc=10, mw=8.5, lot=11.5, intensity=0, gas=0.15)
 for case in (dict(tvd=9036), dict(tvd=9036, intensity=0), dict(tvd=6778), dict(tvd=7200), dict(tvd=7400),
-             dict(tvd=7978), dict(tvd=6078, intensity=0), dict(tvd=9036, dc_len=50), dict(tvd=12000, lot=18)):
-    exact, scanned = kt_by_hand(**case)[5], kt_by_hand(scan=True, **case)
-    assert scanned >= exact * (1 - 2e-3), (case, exact, scanned)
+             dict(tvd=7978), dict(tvd=6078, intensity=0), dict(tvd=9036, dc_len=50), dict(tvd=12000, lot=18),
+             dict(tvd=9036, dc_len=0), TALL):
+    everywhere, at_ends = kt_by_hand(scan=True, **case)
+    assert at_ends * (1 - 1e-9) <= everywhere <= at_ends * (1 + 1e-3), (case, everywhere, at_ends)   # grid step
+# The reviewer's tall-bubble case: 3,205 ft of gas. The sheet reports the influx at bottom, 203.69 bbl; counted as
+# the other limits are, the same position gives 181.53.
+assert abs(kt_by_hand(**TALL)[5] - 203.692935) < 1e-5 and abs(kt_by_hand(scan=True, **TALL)[0] - 181.534557) < 1e-5
 
 fix('kick-tolerance-method', 'Kick Tolerance',
     why='Kick tolerance ignored kick intensity and hole depth, reported the volume at the shoe instead of at '
@@ -137,9 +147,11 @@ fix('kick-tolerance-method', 'Kick Tolerance',
                'at the shoe. Volumes are corrected to bottom-hole pressure (Boyle); temperature and gas '
                'compressibility are ignored.',
         'B43': '• Heights are vertical and used as lengths: on the safe side while the hole keeps descending.',
+        'B44': '• Assumes the annulus inside the casing is at least as wide as the open hole. An under-reamed '
+               'hole below a smaller casing needs its own check.',
     },
     style={'G12': 'G11', 'H12': 'H9', 'I12': 'I11', 'G17': 'G16', 'H17': 'H16', 'I17': 'I16',
-           'G19': 'G16', 'H19': 'H16', 'I19': 'I16', 'B42': 'B41', 'B43': 'B41'},
+           'G19': 'G16', 'H19': 'H16', 'I19': 'I16', 'B42': 'B41', 'B43': 'B41', 'B44': 'B41'},
     expect={'H12': (15.5 + 0.5) * 0.052 * 9036, 'H14': KT[0], 'H15': KT[1], 'H16': KT[2], 'H17': KT[3],
             'H19': KT[4], 'H18': KT[5], 'H20': 15.5 + (16.5 - 15.5) * 0.052 * 5778 / (0.052 * 9036),
             'H21': (16.5 - 15.5) * 5778 / 9036,
