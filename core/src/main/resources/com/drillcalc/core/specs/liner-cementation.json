@@ -12,7 +12,65 @@
     "unit": "bbl",
     "dp": 1
   },
+  "key": [
+    "C57",
+    "C52",
+    "C29",
+    "C45",
+    "T19"
+  ],
   "sections": [
+    {
+      "title": "Cement in the hole",
+      "footer": "Measured depths from the sheet. Widths are not to scale.",
+      "items": [
+        {
+          "type": "bore",
+          "bottom": "Q36",
+          "shoe": {
+            "label": "Previous casing shoe",
+            "depth": "Q10"
+          },
+          "string": {
+            "label": "Liner",
+            "bottom": "Q36",
+            "top": "Q8"
+          },
+          "fluids": [
+            {
+              "label": "Lead slurry",
+              "kind": "lead",
+              "bottom": "Q26",
+              "top": "Q4"
+            },
+            {
+              "label": "Tail slurry",
+              "kind": "tail",
+              "bottom": "Q36",
+              "top": "Q26"
+            },
+            {
+              "label": "Shoe track",
+              "kind": "tail",
+              "bottom": "Q36",
+              "top": "Q33",
+              "where": "string",
+              "callout": false
+            }
+          ],
+          "marks": [
+            {
+              "label": "Top of liner",
+              "depth": "Q8"
+            },
+            {
+              "label": "Landing collar",
+              "depth": "Q33"
+            }
+          ]
+        }
+      ]
+    },
     {
       "title": "Liner",
       "items": [
@@ -61,7 +119,8 @@
           "type": "in",
           "cell": "C19",
           "label": "Previous casing size",
-          "unit": "in"
+          "unit": "in",
+          "well": "D6"
         },
         {
           "type": "in",
@@ -73,13 +132,15 @@
           "type": "in",
           "cell": "C21",
           "label": "Previous casing ID",
-          "unit": "in"
+          "unit": "in",
+          "well": "D8"
         },
         {
           "type": "in",
           "cell": "Q10",
           "label": "Previous casing shoe depth",
-          "unit": "ft"
+          "unit": "ft",
+          "well": "D9"
         }
       ]
     },
@@ -90,7 +151,8 @@
           "type": "in",
           "cell": "Q29",
           "label": "Open hole size",
-          "unit": "in"
+          "unit": "in",
+          "well": "D1"
         },
         {
           "type": "in",
@@ -102,7 +164,8 @@
           "type": "in",
           "cell": "Q23",
           "label": "Mud weight in well",
-          "unit": "ppg"
+          "unit": "ppg",
+          "well": "D3"
         },
         {
           "type": "in",
