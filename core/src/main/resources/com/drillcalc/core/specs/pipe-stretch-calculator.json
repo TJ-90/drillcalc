@@ -41,7 +41,8 @@
           "type": "out",
           "cell": "Q8",
           "label": "Buoyancy factor",
-          "dp": 3
+          "dp": 3,
+          "detail": true
         }
       ]
     },
