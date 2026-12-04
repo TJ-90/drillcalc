@@ -242,7 +242,15 @@
         {
           "type": "out",
           "cell": "H25",
-          "label": "Depth check"
+          "label": "Depth check",
+          "tone": {
+            "good": [
+              "OK"
+            ],
+            "bad": [
+              "CHECK"
+            ]
+          }
         },
         {
           "type": "note",
@@ -508,7 +516,8 @@
           "unit": "psi",
           "dp": 1
         }
-      ]
+      ],
+      "detail": true
     },
     {
       "title": "Step-down schedule (wait and weight)",
