@@ -27,6 +27,27 @@ class FigureTest {
     }
 
     @Test
+    fun eachDimensionRowCarriesTheLetterTheSheetPutsBesideItsValue() {
+        // The sheet repeats each letter beside the row that holds its value; a spec row must name the same letter.
+        assertEquals(flange.labels.toSet(), flange.keys.keys)
+        val spec = SheetSpecs.byId("flange-slide-rule")!!
+        val rows = spec.sections.flatMap { it.items }.filterIsInstance<Output>().mapNotNull { out ->
+            Regex("^Dimension ([A-Z])$").find(out.label)?.groupValues?.get(1)?.let { letter -> Triple(out.cell, letter, out.cell.dropWhile { it.isLetter() }.toInt()) }
+        }
+        assertTrue(rows.size >= flange.keys.size)
+        rows.forEach { (cell, letter, row) -> assertEquals("$cell is labelled $letter", flange.keys[letter], row) }
+    }
+
+    @Test
+    fun aReportCarriesTheFigureBeforeTheRowsItLetters() {
+        val spec = SheetSpecs.byId("flange-slide-rule")!!
+        val source = ReportSource(emptyMap(), emptyMap(), emptyMap(), { false }, showResult = { _, _, _ -> Reports.EMPTY }, showInput = { _, _ -> "" })
+        val dimensions = Reports.build(spec, source, "T", "W", "now").sections.single { it.title == "Flange dimensions" }
+        assertEquals(ReportBlock.Drawing(flange), dimensions.blocks.first())
+        assertTrue(dimensions.blocks[1] is ReportBlock.Rows)
+    }
+
+    @Test
     fun everythingDrawnLiesInsideTheFigure() {
         assertTrue(flange.width > 100 && flange.height > 100)
         assertTrue(flange.lines.size > 40)

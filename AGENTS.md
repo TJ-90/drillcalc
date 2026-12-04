@@ -113,7 +113,8 @@ possible bug: a drilling engineer acts on what the screen shows.
 - There is no "reset to the workbook's values": the owner removed it. A new well starts from the workbook's example;
   taking the well's values on a calculator has its own Undo.
 - A sheet's letters need its figure. Where the sheet's author drew one (the flange cross-section), show that drawing
-  with a `figure` item, exported from the workbook, and name the rows by its letters. Never redraw it.
+  with a `figure` item, exported from the workbook, and name the rows by its letters. Never redraw it. The report
+  prints it too: rows lettered A to K mean nothing without it.
 - A sheet that works several cases side by side shows one: give each case's section a `when` on the cell the
   workbook marks `VALID`.
 - Sheets that do one job for different cases are one home entry, a family in `Families` (`core/`). The kill sheet

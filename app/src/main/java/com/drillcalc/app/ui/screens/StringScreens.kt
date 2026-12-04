@@ -341,7 +341,7 @@ fun WeightsScreen(vm: AppViewModel, onBack: () -> Unit) {
         }
         InsetGroup(header = "String") {
             row { ValueRow("String air weight", s.airWeight, 2, "klbs") }
-            row { ValueRow("Buoyancy factor", s.buoyancyFactor, 4) }
+            row { ValueRow("Buoyancy factor", s.buoyancyFactor, 3) }
             row { ValueRow("String weight in mud", s.buoyedWeight, 2, "klbs", emphasis = true) }
         }
         InsetGroup(header = "Limits") {

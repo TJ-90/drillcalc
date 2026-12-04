@@ -15,6 +15,8 @@ data class Figure(
     val height: Double,
     val lines: List<FigureLine> = emptyList(),
     val boxes: List<FigureBox> = emptyList(),
+    /** For each letter the sheet repeats beside a value: the sheet row that value is on. */
+    val keys: Map<String, Int> = emptyMap(),
 ) {
     /** The letters and words the figure carries, in the order drawn. */
     val labels: List<String> get() = boxes.mapNotNull { it.text }

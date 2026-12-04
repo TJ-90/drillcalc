@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -11,6 +12,9 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.core.content.FileProvider
 import com.drillcalc.core.spec.CheckLevel
+import com.drillcalc.core.spec.Figure
+import com.drillcalc.core.spec.FigureBox
+import com.drillcalc.core.spec.FigureLine
 import com.drillcalc.core.spec.Report
 import com.drillcalc.core.spec.ReportBlock
 import com.drillcalc.core.spec.ReportCell
@@ -258,6 +262,7 @@ private class ReportPainter(private val report: Report, private val doc: PdfDocu
                 is ReportBlock.Grid -> grid(block)
                 is ReportBlock.Chart -> chart(block)
                 is ReportBlock.Text -> paragraph(block.text, paint(9.5f, gray), 13f)
+                is ReportBlock.Drawing -> drawing(block.figure)
             }
         }
         section.footer?.let {
@@ -365,6 +370,52 @@ private class ReportPainter(private val report: Report, private val doc: PdfDocu
             box(x0, baseline - size - 1, x0 + tw + 6, baseline + 3, blueFill, 2f)
             text(s, x0 + 3, baseline, p)
         } else if (col == 0) text(s, l, baseline, p) else textRight(s, r, baseline, p)
+    }
+
+    /** The sheet's figure in the sheet's own colours: the page is white, as the sheet is. */
+    private fun drawing(figure: Figure) {
+        val scale = min(width * 0.72f / figure.width.toFloat(), 230f / figure.height.toFloat())
+        val height = figure.height.toFloat() * scale
+        ensure(height + 14f)
+        val ox = left + (width - figure.width.toFloat() * scale) / 2f
+        val oy = y + 4f
+        y = oy + height + 10f
+        val c = canvas ?: return
+        fun rgb(hex: String) = (0xFF000000 or hex.toLong(16)).toInt()
+        fun px(x: Double) = ox + x.toFloat() * scale
+        fun py(v: Double) = oy + v.toFloat() * scale
+        val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 0.8f }
+        val solid = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+        val letter = paint(11f * scale, 0xFF000000.toInt(), bold = true)
+
+        /** An arrowhead with its point at the first position, for a line that arrives from the second. */
+        fun arrow(tx: Float, ty: Float, fx: Float, fy: Float, color: Int) {
+            val length = kotlin.math.hypot(tx - fx, ty - fy)
+            if (length == 0f) return
+            val ux = (tx - fx) / length
+            val uy = (ty - fy) / length
+            val bx = tx - ux * 5f
+            val by = ty - uy * 5f
+            solid.color = color
+            c.drawPath(Path().apply { moveTo(tx, ty); lineTo(bx - uy * 2f, by + ux * 2f); lineTo(bx + uy * 2f, by - ux * 2f); close() }, solid)
+        }
+
+        val shapes = (figure.lines.map { it.z to it as Any } + figure.boxes.map { it.z to it as Any }).sortedBy { it.first }.map { it.second }
+        for (shape in shapes) when (shape) {
+            is FigureLine -> {
+                pen.color = rgb(shape.color)
+                pen.pathEffect = if (shape.dash) DashPathEffect(floatArrayOf(5f, 3f), 0f) else null
+                c.drawLine(px(shape.x1), py(shape.y1), px(shape.x2), py(shape.y2), pen)
+                if (shape.start) arrow(px(shape.x1), py(shape.y1), px(shape.x2), py(shape.y2), pen.color)
+                if (shape.end) arrow(px(shape.x2), py(shape.y2), px(shape.x1), py(shape.y1), pen.color)
+            }
+            is FigureBox -> {
+                val box = RectF(px(shape.x), py(shape.y), px(shape.x + shape.w), py(shape.y + shape.h))
+                shape.fill?.let { solid.color = rgb(it); c.drawRect(box, solid) }
+                shape.stroke?.let { pen.color = rgb(it); pen.pathEffect = null; c.drawRect(box, pen) }
+                shape.text?.let { c.drawText(it, box.centerX() - letter.measureText(it) / 2f, box.centerY() - (letter.ascent() + letter.descent()) / 2f, letter) }
+            }
+        }
     }
 
     private fun chart(block: ReportBlock.Chart) {

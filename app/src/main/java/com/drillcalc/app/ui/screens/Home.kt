@@ -220,7 +220,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                             Text("DrillCalc", style = AppType.largeTitle, color = c.label)
                             Row { WellSwitcher(vm.wellName) { wellsOpen = true } }
                             Text(
-                                "${fmtInches(d.holeSize)} hole · ${fmt(d.holeMd, 0)} ft MD · ${fmt(d.mudWeight, 1)} ppg ${d.mudType.label} · BF ${fmt(r.string.buoyancyFactor, 3)}",
+                                "${fmtInches(d.holeSize)} hole · ${fmt(d.holeMd, 0)} ft MD · ${fmt(d.mudWeight, 1)} ppg ${d.mudType.label} · BF\u00A0${fmt(r.string.buoyancyFactor, 3)}",
                                 style = AppType.subhead, color = c.secondaryLabel,
                             )
                         }

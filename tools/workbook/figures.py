@@ -34,8 +34,13 @@ def drawing_xml(z, sheet):
 
 
 def shapes(xml):
-    """Every shape with a place and something to draw: (kind, x, y, w, h, style)."""
-    for body in re.findall(r'<xdr:sp [^>]*>(.*?)</xdr:sp>', xml, re.S):
+    """Every shape with a place: where it is, how it is drawn, and the sheet row its anchor starts on."""
+    for anchor in re.findall(r'<xdr:(?:twoCellAnchor|oneCellAnchor)[^>]*>(.*?)</xdr:(?:twoCellAnchor|oneCellAnchor)>', xml, re.S):
+        found = re.search(r'<xdr:sp [^>]*>(.*?)</xdr:sp>', anchor, re.S)
+        if not found:
+            continue
+        body = found.group(1)
+        row = int(re.search(r'<xdr:from>.*?<xdr:row>(\d+)</xdr:row>', anchor, re.S).group(1)) + 1      # 1-based, as Excel shows it
         sp = re.search(r'<xdr:spPr>(.*?)</xdr:spPr>', body, re.S)
         xf = sp and re.search(r'<a:xfrm([^>]*)><a:off x="(-?\d+)" y="(-?\d+)"/><a:ext cx="(\d+)" cy="(\d+)"/>', sp.group(1))
         if not xf:
@@ -49,25 +54,29 @@ def shapes(xml):
         text = ' '.join(dict.fromkeys(w for t in re.findall(r'<a:t>([^<]*)</a:t>', body) for w in t.split()))
         yield dict(geom=geom, x=x, y=y, w=w, h=h, flipH='flipH="1"' in flips, flipV='flipV="1"' in flips,
                    stroke=stroke.group(1).upper() if stroke else None, fill=fill.group(1).upper() if fill else None,
-                   dash=bool(ln and '<a:prstDash' in ln.group(1)),
-                   head=bool(ln and '<a:headEnd type=' in ln.group(1)), tail=bool(ln and '<a:tailEnd type=' in ln.group(1)),
-                   text=text)
+                   dash=bool(ln and re.search(r'<a:prstDash val="(?!solid")', ln.group(1))),
+                   head=bool(ln and re.search(r'<a:headEnd type="(?!none")', ln.group(1))),
+                   tail=bool(ln and re.search(r'<a:tailEnd type="(?!none")', ln.group(1))),
+                   text=text, row=row)
 
 
 def export(fid, cfg, z):
     left, top, right, bottom = cfg['box']
-    kept = [s for s in shapes(drawing_xml(z, cfg['sheet']))
-            if left <= s['x'] and s['x'] + s['w'] <= right and top <= s['y'] and s['y'] + s['h'] <= bottom]
+    every = list(shapes(drawing_xml(z, cfg['sheet'])))
+    kept = [s for s in every if left <= s['x'] and s['x'] + s['w'] <= right and top <= s['y'] and s['y'] + s['h'] <= bottom]
+    # Beside the figure the sheet repeats each letter next to the row that holds its value: letter -> that row.
+    letters = {s['text'] for s in kept if s['text']}
+    keys = {s['text']: s['row'] for s in every if s['x'] >= right and s['text'] in letters}
     lines, boxes = [], []
-    for z, s in enumerate(kept):
+    for order, s in enumerate(kept):
         if s['geom'] == 'line':
             if (s['w'] == 0 and s['h'] == 0) or not s['stroke']:
                 continue                                    # a collapsed leftover, or a line with no ink
             x1, x2 = (s['x'] + s['w'], s['x']) if s['flipH'] else (s['x'], s['x'] + s['w'])
             y1, y2 = (s['y'] + s['h'], s['y']) if s['flipV'] else (s['y'], s['y'] + s['h'])
-            lines.append(dict(z=z, x1=x1, y1=y1, x2=x2, y2=y2, color=s['stroke'], dash=s['dash'], start=s['head'], end=s['tail']))
+            lines.append(dict(z=order, x1=x1, y1=y1, x2=x2, y2=y2, color=s['stroke'], dash=s['dash'], start=s['head'], end=s['tail']))
         elif s['w'] and s['h'] and (s['stroke'] or s['fill'] or s['text']):
-            boxes.append(dict(z=z, x=s['x'], y=s['y'], w=s['w'], h=s['h'], fill=s['fill'], stroke=s['stroke'], text=s['text'] or None))
+            boxes.append(dict(z=order, x=s['x'], y=s['y'], w=s['w'], h=s['h'], fill=s['fill'], stroke=s['stroke'], text=s['text'] or None))
     xs = [v for l in lines for v in (l['x1'], l['x2'])] + [v for b in boxes for v in (b['x'], b['x'] + b['w'])]
     ys = [v for l in lines for v in (l['y1'], l['y2'])] + [v for b in boxes for v in (b['y'], b['y'] + b['h'])]
     pad = 6 * EMU
@@ -76,7 +85,7 @@ def export(fid, cfg, z):
     def px(v, origin):
         return round((v - origin) / EMU, 1)
     fig = dict(
-        width=px(max(xs) + pad, x0), height=px(max(ys) + pad, y0),
+        width=px(max(xs) + pad, x0), height=px(max(ys) + pad, y0), keys=dict(sorted(keys.items())),
         lines=[{**{k: v for k, v in l.items() if v is not False and v is not None}, 'x1': px(l['x1'], x0), 'y1': px(l['y1'], y0), 'x2': px(l['x2'], x0), 'y2': px(l['y2'], y0)} for l in lines],
         boxes=[{**{k: v for k, v in b.items() if v is not None}, 'x': px(b['x'], x0), 'y': px(b['y'], y0), 'w': round(b['w'] / EMU, 1), 'h': round(b['h'] / EMU, 1)} for b in boxes],
     )
@@ -108,7 +117,7 @@ def main(argv):
         for fid, cfg in FIGURES.items():
             fig = export(fid, cfg, z)
             print(f"{fid}: {fig['width']} x {fig['height']} px, {len(fig['lines'])} lines, {len(fig['boxes'])} boxes, text: "
-                  + ' '.join(b['text'] for b in fig['boxes'] if b.get('text')))
+                  + ' '.join(b['text'] for b in fig['boxes'] if b.get('text')) + f"; rows {fig['keys']}")
             if '--png' in argv:
                 render(fig, str(Path(argv[argv.index('--png') + 1]) / f'{fid}.png'))
 

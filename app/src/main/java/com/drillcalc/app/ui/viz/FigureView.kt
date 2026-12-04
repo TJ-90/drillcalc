@@ -17,7 +17,6 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.core.spec.Figure
 import com.drillcalc.core.spec.FigureBox
@@ -36,10 +35,11 @@ fun FigureView(figure: Figure, modifier: Modifier = Modifier) {
     val c = Theme.colors
     val measurer = rememberTextMeasurer()
     val shapes = remember(figure) { (figure.lines.map { it.z to it as Any } + figure.boxes.map { it.z to it as Any }).sortedBy { it.first }.map { it.second } }
-    val letter = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold)
     Canvas(modifier.fillMaxWidth().aspectRatio((figure.width / figure.height).toFloat())) {
         val k = size.width / figure.width.toFloat()
         val thin = 1.2.dp.toPx()
+        // Sized with the figure, not with the phone's font setting: a letter has to stay inside its box.
+        val letter = TextStyle(fontSize = (11f * k).toSp(), fontWeight = FontWeight.Bold)
         fun ink(hex: String): Color = if (hex == BLACK) c.label else Color(0xFF000000 or hex.toLong(16))
         fun at(x: Double, y: Double) = Offset(x.toFloat() * k, y.toFloat() * k)
 

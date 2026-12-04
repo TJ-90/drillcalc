@@ -32,6 +32,9 @@ sealed interface ReportBlock {
     data class Chart(val series: List<ReportSeries>, val xLabel: String?, val yLabel: String?) : ReportBlock
 
     data class Text(val text: String) : ReportBlock
+
+    /** The sheet's own figure, which the rows after it are lettered by. */
+    data class Drawing(val figure: Figure) : ReportBlock
 }
 
 /** [input] marks a value the user can type (a blue box on screen); everything else is a result. [tone] colours a result as the screen does. */
@@ -118,7 +121,12 @@ object Reports {
             is Output -> rows += outputRow(spec, item, s)
             is Link -> rows += linkRow(spec, item, s)
             is Check -> Unit      // shown at the top of a report, not among the rows
-            is Plug, is Bore, is FigureRef -> Unit      // a drawing of what the rows already give
+            is Plug, is Bore -> Unit      // a drawing of depths the rows already give
+            is FigureRef -> {
+                // Not so the sheet's figure: without it the rows it letters cannot be read.
+                flush()
+                item.figure()?.let { blocks += ReportBlock.Drawing(it) }
+            }
             is Pick -> {
                 flush()
                 blocks += pickRows(spec, item, s)
