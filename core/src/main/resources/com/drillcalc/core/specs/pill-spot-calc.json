@@ -35,13 +35,13 @@
     {
       "title": "Results",
       "items": [
-        {"type": "out", "cell": "H17", "label": "Status / checks", "strong": true},
+        {"type": "out", "cell": "H17", "label": "Status / checks", "strong": true, "tone": {"good": ["OK"], "bad": ["*"]}},
         {"type": "out", "cell": "H16", "label": "Displacement strokes", "unit": "stk", "dp": 0, "strong": true},
         {"type": "out", "cell": "H14", "label": "String volume, surface to bit", "unit": "bbl", "dp": 2},
         {"type": "out", "cell": "H13", "label": "Annular volume above reference", "unit": "bbl", "dp": 2},
-        {"type": "out", "cell": "H10", "label": "Bit depth (string length)", "unit": "ft", "dp": 0},
-        {"type": "out", "cell": "H11", "label": "Reference depth used", "unit": "ft", "dp": 0},
-        {"type": "out", "cell": "H12", "label": "Casing shoe (deepest cased)", "unit": "ft", "dp": 0},
+        {"type": "out", "cell": "H10", "label": "Bit depth (string length)", "unit": "ft", "dp": 0, "detail": true},
+        {"type": "out", "cell": "H11", "label": "Reference depth used", "unit": "ft", "dp": 0, "detail": true},
+        {"type": "out", "cell": "H12", "label": "Casing shoe (deepest cased)", "unit": "ft", "dp": 0, "detail": true},
         {"type": "out", "cell": "F9", "label": "Basis for fluid tops"}
       ]
     },
