@@ -689,7 +689,7 @@
     }
   ],
   "notes": [
-    "Enter the plug as a target length or a target volume (Design basis). Only the scenario block that reads VALID applies; the others are invalid for this depth and can show nonsense numbers.",
+    "Enter the plug as a target length or a target volume (Design basis). The sheet works three cases (plug in open hole, across the casing shoe, inside casing) and marks one valid for these depths; only that one is shown.",
     "Tapered string: set Tapered drill string to Yes and fill in lower pipe and crossover depth. Otherwise leave them blank.",
     "Displacement to pump is the valid scenario's displacement fluid volume less 5 bbl, so the plug is under-displaced."
   ]
