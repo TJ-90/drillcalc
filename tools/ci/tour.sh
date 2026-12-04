@@ -5,7 +5,8 @@ set -euo pipefail
 HOST="${PHONE_HOST:-100.126.128.15}"; PKG="${PKG:-com.drillcalc.app.dev}"
 Q="$1"; N="${2:-3}"; OUT="$3"; SKIP="${4:-0}"; TMP=$(mktemp -d)
 ssh "$HOST" "adb shell input keyevent KEYCODE_WAKEUP; adb shell am force-stop $PKG; adb logcat -c; adb shell am start -n $PKG/com.drillcalc.app.MainActivity --es open $Q >/dev/null 2>&1; sleep 3.2"
-for _ in $(seq 1 "$SKIP"); do ssh "$HOST" 'adb shell input swipe 540 2050 540 420 300; sleep 0.5'; done
+# Not `seq 1 "$SKIP"`: BSD seq counts down, so on a Mac `seq 1 0` scrolls twice.
+for ((k = 0; k < SKIP; k++)); do ssh "$HOST" 'adb shell input swipe 540 2050 540 420 300; sleep 0.5'; done
 for i in $(seq 1 "$N"); do
   ssh "$HOST" 'adb exec-out screencap -p' > "$TMP/$i.png"
   ssh "$HOST" 'adb shell input swipe 540 2050 540 420 500; sleep 1.1'
