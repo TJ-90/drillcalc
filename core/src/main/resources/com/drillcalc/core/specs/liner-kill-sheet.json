@@ -230,7 +230,15 @@
         {
           "type": "out",
           "cell": "B22",
-          "label": "Depth check"
+          "label": "Depth check",
+          "tone": {
+            "good": [
+              "OK"
+            ],
+            "bad": [
+              "CHECK"
+            ]
+          }
         }
       ]
     },
@@ -343,7 +351,8 @@
             }
           ]
         }
-      ]
+      ],
+      "detail": true
     },
     {
       "title": "Annulus volume by tubular and zone",
@@ -617,7 +626,8 @@
           "unit": "psi",
           "dp": 2
         }
-      ]
+      ],
+      "detail": true
     },
     {
       "title": "Step-down schedule (wait and weight)",
