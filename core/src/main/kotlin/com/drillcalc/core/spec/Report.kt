@@ -82,9 +82,10 @@ object Reports {
                 val text = source.showResult(v, h.dp, "number")
                 ReportRow(h.label, text, h.unit?.takeIf { v is CellValue.Num }, input = false, tone = h.toneOf(spec, source.values))
             },
-            warnings = onScreen.flatMap { it.value.items }.filterIsInstance<Check>().mapNotNull { c ->
-                c.message(source.values[spec.ref(c.cell)])?.let { ReportWarning(c.level, it) }
-            },
+            warnings = listOfNotNull(ReportWarning(CheckLevel.WARN, SheetSpec.NO_CASE).takeIf { spec.noCaseApplies(source.values) }) +
+                onScreen.flatMap { it.value.items }.filterIsInstance<Check>().mapNotNull { c ->
+                    c.message(source.values[spec.ref(c.cell)])?.let { ReportWarning(c.level, it) }
+                },
             sections = onScreen.map { (i, section) -> section(spec, section, source, working = i in expanded) }.filter { it.blocks.isNotEmpty() },
             notes = spec.notes,
         )

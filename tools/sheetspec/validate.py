@@ -633,6 +633,12 @@ def validate_spec(path, wb, strict, refidx):
         if sec.get('detail') and not (sec.get('title') or '').strip():
             rep.err(None, f'{sw}: a "detail" section folds to its title, so it needs one')
         rows = [it for it in sec['items'] if isinstance(it, dict)]
+        # A kill sheet is checked line by line against the rig: only a table that feeds another table may fold.
+        if stem.endswith('-kill-sheet'):
+            if any(it.get('detail') for it in rows):
+                rep.err(None, f'{sw}: nothing on a kill sheet is "detail" except a section of tables')
+            if sec.get('detail') and any(it.get('type') != 'table' for it in rows):
+                rep.err(None, f'{sw}: on a kill sheet a "detail" section may hold tables only')
         if rows and not sec.get('detail') and all(it.get('detail') is True for it in rows):
             rep.err(None, f'{sw}: every item is "detail"; mark the section "detail" instead, so it folds to its title')
         if sec.get('detail') and any(isinstance(it, dict) and it.get('type') == 'check' for it in sec['items']):

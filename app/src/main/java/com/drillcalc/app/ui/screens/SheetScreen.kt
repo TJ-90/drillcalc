@@ -264,10 +264,14 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                     )
                 }
             }
+            // Cases the workbook could not choose between (an input in error) would otherwise just be missing.
+            // Not animated in place: a row that is there but folded away would still take its gap between sections.
+            if (spec.noCaseApplies(values)) WarningRow(CheckLevel.WARN, SheetSpec.NO_CASE)
             spec.sections.forEachIndexed { index, section ->
                 key(index) {
-                    // A section for one case is on screen only while the workbook says that case applies.
-                    if (section.applies(spec, values)) {
+                    // A section for one case is on screen only while the workbook says that case applies, and a
+                    // section that is only a drawing only while there is something to draw.
+                    if (section.applies(spec, values) && section.items.any { it !is Plug || it.scene(spec, values) != null }) {
                         val open = index in expanded
                         val toggle = { expanded = if (open) expanded - index else expanded + index }
                         if (section.whenIs != null) Appearing { SectionView(section, state, tint, open, toggle) }

@@ -1,0 +1,4 @@
+# exit: 1
+ERROR bad-fold-kill-sheet - sections\[0\]: nothing on a kill sheet is "detail" except a section of tables
+ERROR bad-fold-kill-sheet - sections\[1\]: on a kill sheet a "detail" section may hold tables only
+! ERROR bad-fold-kill-sheet - sections\[2\]

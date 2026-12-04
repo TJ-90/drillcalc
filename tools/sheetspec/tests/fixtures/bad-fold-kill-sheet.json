@@ -1,0 +1,12 @@
+{
+ "sheet": "Ver KILL SHEET",
+ "id": "bad-fold-kill-sheet",
+ "title": "Kill sheet",
+ "blurb": "Test fixture",
+ "group": "Well control",
+ "sections": [
+  {"title": "Kill pressures", "items": [{"type": "out", "cell": "G61", "label": "ICP", "detail": true}, {"type": "out", "cell": "K61", "label": "FCP"}]},
+  {"title": "Folded rows", "detail": true, "items": [{"type": "out", "cell": "D65", "label": "Pressure drop"}]},
+  {"title": "Folded table", "detail": true, "items": [{"type": "table", "firstRow": 34, "lastRow": 40, "columns": [{"col": "A", "head": "Section", "kind": "text"}, {"col": "D", "head": "Length"}]}]}
+ ]
+}

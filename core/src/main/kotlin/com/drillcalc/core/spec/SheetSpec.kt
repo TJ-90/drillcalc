@@ -34,7 +34,18 @@ data class SheetSpec(
     val sections: List<Section>,
     /** Guidance from the sheet (notes, rules of thumb), shown behind the info button. */
     val notes: List<String> = emptyList(),
-)
+) {
+    /**
+     * True when the sheet has sections for particular cases and, with the sheet evaluated, none of them applies:
+     * the cell that chooses is in error or reads as none of them. The screen says so instead of showing a gap.
+     */
+    fun noCaseApplies(values: Map<CellRef, CellValue>): Boolean =
+        values.isNotEmpty() && sections.any { it.whenIs != null } && sections.none { it.whenIs != null && it.applies(this, values) }
+
+    companion object {
+        const val NO_CASE = "No case applies to these inputs, so its results are not shown. Check the inputs above."
+    }
+}
 
 /**
  * [whenIs] = shown only while a workbook cell says this case applies (a sheet that works three cases side by side

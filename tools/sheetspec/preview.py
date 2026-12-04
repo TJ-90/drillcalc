@@ -61,6 +61,16 @@ def line(tag, label, value, unit, hint=None):
     return out
 
 
+def extras(it):
+    """What a preview cannot draw: a row that is folded as working, and what colours a result."""
+    out = '   (working)' if it.get('detail') else ''
+    tone = it.get('tone')
+    if tone:
+        lists = ' · '.join(f'{k} {"/".join(tone[k])}' for k in ('good', 'warn', 'bad') if tone.get(k))
+        out += f'   [colour{" by " + tone["cell"] if tone.get("cell") else ""}: {lists}]'
+    return out
+
+
 def cell_text(sheet, a, col):
     if sheet is None or not split_addr(a or ''):
         return '?'
@@ -144,10 +154,17 @@ def main(argv):
         out.append(f'  >>> {show(v, h.get("dp", 2))} {h.get("unit") or ""} <<<')
     for sec in spec.get('sections', []):
         out.append('')
-        if sec.get('title'):
-            out.append(sec['title'].upper())
+        marks = []
+        if sec.get('when'):
+            marks.append(f'only while {sec["when"].get("cell")} reads {" / ".join(sec["when"].get("is", []))}')
+        if sec.get('detail'):
+            marks.append('working: folded to this title')
+        if sec.get('title') or marks:
+            out.append((sec.get('title') or '(no title)').upper() + (f'   [{"; ".join(marks)}]' if marks else ''))
         for it in sec.get('items', []):
             t = it.get('type')
+            if t == 'plug':
+                out.append(f'  drawing: plug, shoe {it.get("shoe")}, base {it.get("bottom")}, top {it.get("top")}, top with pipe in {it.get("topPipeIn")}')
             if t in ('in', 'out', 'link'):
                 sh, a = resolve(wb, sheet, it.get('cell'))
                 if sh is None or not split_addr(a or ''):
@@ -159,12 +176,12 @@ def main(argv):
                     s = show(v, None, kind, typed=True)
                     if kind == 'choice':
                         s += f'  (one of: {", ".join(it.get("choices", []))})'
-                    out.append(line('in ', it.get('label'), s, it.get('unit'), it.get('hint')))
+                    out.append(line('in ', it.get('label'), s, it.get('unit'), it.get('hint')) + extras(it))
                 else:
                     s = show(v, it.get('dp', 2))
                     if t == 'out' and it.get('strong'):
                         s = f'*{s}*'
-                    out.append(line('out' if t == 'out' else 'lnk', it.get('label'), s, it.get('unit'), it.get('hint')))
+                    out.append(line('out' if t == 'out' else 'lnk', it.get('label'), s, it.get('unit'), it.get('hint')) + extras(it))
             elif t == 'table':
                 render_table(wb, sheet, it, out)
             elif t == 'note':

@@ -152,6 +152,18 @@ class ToneTest {
         assertEquals(listOf(true, false, true), cases.sections.map { it.applies(cases, values) })
     }
 
+    @Test
+    fun whenNoCaseAppliesTheScreenAndTheReportSaySo() {
+        val broken = caseValues("VALID", "VALID") + (cell("B49") to CellValue.Err("#DIV/0!")) + (cell("B61") to CellValue.Err("#DIV/0!"))
+        assertTrue(cases.noCaseApplies(broken))
+        assertEquals(listOf(SheetSpec.NO_CASE), Reports.build(cases, source(broken), "S", "W", "now").warnings.map { it.message })
+        assertTrue(cases.noCaseApplies(caseValues("INVALID - Ignore Results", "INVALID - Ignore Results")))
+        // One case applying is enough, nothing is said before the sheet is evaluated, and a sheet without cases never says it.
+        assertFalse(cases.noCaseApplies(caseValues("INVALID - Ignore Results", "VALID")))
+        assertFalse(cases.noCaseApplies(emptyMap()))
+        assertFalse(working.noCaseApplies(workingValues))
+    }
+
     // ---- working
 
     private val working = spec(

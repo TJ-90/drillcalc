@@ -168,10 +168,13 @@ fun PlugDiagram(scene: PlugScene, modifier: Modifier = Modifier) {
                 }
             }
 
-            // depths, each beside the level it names; labels that would collide move down
+            // Depths, each beside the level it names; labels that would collide move down. The two tops carry the
+            // names the rows below give them and the sheet's own depths, never a depth from mid-animation.
+            val settled = frame.cementTop >= scene.top
             val labels = buildList {
                 if (scene.shoeInView) add(DepthLabel("Shoe ${fmt(scene.shoe, 0)} ft", shoeY, false))
-                add(DepthLabel("Top of cement ${fmt(frame.cementTop, 0)} ft", tocY, true))
+                if (settled) add(DepthLabel("Top of plug ${fmt(scene.top, 0)} ft", y(scene.top), true))
+                else add(DepthLabel("Top of cement, pipe in ${fmt(scene.topPipeIn, 0)} ft", y(scene.topPipeIn), true))
                 add(DepthLabel("Base ${fmt(scene.bottom, 0)} ft", baseY, false))
             }.sortedBy { it.y }
             val labelX = cx + casingHalf + wall + 16f * unit
@@ -206,7 +209,7 @@ fun PlugDiagram(scene: PlugScene, modifier: Modifier = Modifier) {
                     style = AppType.headline, color = c.label,
                 )
                 Text(
-                    if (pulled) "Pipe pulled: top of cement ${fmt(scene.top, 0)} ft" else "Pipe in: top of cement ${fmt(scene.topPipeIn, 0)} ft",
+                    if (pulled) "Pipe pulled: top of plug ${fmt(scene.top, 0)} ft" else "Pipe in: top of cement ${fmt(scene.topPipeIn, 0)} ft",
                     style = AppType.footnote, color = c.secondaryLabel,
                 )
                 if (!scene.shoeInView) {
