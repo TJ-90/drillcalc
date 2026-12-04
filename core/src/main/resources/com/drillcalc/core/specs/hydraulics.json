@@ -7,6 +7,7 @@
   "icon": "speed",
   "tint": "blue",
   "hero": {"cell": "I20", "label": "Total standpipe pressure", "unit": "psi", "dp": 0},
+  "key": ["I16", "I18", "I17", "I19", "B110"],
   "sections": [
     {
       "title": "Mud and flow",
