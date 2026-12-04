@@ -12,6 +12,14 @@
     "unit": "ppg",
     "dp": 2
   },
+  "key": [
+    "G61",
+    "K61",
+    "I32",
+    "C7",
+    "I52",
+    "I53"
+  ],
   "sections": [
     {
       "title": "Formation strength",
