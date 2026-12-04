@@ -10,6 +10,7 @@ Exit 1 on any ERROR. --strict promotes every WARN to ERROR (the bar for "done").
 Coverage warnings are capped at 40 lines per kind unless --all; waive with tools/sheetspec/waivers/<id>.txt
 (lines `ADDR reason`, ADDR may be a range). --write-index writes specs/index.json when there are no errors.
 """
+from pathlib import Path
 import glob, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,8 +47,10 @@ FLUID_F = {'label': (str, 1), 'kind': (str, 1), 'bottom': (str, 1), 'top': (str,
            'where': (str, 0), 'callout': (bool, 0)}
 FLUID_KINDS = ('lead', 'tail', 'cement', 'spacer', 'pill', 'influx')
 FLUID_WHERE = ('annulus', 'string', 'hole')
+FIGURE_F = {'type': (str, 0), 'name': (str, 1)}
 ITEM_F = {'in': INPUT_F, 'out': OUTPUT_F, 'link': LINK_F, 'table': TABLE_F, 'note': NOTE_F, 'chart': CHART_F,
-          'check': CHECK_F, 'pick': PICK_F, 'plug': PLUG_F, 'bore': BORE_F}
+          'check': CHECK_F, 'pick': PICK_F, 'plug': PLUG_F, 'bore': BORE_F, 'figure': FIGURE_F}
+FIGURES = Path(__file__).resolve().parents[2] / 'core/src/main/resources/com/drillcalc/core/figures'
 WELL_SHEET = 'INPUT DATA'
 # The INPUT DATA cells an input may name with "well", each with the unit it is entered in. Add a cell only after reading
 # its label and unit on the sheet; an input must carry the same unit, so a value is never offered across units.
@@ -754,6 +757,9 @@ def validate_spec(path, wb, strict, refidx):
                 check_plug(it, w)
             elif t == 'bore':
                 check_bore(it, w)
+            elif t == 'figure':
+                if not (FIGURES / f'{it["name"]}.json').is_file():
+                    rep.err(None, f'{w}: no figure "{it["name"]}"; export the sheet\'s drawing with tools/workbook/figures.py')
             elif t == 'table':
                 check_table(it, w)
             elif t == 'chart':

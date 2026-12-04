@@ -174,6 +174,8 @@ def main(argv):
             t = it.get('type')
             if t == 'plug':
                 out.append(f'  drawing: plug, shoe {it.get("shoe")}, base {it.get("bottom")}, top {it.get("top")}, top with pipe in {it.get("topPipeIn")}')
+            if t == 'figure':
+                out.append(f'  figure: the sheet\'s own drawing "{it.get("name")}"')
             if t == 'bore':
                 def at(cell):
                     sh, a = resolve(wb, sheet, cell)

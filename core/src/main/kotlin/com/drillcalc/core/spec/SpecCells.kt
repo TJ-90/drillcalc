@@ -60,7 +60,7 @@ fun SheetSpec.cells(): List<CellRef> = buildList {
         }
         is Plug -> listOf(item.shoe, item.bottom, item.top, item.topPipeIn).forEach { add(ref(it)) }
         is Bore -> item.cells().forEach { add(ref(it)) }
-        is Note -> Unit
+        is Note, is FigureRef -> Unit
     }
 }.distinct()
 

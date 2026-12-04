@@ -23,6 +23,9 @@
        {"label": "Cement", "kind": "cement", "bottom": "B20", "top": "B45", "colour": "grey"}],
      "marks": [{"label": "Crossover"}]},
     {"type": "bore", "fluids": [{"label": "Cement", "kind": "cement", "bottom": "B20", "top": "B45"}]},
-    {"type": "bore", "bottom": "B20", "fromShoe": true, "fluids": [{"label": "Cement", "kind": "cement", "bottom": "B20", "top": "B45"}]}]}
+    {"type": "bore", "bottom": "B20", "fromShoe": true, "fluids": [{"label": "Cement", "kind": "cement", "bottom": "B20", "top": "B45"}]},
+    {"type": "figure", "name": "flange-slide-rule"},
+    {"type": "figure", "name": "no-such-figure"},
+    {"type": "figure"}]}
  ]
 }

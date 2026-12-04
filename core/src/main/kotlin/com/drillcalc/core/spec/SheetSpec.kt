@@ -316,6 +316,13 @@ data class Plug(val shoe: String, val bottom: String, val top: String, val topPi
     }
 }
 
+/** The sheet's own figure, by name: see [Figure]. It sits where the sheet's author put it, above the values it explains. */
+@Serializable
+@SerialName("figure")
+data class FigureRef(val name: String) : Item {
+    fun figure(): Figure? = Figures.byName(name)
+}
+
 /**
  * A drawing of the hole with what stands in it: fluids as bands at the depths the sheet gives. [bottom] is the
  * deepest point drawn, [shoe] where the casing already in the hole ends (open hole below it), [string] the pipe,

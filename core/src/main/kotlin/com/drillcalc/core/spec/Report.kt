@@ -118,7 +118,7 @@ object Reports {
             is Output -> rows += outputRow(spec, item, s)
             is Link -> rows += linkRow(spec, item, s)
             is Check -> Unit      // shown at the top of a report, not among the rows
-            is Plug, is Bore -> Unit      // a drawing of depths the rows already give
+            is Plug, is Bore, is FigureRef -> Unit      // a drawing of what the rows already give
             is Pick -> {
                 flush()
                 blocks += pickRows(spec, item, s)

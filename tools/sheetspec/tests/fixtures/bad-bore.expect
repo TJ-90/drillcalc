@@ -10,4 +10,7 @@ ERROR bad-bore - .*fluids\[5\]: unknown key "colour"
 ERROR bad-bore - .*marks\[0\]: missing required key "depth"
 ERROR bad-bore - .*missing required key "bottom"
 ERROR bad-bore - .*"fromShoe" needs a "shoe"
+ERROR bad-bore - .*no figure "no-such-figure"
+ERROR bad-bore - .*items\[6\]: missing required key "name"
+! ERROR bad-bore .*no figure "flange-slide-rule"
 ! ERROR bad-bore .*sections\[0\]

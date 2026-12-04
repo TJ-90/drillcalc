@@ -23,7 +23,7 @@ Done = `validate.py --strict <spec>` exits 0 AND the preview reads right. Do not
 
 ## Schema in brief
 
-Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`, `check`, `pick`, `plug`, `bore`.
+Item `type` is the discriminator: `in`, `out`, `link`, `table`, `note`, `chart`, `check`, `pick`, `plug`, `bore`, `figure`.
 Unknown keys are errors.
 - `in` {cell, label, unit?, kind?, choices?, hint?, well?} : user-typed. The cell must be a constant, blank, or a formula
   with no cell references (`=(10*93)+(7*93)`). kind: number (default) | text | choice | datetime.
@@ -72,6 +72,10 @@ Unknown keys are errors.
   down however far above the fluids it is: use it when the point is how short a column is against the open hole (an
   influx). Put the drawing in a section of its own with a title that says exactly what is drawn, and say in the footer
   which depths it uses.
+- `figure` {name} : the sheet's own drawing, where its author drew one out of lines and letters (a cross-section with a
+  letter on each dimension). Export it with `.venv/bin/python tools/workbook/figures.py` after adding the sheet to its
+  `FIGURES` table; `--png DIR` renders it to look at. Never redraw or relabel it. Put it first in the section whose
+  rows it explains, and name those rows by the figure's letters ("Dimension A").
 - `hero` is one `out` item, shown large at the top. It needs a numeric saved value. Omit `"type"` inside hero.
 - `key` (top level): the results to read first, as a list of `out` cells from the sections below, in the order to
   show them. They appear under the hero before any input, and at the head of the report. At most 6 on screen at
