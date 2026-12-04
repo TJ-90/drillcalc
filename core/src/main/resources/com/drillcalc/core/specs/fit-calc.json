@@ -42,8 +42,7 @@
           "type": "in",
           "cell": "B8",
           "label": "Mud weight",
-          "unit": "ppg",
-          "well": "D3"
+          "unit": "ppg"
         },
         {
           "type": "in",
