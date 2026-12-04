@@ -80,7 +80,7 @@
         {"type": "out", "cell": "D35", "label": "Total inner string length", "unit": "ft", "dp": 0},
         {"type": "out", "cell": "F35", "label": "Total inner string volume", "unit": "bbl", "strong": true},
         {"type": "out", "cell": "H35", "label": "Total annular volume vs casing", "unit": "bbl"},
-        {"type": "out", "cell": "B36", "label": "String check"}
+        {"type": "out", "cell": "B36", "label": "String check", "tone": {"good": ["OK"], "bad": ["ERROR"]}}
       ]
     },
     {
@@ -123,6 +123,7 @@
     },
     {
       "title": "Capacities",
+      "detail": true,
       "items": [
         {"type": "out", "cell": "B48", "label": "Casing capacity", "unit": "bbl/ft", "dp": 4, "hint": "Shoe track"},
         {"type": "out", "cell": "B49", "label": "Open hole capacity", "unit": "bbl/ft", "dp": 4, "hint": "Rat hole"},
@@ -141,7 +142,7 @@
         {"type": "out", "cell": "B59", "label": "Rat hole", "unit": "bbl", "hint": "Shoe to TD"},
         {"type": "out", "cell": "B60", "label": "Total lead", "unit": "bbl"},
         {"type": "out", "cell": "B61", "label": "Total tail", "unit": "bbl"},
-        {"type": "out", "cell": "B63", "label": "Annulus reconciliation"}
+        {"type": "out", "cell": "B63", "label": "Annulus reconciliation", "tone": {"good": ["OK"], "bad": ["ERROR"]}}
       ]
     },
     {
@@ -167,7 +168,7 @@
         {"type": "in", "cell": "B78", "label": "Annular friction at max rate", "unit": "psi"},
         {"type": "out", "cell": "B79", "label": "Casing collapse load at collar", "unit": "psi", "dp": 0},
         {"type": "out", "cell": "B80", "label": "Allowable collapse", "unit": "psi", "dp": 0},
-        {"type": "out", "cell": "B81", "label": "Collapse verdict", "strong": true}
+        {"type": "out", "cell": "B81", "label": "Collapse verdict", "strong": true, "tone": {"good": ["OK"], "bad": ["EXCEEDS"]}}
       ]
     },
     {
@@ -186,7 +187,7 @@
         {"type": "out", "cell": "F93", "label": "Total fixed time", "unit": "min", "dp": 0},
         {"type": "out", "cell": "G93", "label": "Total job time", "strong": true, "unit": "min", "dp": 1},
         {"type": "out", "cell": "B94", "label": "Job time as hh:mm", "strong": true},
-        {"type": "out", "cell": "B95", "label": "Displacement check"}
+        {"type": "out", "cell": "B95", "label": "Displacement check", "tone": {"good": ["OK"], "warn": ["CHECK"]}}
       ]
     },
     {
