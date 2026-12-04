@@ -11,6 +11,7 @@
     "label": "Pipe hole area ratio",
     "dp": 2
   },
+  "key": ["C1", "B11", "B12"],
   "sections": [
     {
       "title": "Hole size check",
