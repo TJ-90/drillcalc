@@ -26,7 +26,7 @@ if [ "$(gh run view "$RID" --json conclusion --jq .conclusion 2>/dev/null)" != "
   exit 1
 fi
 OUT=$(mktemp -d)
-gh run download "$RID" --dir "$OUT" >/dev/null
+gh run download "$RID" --pattern 'DrillCalc-*' --dir "$OUT" >/dev/null       # not the unsigned hand-over
 APK=$(find "$OUT" -name '*.apk' | head -1)
 echo "BUILD OK  run $RID  $(basename "$APK")  $(du -h "$APK" | cut -f1)"
 scp -q "$APK" "$HOST:/tmp/drillcalc-dev.apk"

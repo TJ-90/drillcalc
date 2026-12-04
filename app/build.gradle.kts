@@ -12,7 +12,12 @@ val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 // CI builds from branches other than main install beside the released app instead of replacing it.
 val devBuild = System.getenv("DRILLCALC_DEV") == "true"
 
-// The permanent release key (see README → "Release signing"). Without it a build falls back to the debug key.
+// CI builds the APK unsigned and signs it in a job of its own, so the code that is built never shares a runner with a
+// signing key (see .github/workflows/android.yml).
+val unsigned = System.getenv("DRILLCALC_UNSIGNED") == "true"
+
+// The permanent release key (see README → "Release signing"), for a release built on the owner's own machine. Without
+// it a build falls back to the debug key.
 val keystorePath: String? = System.getenv("DRILLCALC_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
 
 android {
@@ -52,7 +57,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName(
+            signingConfig = if (unsigned) null else signingConfigs.getByName(
                 when {
                     devBuild -> "dev"
                     keystorePath != null -> "release"

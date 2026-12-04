@@ -35,7 +35,7 @@ def lo_host():
     local = os.path.join(ROOT, 'tools', 'ci', 'local.env')
     if not host and os.path.isfile(local):
         for line in open(local):
-            key, _, value = line.partition('=')
+            key, _, value = line.strip().removeprefix('export ').partition('=')
             if key.strip() == 'LO_HOST':
                 host = value.strip().strip('"').strip("'")
     return host or sys.exit('soffice is not on PATH: set LO_HOST=user@host, or put it in tools/ci/local.env')

@@ -7,8 +7,13 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Read-only by default. A job that publishes or pushes asks for write itself, and the job that runs Gradle, pip and
-# the tests never holds a token that can write to the repository.
+# Read-only by default. A job that publishes or pushes asks for write itself.
+#
+# Two things are kept apart throughout, each in jobs of its own:
+#   - code that is built or run from the repository and its dependencies (Gradle, pip, the tests), and
+#   - anything worth stealing: the release key and its passwords, and a token that can write to the repository.
+# GitHub hands every secret a job names to that job's runner as it starts, whatever a step's `if:` says, so a step
+# condition is not a wall. The job boundary is.
 permissions:
   contents: read
 
@@ -17,6 +22,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Tests the engine and builds the APK, unsigned. No secrets, no write token.
   build:
     name: Test engine & build APK
     runs-on: ubuntu-latest
@@ -24,12 +30,10 @@ jobs:
     outputs:
       version: ${{ steps.apk.outputs.version }}
     env:
-      HAS_KEYSTORE: ${{ secrets.DRILLCALC_KEYSTORE_BASE64 != '' }}
       # Branch builds get the app id com.drillcalc.app.dev so they install beside the released app.
       DRILLCALC_DEV: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v') }}
-      # The release key is for builds that are released: main and version tags. A branch build is signed with the
-      # development key and never sees the release key or its passwords.
-      SIGN_RELEASE: ${{ secrets.DRILLCALC_KEYSTORE_BASE64 != '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+      # Signing is a later job's work.
+      DRILLCALC_UNSIGNED: "true"
 
     steps:
       - name: Checkout
@@ -37,7 +41,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # Actions pinned to commits, a read-only default token, no private host in a tracked file.
+      # Actions pinned to commits, a read-only default token, secrets apart from build code, no private host in a
+      # tracked file.
       - name: Check the workflow and the tracked files
         run: python3 tools/ci/check-repo.py
 
@@ -50,15 +55,6 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
-      # Without a release keystore the APK is signed with the debug key. Caching that key keeps the
-      # signature stable between builds so new APKs install over old ones (see README → Release signing).
-      - name: Restore debug signing key
-        if: env.HAS_KEYSTORE != 'true'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ~/.android/debug.keystore
-          key: drillcalc-debug-keystore-v1
-
       - name: Test calculation engine against the workbook
         run: ./gradlew :core:test --stacktrace 2>&1 | tee test.log; exit ${PIPESTATUS[0]}
 
@@ -70,43 +66,12 @@ jobs:
       # Every sheet spec against its sheet: cell types, and no input or result left out without a written reason.
       - name: Validate sheet specs
         run: |
-          python3 -m pip install --quiet openpyxl==3.1.5
+          python3 -m pip install --quiet --require-hashes -r tools/requirements.txt
           python3 tools/sheetspec/validate.py --strict
           PY=python3 bash tools/sheetspec/tests/run.sh
 
-      # The release key comes onto the runner only now, after the tests and the Python tools have run, and only for a
-      # build that will be released.
-      - name: Decode release keystore
-        if: env.SIGN_RELEASE == 'true'
-        env:
-          KEYSTORE_BASE64: ${{ secrets.DRILLCALC_KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          echo "DRILLCALC_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-
-      # A release signed with any other key could not install over the copies already on phones.
-      - name: Check the release key
-        if: env.SIGN_RELEASE == 'true'
-        env:
-          DRILLCALC_KEYSTORE_PASSWORD: ${{ secrets.DRILLCALC_KEYSTORE_PASSWORD }}
-          DRILLCALC_KEY_ALIAS: ${{ secrets.DRILLCALC_KEY_ALIAS }}
-        run: |
-          got=$(keytool -list -keystore "$DRILLCALC_KEYSTORE" -storepass:env DRILLCALC_KEYSTORE_PASSWORD -alias "$DRILLCALC_KEY_ALIAS" | grep -o 'SHA-256): .*' | cut -d' ' -f2)
-          want=$(cat app/release-cert.sha256)
-          [ "$got" = "$want" ] || { echo "::error::The release key ($got) is not the one recorded in app/release-cert.sha256"; exit 1; }
-          echo "Release key matches app/release-cert.sha256"
-
       - name: Build release APK
-        env:
-          DRILLCALC_KEYSTORE_PASSWORD: ${{ env.SIGN_RELEASE == 'true' && secrets.DRILLCALC_KEYSTORE_PASSWORD || '' }}
-          DRILLCALC_KEY_ALIAS: ${{ env.SIGN_RELEASE == 'true' && secrets.DRILLCALC_KEY_ALIAS || '' }}
-          DRILLCALC_KEY_PASSWORD: ${{ env.SIGN_RELEASE == 'true' && secrets.DRILLCALC_KEY_PASSWORD || '' }}
         run: ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
-
-      # Gone before anything else runs, whether the build passed or not.
-      - name: Remove the release keystore
-        if: always() && env.SIGN_RELEASE == 'true'
-        run: rm -f "$RUNNER_TEMP/release.jks"
 
       # Surface compiler / Gradle errors as annotations on the run summary.
       - name: Report build errors
@@ -132,40 +97,132 @@ jobs:
           done
           exit 0
 
-      # Branch builds carry the development key, so there the certificate is only printed.
-      - name: Check the APK signature
-        run: |
-          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          got=$("$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
-          want=$(tr -d ':\n' < app/release-cert.sha256 | tr 'A-F' 'a-f')
-          echo "APK signer certificate: $got"
-          [ -n "$got" ] || { echo "::error::Could not read the APK's signer certificate"; exit 1; }
-          if [ "$SIGN_RELEASE" = "true" ] && [ "$got" != "$want" ]; then
-            echo "::error::The APK is not signed with the release key recorded in app/release-cert.sha256"; exit 1
-          fi
-
-      - name: Name the APK
+      - name: Name the build
         id: apk
         run: |
-          VERSION="1.1.${GITHUB_RUN_NUMBER}"
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/DrillCalc-${VERSION}.apk"
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "path=dist/DrillCalc-${VERSION}.apk" >> "$GITHUB_OUTPUT"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk dist/unsigned.apk
+          echo "version=1.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           ls -la dist
+
+      # Only for the signing job to pick up; the APK people install is the signed one.
+      - name: Hand the unsigned APK to the signing job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigned-apk
+          path: dist/unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  # A branch build is signed with the development key, which is in the repository (app/dev.keystore) and opens
+  # nothing: it only lets each branch build install over the last. This job names no secret.
+  sign-dev:
+    name: Sign with the development key
+    needs: build
+    if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Fetch the development key
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: app/dev.keystore
+          sparse-checkout-cone-mode: false
+
+      - name: Fetch the unsigned APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: unsigned-apk
+          path: in
+
+      - name: Sign
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          mkdir -p dist
+          "$apksigner" sign --ks app/dev.keystore --ks-key-alias drillcalc-dev --ks-pass pass:android --key-pass pass:android \
+            --out "dist/DrillCalc-${VERSION}.apk" in/unsigned.apk
+          "$apksigner" verify --print-certs "dist/DrillCalc-${VERSION}.apk" | grep -m1 'certificate SHA-256 digest'
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: DrillCalc-${{ steps.apk.outputs.version }}
-          path: ${{ steps.apk.outputs.path }}
+          name: DrillCalc-${{ needs.build.outputs.version }}
+          path: dist/DrillCalc-${{ needs.build.outputs.version }}.apk
           if-no-files-found: error
 
-  # Publishing is its own job: it holds the token that can write to the repository, and it runs no code from the
-  # build. Only main and version tags are released; a manual run from a branch builds a development APK and stops.
+  # A build that is released, from main or a version tag, is signed with the permanent key. This is the only job
+  # that names the key's secrets, and it runs no code from the build: it fetches two files and calls keytool and
+  # apksigner from the runner's own Android SDK.
+  sign-release:
+    name: Sign with the release key
+    needs: build
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Fetch the recorded fingerprint
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: app/release-cert.sha256
+          sparse-checkout-cone-mode: false
+
+      - name: Fetch the unsigned APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: unsigned-apk
+          path: in
+
+      # The keystore is on the runner for this one step and is removed as the step ends, however it ends.
+      # A release signed with any other key could not install over the copies already on phones.
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DRILLCALC_KEYSTORE_BASE64 }}
+          DRILLCALC_KEYSTORE_PASSWORD: ${{ secrets.DRILLCALC_KEYSTORE_PASSWORD }}
+          DRILLCALC_KEY_ALIAS: ${{ secrets.DRILLCALC_KEY_ALIAS }}
+          DRILLCALC_KEY_PASSWORD: ${{ secrets.DRILLCALC_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [ -n "$KEYSTORE_BASE64" ] || { echo "::error::No release keystore in this repository's secrets; nothing is released without it"; exit 1; }
+          keystore="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$keystore"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          got=$(keytool -list -keystore "$keystore" -storepass:env DRILLCALC_KEYSTORE_PASSWORD -alias "$DRILLCALC_KEY_ALIAS" | grep -o 'SHA-256): .*' | cut -d' ' -f2)
+          want=$(cat app/release-cert.sha256)
+          [ "$got" = "$want" ] || { echo "::error::The release key ($got) is not the one recorded in app/release-cert.sha256"; exit 1; }
+          echo "Release key matches app/release-cert.sha256"
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          mkdir -p dist
+          "$apksigner" sign --ks "$keystore" --ks-key-alias "$DRILLCALC_KEY_ALIAS" \
+            --ks-pass env:DRILLCALC_KEYSTORE_PASSWORD --key-pass env:DRILLCALC_KEY_PASSWORD \
+            --out "dist/DrillCalc-${VERSION}.apk" in/unsigned.apk
+
+      - name: Check the APK signature
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          got=$("$apksigner" verify --print-certs "dist/DrillCalc-${VERSION}.apk" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+          want=$(tr -d ':\n' < app/release-cert.sha256 | tr 'A-F' 'a-f')
+          echo "APK signer certificate: $got"
+          [ -n "$got" ] || { echo "::error::Could not read the APK's signer certificate"; exit 1; }
+          [ "$got" = "$want" ] || { echo "::error::The APK is not signed with the release key recorded in app/release-cert.sha256"; exit 1; }
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: DrillCalc-${{ needs.build.outputs.version }}
+          path: dist/DrillCalc-${{ needs.build.outputs.version }}.apk
+          if-no-files-found: error
+
+  # Publishing holds the token that can write to the repository, and nothing else: no key, no build code. Only main
+  # and version tags are released; a manual run from a branch builds a development APK and stops.
   release:
     name: Publish release
-    needs: build
+    needs: [build, sign-release]
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -193,18 +250,19 @@ jobs:
             Download **DrillCalc-${{ needs.build.outputs.version }}.apk** below and open it on your phone
             (allow "Install unknown apps" for your browser or file manager when asked).
 
-  # Opt-in: put "[screenshots]" in a commit message to render every screen with Robolectric and
-  # commit the PNGs to docs/screenshots on the same branch.
+  # Opt-in: put "[screenshots]" in a commit message to render every screen with Robolectric and commit the PNGs to
+  # docs/screenshots on the same branch. Rendering runs the app's code and its test dependencies, so it holds no
+  # write token; a second job, which runs none of that, makes the commit.
   screenshots:
     name: Render screenshots
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[screenshots]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    permissions:
-      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
       - name: Set up JDK 17
         uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
@@ -235,13 +293,41 @@ jobs:
           done
           exit 0
 
-      - name: Commit screenshots
+      # Whatever was rendered, even when a later screen failed.
+      - name: Hand the screenshots to the commit job
         if: success() || failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: screenshots
+          path: app/build/screenshots/*.png
+          if-no-files-found: ignore
+          retention-days: 1
+
+  screenshots-commit:
+    name: Commit screenshots
+    needs: screenshots
+    if: always() && needs.screenshots.result != 'skipped' && needs.screenshots.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Fetch the screenshots
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: screenshots
+          path: rendered
+
+      - name: Commit screenshots
         run: |
-          ls app/build/screenshots/*.png >/dev/null 2>&1 || { echo "No screenshots rendered"; exit 0; }
+          ls rendered/*.png >/dev/null 2>&1 || { echo "No screenshots rendered"; exit 0; }
           mkdir -p docs/screenshots
           rm -f docs/screenshots/*.png
-          cp app/build/screenshots/*.png docs/screenshots/
+          cp rendered/*.png docs/screenshots/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/screenshots

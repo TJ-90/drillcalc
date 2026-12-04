@@ -158,9 +158,10 @@ row by row.
 ## Release signing
 
 Android only installs an update over an existing app if both are signed with the same key. Releases are signed
-with one permanent key. CI reads it from four repository secrets and refuses to build when the key it finds is not
-the one whose fingerprint is recorded in `app/release-cert.sha256`. It also checks that the finished APK carries
-that certificate.
+with one permanent key. CI builds the APK unsigned, then a job that does nothing else reads the key from four
+repository secrets and signs it. That job refuses to sign when the key it finds is not the one whose fingerprint is
+recorded in `app/release-cert.sha256`, and it checks that the finished APK carries that certificate. The job that
+builds and tests never sees the key.
 
 | Secret | Value |
 |---|---|
