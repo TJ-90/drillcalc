@@ -40,10 +40,10 @@ possible bug: a drilling engineer acts on what the screen shows.
   to build `:app` locally.
 - Branch builds use the app id `com.drillcalc.app.dev` and `app/dev.keystore`. Pushes to `main` publish a Release
   named `1.1.<run number>`.
-- Releases are signed with the permanent key in the `DRILLCALC_KEYSTORE_*` secrets, by a CI job that does
-  nothing else. CI fails when that key or the finished APK does not match `app/release-cert.sha256`. Never change that file or those secrets unless the
-  owner asks: a different key stops every installed copy from updating. 1.1.41 is the first release signed with
-  it. Releases up to 1.1.25 used other keys and must be uninstalled once.
+- Releases are signed with the permanent key in the `DRILLCALC_KEYSTORE_*` secrets, by a CI job that does nothing
+  else. CI fails when that key or the finished APK does not match `app/release-cert.sha256`. Never change that file
+  or those secrets unless the owner asks: a different key stops every installed copy from updating. 1.1.41 is the
+  first release signed with it. Releases up to 1.1.25 used other keys and must be uninstalled once.
 - Python tools run from the repo root with the project venv: `.venv/bin/python` (needs `openpyxl`, `pillow`).
 - Wait for the CI build of a commit and install it on the attached phone: `tools/ci/phone.sh [ref]` (HEAD when
   no ref is given). If it prints `no workflow run for <sha>`, the run had not been listed yet: run it again.
@@ -72,8 +72,8 @@ possible bug: a drilling engineer acts on what the screen shows.
   (`--png <dir>` renders it to look at).
 - `CheckTest`, `PicksTest`, `ReportTest` — the warnings a sheet raises, the row a `pick` writes, and the report
   a sheet prints.
-- `KillSheetTest` — the kill sheet chosen for a well, the families of sheets, and favourites and recents. `WellsTest` — saved wells, their
-  JSON, and saved text that cannot be read.
+- `KillSheetTest` — the kill sheet chosen for a well, the families of sheets, and favourites and recents.
+  `WellsTest` — saved wells, their JSON, and saved text that cannot be read.
 - `NumberInputTest` — typed keys, pasted text and the grouped text a box shows at rest.
 - CI runs the core tests, `validate.py --strict` and the validator's own tests before it builds the APK.
 - After editing or adding a spec: `.venv/bin/python tools/sheetspec/validate.py --strict --write-index`
@@ -132,7 +132,8 @@ possible bug: a drilling engineer acts on what the screen shows.
     `derivedStateOf` when something appears or goes. Read in composition, every pixel scrolled recomposes the screen.
   - A list row is its own lazy item. A group of rows built as one item is composed whole in one frame.
   - A modifier or layer that only an animation needs exists only around that animation: one Home entry carries the
-    shared-element modifiers (`LocalSharedEntry`), and a number's digits get their rolling layers only while it changes.
+    shared-element modifiers (`LocalSharedEntry`), and a number's digits get their rolling layers only while it
+    changes.
 - The PDF report holds what the screen shows and nothing else. Change what it says in `Reports.build`, which is
   tested; `ReportPdf` only draws.
 - Commit one sheet spec per commit so a single sheet can be reverted.
@@ -177,17 +178,19 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Do not commit a release keystore or any secret. `app/dev.keystore` is the only key in the repository, and it only
   signs the `.dev` app id.
 - Do not push to `main` unless asked. Every push to `main` publishes a public Release.
-- The repository and its build logs are public. `tools/ci/check-repo.py` runs in CI and holds five rules, each a
+- The repository and its build logs are public. `tools/ci/check-repo.py` runs in CI and holds these rules, each a
   fault found in a security audit: every action is pinned to a commit; the workflow's default token is read-only
-  (a job that publishes or pushes asks for `contents: write` itself); a job that names a secret or can write to
-  the repository runs no code from the repository or its dependencies; no text from a push or pull request is
-  written into a `run:` script; and no private host address is in a tracked file.
+  (a job that publishes or pushes asks for `contents: write` itself); a secret is named inside the one job that
+  needs it, never workflow-wide; a job that names a secret or can write to the repository runs no code from the
+  repository or its dependencies; no text from a push or pull request is written into a `run:` script; and no
+  private host address is in a tracked file.
 - CI keeps build code and anything worth stealing in separate jobs. `build` runs Gradle, pip and the tests with no
-  secret and a read-only token, and produces an unsigned APK. `sign-release` (main and version tags only) is the
-  one job that names the release key's secrets; besides pinned actions that fetch and upload files it runs only
-  `keytool` and `apksigner` from the runner image. `release` holds the write token and only publishes. GitHub gives a job every secret it names as the job starts, so a step's `if:` does not
-  keep a secret from that job's other steps: never add a build step to `sign-release` or `release`, and never
-  name a secret in `build`.
+  secret and a read-only token, and produces an unsigned APK. `sign-release` (main and version tags only) is the one
+  job that names the release key's secrets; besides pinned actions that fetch and upload files it runs only
+  `keytool` and `apksigner` from the runner image. `release` holds the write token and only publishes. 1.1.63 was
+  the first release built this way. GitHub gives a job every secret it names as the job starts, so a step's `if:`
+  does not keep a secret from that job's other steps: never add a build step to `sign-release` or `release`, and
+  never name a secret in `build`.
 - What this does not close: the secrets belong to the repository, so a workflow file pushed to any branch by
   someone with write access can name them. Only a GitHub Environment with a branch rule, holding the secrets, would
   stop that; moving the secrets there is the owner's decision.

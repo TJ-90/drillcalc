@@ -150,7 +150,7 @@ jobs:
           echo "Development key: $got"
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           mkdir -p dist
-          "$apksigner" sign --ks app/dev.keystore --ks-key-alias drillcalc-dev --ks-pass pass:android --key-pass pass:android \
+          "$apksigner" sign --ks app/dev.keystore --ks-key-alias drillcalc-dev --ks-pass env:DEV_PASSWORD --key-pass env:DEV_PASSWORD \
             --out "dist/DrillCalc-${VERSION}.apk" in/unsigned.apk
           "$apksigner" verify --print-certs "dist/DrillCalc-${VERSION}.apk" | grep -m1 'certificate SHA-256 digest'
 

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 problems = []
 # What counts as running code from the repository or its dependencies: a build tool, an interpreter, a script or
 # an action kept in the repository.
-BUILD_CODE = re.compile(r'gradlew|\bpip3?\b|\bpython3?\b|\bnpm\b|\bmake\b|\b(?:ba)?sh\s+\S|tools/\S+\.(?:sh|py)|\buses:\s*["\']?\./|(?:^|[\s;&|(])\./\S')
+BUILD_CODE = re.compile(r'\S*gradlew|\bpip3?\b|\bpython3?\b|\bnpm\b|\bmake\b|\b(?:ba)?sh[ \t]+\S|tools/\S+\.(?:sh|py)|\buses:\s*["\']?\./|(?:^|[\s;&|(])\./\S')
 # A job that names a secret in any form: secrets.X, secrets[...], toJSON(secrets), `secrets: inherit`.
 SECRETS = re.compile(r'\bsecrets\b')
 # A permission that lets a job change something: any scope set to write, or write-all.
@@ -60,7 +60,7 @@ for path in sorted((ROOT / '.github' / 'workflows').glob('*.y*ml')):
     if block != ['contents: read']:
         problems.append(f'{name}: top-level permissions must be exactly "contents: read" (found {block or "none"}); a job that writes asks for it itself')
     def code(block):
-        return '\n'.join(re.sub(r'\s+#.*$', '', l) for l in block if not l.lstrip().startswith('#'))
+        return '\n'.join(l for l in block if not l.lstrip().startswith('#'))
     # A secret named above `jobs:` (a workflow-wide env) reaches every job, the ones that build included.
     first_job = next((i for i, line in enumerate(lines) if line.rstrip() == 'jobs:'), len(lines))
     if SECRETS.search(code(lines[:first_job])):
