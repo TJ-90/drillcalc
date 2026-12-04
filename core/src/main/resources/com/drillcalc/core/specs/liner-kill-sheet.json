@@ -12,6 +12,14 @@
     "unit": "ppg",
     "dp": 2
   },
+  "key": [
+    "I70",
+    "L70",
+    "C61",
+    "C7",
+    "C63",
+    "C64"
+  ],
   "sections": [
     {
       "title": "Formation strength",
