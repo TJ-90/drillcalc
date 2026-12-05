@@ -68,6 +68,9 @@ class Group(
  * Both run the code in this file, so a difference is the platform's, never the test's.
  */
 object Golden {
+    /** How many differences a group lists in full, for working out their causes away from the phone. */
+    const val MAX_DIFFS = 50_000
+
     /** Where the golden files sit, as a resource path: beside the iOS test binary, under build/golden on the JVM. */
     const val DIR = "com/drillcalc/core/golden"
 
@@ -87,9 +90,10 @@ object Golden {
         Group("ExcelTime.serialToText") { (d) -> Answer(ExcelTime.serialToText(fromHex(d)) ?: "null") },
         Group("ExcelTime.textToSerial") { (s) -> Answer(ExcelTime.textToSerial(s)?.let(::hex) ?: "null") },
         Group("String.toDouble") { (s) -> Answer(hex(s.toDouble())) },
+        Group("String.toDouble.resources") { (s) -> Answer(hex(s.toDouble())) },
         Group("String.toDouble.long") { (s) -> Answer(hex(s.toDouble())) },
         Group("Double.toString", "text") { (d) -> fromHex(d).toString().let { Answer(hex(it.toDouble()), it) } },
-        Group("kotlin.math", by = "function" to { it[0] }) { inputs -> Answer(hex(math(inputs))) },
+        Group("kotlin.math", by = "function and domain" to { "${it[0]} ${it[1]}" }) { inputs -> Answer(hex(math(inputs))) },
         Group("WellsJson", "saved-text") { bits -> roundTrip(bits.map(::fromHex)) },
     )
 
@@ -98,13 +102,14 @@ object Golden {
 
     private fun replay(group: Group, text: String?): Replay {
         val started = TimeSource.Monotonic.markNow()
-        if (text == null) return Replay(group, 0, 0, listOf("${group.name}.tsv is missing: run :core:writeGolden"), 0, emptyList(), 0.0, null)
+        if (text == null) return Replay(group, 0, 0, listOf("${group.name}.tsv is missing: run :core:writeGolden"), 0, emptyList(), 0.0, null, emptyList())
         var cases = 0
         var mismatches = 0
         val examples = mutableListOf<String>()
         var bitsOnly = 0
         val bitsExamples = mutableListOf<String>()
         val tally = HashMap<String, IntArray>()
+        val diffs = mutableListOf<String>()
         for (line in text.split('\n')) {
             if (line.isEmpty()) continue
             val fields = Tsv.decode(line)
@@ -114,6 +119,9 @@ object Golden {
             cases++
             val counts = group.by?.let { (_, key) -> tally.getOrPut(key(inputs)) { IntArray(3) } }
             counts?.let { it[0]++ }
+            if ((got.shown != shown || got.bits != bits) && diffs.size < MAX_DIFFS) {
+                diffs += Tsv.encode(listOf(group.name) + inputs + listOf(shown, got.shown, bits, got.bits))
+            }
             if (got.shown != shown) {
                 mismatches++
                 counts?.let { it[1]++ }
@@ -131,7 +139,7 @@ object Golden {
             tally.entries.filter { it.value[1] + it.value[2] > 0 }.sortedBy { it.key }.takeIf { it.isNotEmpty() }
                 ?.joinToString("; ", "by $what: ") { (k, c) -> "$k ${c[1]} of ${c[0]}" + (group.bitsLabel?.let { ", ${c[2]} $it" } ?: "") }
         }
-        return Replay(group, cases, mismatches, examples, bitsOnly, bitsExamples, started.elapsedNow().toDouble(DurationUnit.SECONDS), byKey)
+        return Replay(group, cases, mismatches, examples, bitsOnly, bitsExamples, started.elapsedNow().toDouble(DurationUnit.SECONDS), byKey, diffs)
     }
 
     /** The first line where [jvm] and [here] differ, with the line before it. */
@@ -158,6 +166,8 @@ class Replay(
     val seconds: Double,
     /** Where the differences are, by the group's [Group.by]: mismatches of cases, then bit differences; null when none. */
     val byKey: String?,
+    /** Every difference, up to [MAX_DIFFS], one tab-separated line: group, inputs, shown and bits on the JVM and here. */
+    val diffs: List<String>,
 ) {
     /** A missing or empty file fails: the iPhone is only proven on cases it ran. */
     val passed: Boolean get() = cases > 0 && mismatches == 0
@@ -235,11 +245,11 @@ object InputSets {
     private fun resource(path: String): String = requireNotNull(resourceText(path)) { "missing resource $path" }
 }
 
-/** The kotlin.math functions the engine calls (^, SQRT, SIN, COS, TAN, LOG10, LN and LOG), on [inputs]: name, x, y. */
+/** The kotlin.math functions the engine calls (^, SQRT, SIN, COS, TAN, LOG10, LN and LOG), on [inputs]: name, domain, x, y. */
 private fun math(inputs: List<String>): Double {
-    val x = fromHex(inputs[1])
+    val x = fromHex(inputs[2])
     return when (val f = inputs[0]) {
-        "pow" -> x.pow(fromHex(inputs[2]))
+        "pow" -> x.pow(fromHex(inputs[3]))
         "sqrt" -> sqrt(x)
         "sin" -> sin(x)
         "cos" -> cos(x)

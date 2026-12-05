@@ -18,6 +18,8 @@ class GoldenReplayTest {
             r.byKey?.let { println("  $it") }
             if (r.bitsExamples.isNotEmpty()) println(r.bitsExamples.joinToString("\n") { "  $it" })
         }
+        // Every difference, one line each, for working out causes from the CI log.
+        replays.forEach { r -> r.diffs.forEach { println("GOLDEN-DIFF\t$it") } }
         val failed = replays.filter { !it.passed }
         if (failed.isNotEmpty()) {
             fail(
