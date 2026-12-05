@@ -11,6 +11,7 @@ import com.drillcalc.core.spec.ReportBlock
 import com.drillcalc.core.spec.ReportSource
 import com.drillcalc.core.spec.Reports
 import com.drillcalc.core.spec.SheetSpecs
+import com.drillcalc.core.spec.cells
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
