@@ -57,6 +57,9 @@ import kotlin.math.sin
 
 // ------------------------------------------------------------------ helpers
 
+// JDK 17's Math.toRadians: the angles the gauges and dials are drawn at.
+private fun toRadians(degrees: Double): Double = degrees * 0.017453292519943295
+
 private fun niceMax(v: Double): Double {
     if (v <= 0 || !v.isFinite()) return 1.0
     val mag = 10.0.pow(kotlin.math.floor(log10(v)))
@@ -110,14 +113,14 @@ fun ArcGauge(value: Double?, min: Double, max: Double, bands: List<GaugeBand>, m
             if (f1 > f0) drawArc(b.color, start + sweep * f0, sweep * (f1 - f0) * intro.value, false, topLeft, arcSize, style = Stroke(stroke))
         }
         for (i in 0..ticks) {
-            val a = Math.toRadians((start + sweep * i / ticks).toDouble())
+            val a = toRadians((start + sweep * i / ticks).toDouble())
             val p0 = Offset(center.x + (r - stroke * 1.1f) * cos(a).toFloat(), center.y + (r - stroke * 1.1f) * sin(a).toFloat())
             val p1 = Offset(center.x + (r - stroke * 1.7f) * cos(a).toFloat(), center.y + (r - stroke * 1.7f) * sin(a).toFloat())
             drawLine(c.tertiaryLabel, p0, p1, 2f)
             val lp = Offset(center.x + (r - stroke * 2.6f) * cos(a).toFloat(), center.y + (r - stroke * 2.6f) * sin(a).toFloat())
             text(m, fmt(min + (max - min) * i / ticks, if (max - min <= 5) 1 else 0), lp, style, center = true)
         }
-        val a = Math.toRadians((start + sweep * anim * intro.value).toDouble())
+        val a = toRadians((start + sweep * anim * intro.value).toDouble())
         val tip = Offset(center.x + (r - stroke * 0.2f) * cos(a).toFloat(), center.y + (r - stroke * 0.2f) * sin(a).toFloat())
         drawLine(c.label, center, tip, stroke * 0.32f, cap = StrokeCap.Round)
         drawCircle(c.label, stroke * 0.55f, center)
@@ -283,7 +286,7 @@ fun WeightDial(markers: List<DialMarker>, selected: Int, modifier: Modifier = Mo
         val sweep = 270f
         val majors = 10
         for (i in 0..majors * 5) {
-            val a = Math.toRadians((start + sweep * i / (majors * 5)).toDouble())
+            val a = toRadians((start + sweep * i / (majors * 5)).toDouble())
             val major = i % 5 == 0
             val len = if (major) r * 0.12f else r * 0.06f
             drawLine(
@@ -299,7 +302,7 @@ fun WeightDial(markers: List<DialMarker>, selected: Int, modifier: Modifier = Mo
         }
         markers.forEachIndexed { i, mk ->
             if (mk.value == null) return@forEachIndexed
-            val a = Math.toRadians((start + sweep * anims[i] * intro.value).toDouble())
+            val a = toRadians((start + sweep * anims[i] * intro.value).toDouble())
             val isSel = i == selected
             val len = if (isSel) r * 0.86f else r * 0.62f
             val tip = Offset(ctr.x + len * cos(a).toFloat(), ctr.y + len * sin(a).toFloat())
@@ -387,7 +390,7 @@ fun SurveyTriangle(incDeg: Double, tint: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val origin = Offset(size.width * 0.28f, 16f)
         val len = min(size.height - 40f, size.width * 0.9f)
-        val a = Math.toRadians(inc.toDouble())
+        val a = toRadians(inc.toDouble())
         val end = Offset(origin.x + (len * sin(a)).toFloat(), origin.y + (len * cos(a)).toFloat())
         val dash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f))
         drawLine(c.secondaryLabel, origin, Offset(origin.x, end.y), 2f, pathEffect = dash)

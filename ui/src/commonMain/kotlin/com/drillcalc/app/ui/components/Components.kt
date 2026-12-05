@@ -1,6 +1,5 @@
 package com.drillcalc.app.ui.components
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -79,7 +78,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
@@ -100,18 +98,6 @@ import kotlinx.coroutines.delay
 
 /** iOS-like spring used across the app. */
 fun <T> bouncy() = spring<T>(dampingRatio = 0.78f, stiffness = 420f)
-
-@Composable
-fun rememberHaptics(): Haptics {
-    val view = LocalView.current
-    return remember(view) { Haptics { type -> view.performHapticFeedback(type) } }
-}
-
-class Haptics(private val perform: (Int) -> Unit) {
-    fun tick() = perform(HapticFeedbackConstants.CLOCK_TICK)
-    fun click() = perform(HapticFeedbackConstants.CONTEXT_CLICK)
-    fun heavy() = perform(HapticFeedbackConstants.LONG_PRESS)
-}
 
 /** Press-to-shrink feedback (UIKit's "highlight" spring) with an optional haptic click. */
 @Composable

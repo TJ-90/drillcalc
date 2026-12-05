@@ -155,6 +155,14 @@ object Theme {
 
 enum class ThemeMode(val label: String) { SYSTEM("Auto"), LIGHT("Light"), DARK("Dark") }
 
+/** Whether the app is dark: the user's choice, or the phone's while it is on Auto. */
+@Composable
+fun ThemeMode.isDark(): Boolean = when (this) {
+    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    ThemeMode.LIGHT -> false
+    ThemeMode.DARK -> true
+}
+
 private fun mix(a: AppColors, b: AppColors, t: Float): AppColors = AppColors(
     isDark = t > 0.5f,
     background = lerp(a.background, b.background, t),

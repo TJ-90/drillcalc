@@ -1,12 +1,10 @@
 package com.drillcalc.app.data
 
-import android.app.Application
-import android.content.Context
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.drillcalc.app.ui.screens.Modules
 import com.drillcalc.app.ui.theme.ThemeMode
@@ -32,17 +30,15 @@ import kotlinx.coroutines.withContext
  * [sheetInputs] are always those of the open one, so no screen knows there is more than one.
  */
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-class AppViewModel(app: Application) : AndroidViewModel(app) {
+class AppViewModel(private val store: KeyValueStore) : ViewModel() {
 
-    private val prefs = app.getSharedPreferences("drillcalc", Context.MODE_PRIVATE)
-
-    private val opening: Wells = prefs.getString(KEY_WELLS, null).let { saved ->
+    private val opening: Wells = store.getString(KEY_WELLS).let { saved ->
         // The first save writes the readable wells over this text. Keep a copy of what could not be read, once, so
         // nothing a user typed is erased without a trace.
-        if (WellsJson.losesData(saved) && prefs.getString(KEY_UNREADABLE, null).isNullOrEmpty()) {
-            prefs.edit().putString(KEY_UNREADABLE, saved).apply()
+        if (saved != null && WellsJson.losesData(saved) && store.getString(KEY_UNREADABLE).isNullOrEmpty()) {
+            store.putString(KEY_UNREADABLE, saved)
         }
-        WellsJson.load(saved, prefs.getString(KEY, null), prefs.getString(KEY_SHEETS, null))
+        WellsJson.load(saved, store.getString(KEY), store.getString(KEY_SHEETS))
     }
 
     /**
@@ -58,33 +54,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val results: Results by derivedStateOf { DrillCalc.compute(data) }
 
     var themeMode: ThemeMode by mutableStateOf(
-        runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "") }.getOrDefault(ThemeMode.SYSTEM),
+        runCatching { ThemeMode.valueOf(store.getString(KEY_THEME) ?: "") }.getOrDefault(ThemeMode.SYSTEM),
     )
         private set
 
     fun chooseTheme(mode: ThemeMode) {
         themeMode = mode
-        prefs.edit().putString(KEY_THEME, mode.name).apply()
+        store.putString(KEY_THEME, mode.name)
     }
 
     // ---- Favourites and recents: entry ids, where the sheets of a family are the one entry ----
 
     /** In the order starred. Not part of any well's data. */
-    var favourites: List<String> by mutableStateOf(HomeEntries.decode(prefs.getString(KEY_FAVOURITES, null)) { isKnownEntry(it) })
+    var favourites: List<String> by mutableStateOf(HomeEntries.decode(store.getString(KEY_FAVOURITES)) { isKnownEntry(it) })
         private set
 
     /** Most recently closed first; Home shows the first few that are not favourites. */
-    var recents: List<String> by mutableStateOf(HomeEntries.decode(prefs.getString(KEY_RECENTS, null)) { isKnownEntry(it) })
+    var recents: List<String> by mutableStateOf(HomeEntries.decode(store.getString(KEY_RECENTS)) { isKnownEntry(it) })
         private set
 
     /** The sheet each family of calculators was last open on; a family the well data cannot choose for reopens there. */
-    var lastVariant: Map<String, String> by mutableStateOf(HomeEntries.decodeVariants(prefs.getString(KEY_VARIANTS, null)))
+    var lastVariant: Map<String, String> by mutableStateOf(HomeEntries.decodeVariants(store.getString(KEY_VARIANTS)))
         private set
 
     fun noteVariant(family: String, variant: String) {
         if (lastVariant[family] == variant) return
         lastVariant = lastVariant + (family to variant)
-        prefs.edit().putString(KEY_VARIANTS, HomeEntries.encodeVariants(lastVariant)).apply()
+        store.putString(KEY_VARIANTS, HomeEntries.encodeVariants(lastVariant))
     }
 
     /**
@@ -102,7 +98,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggleFavourite(id: String) {
         favourites = HomeEntries.toggled(favourites, HomeEntries.entryId(id))
-        prefs.edit().putString(KEY_FAVOURITES, HomeEntries.encode(favourites)).apply()
+        store.putString(KEY_FAVOURITES, HomeEntries.encode(favourites))
     }
 
     /** Called as a calculator closes, not as it opens, so Home does not reorder under the screen that is opening. */
@@ -110,7 +106,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val entry = HomeEntries.entryId(id)
         if (!isKnownEntry(entry)) return
         recents = HomeEntries.withRecent(recents, entry, RECENTS_KEPT)
-        prefs.edit().putString(KEY_RECENTS, HomeEntries.encode(recents)).apply()
+        store.putString(KEY_RECENTS, HomeEntries.encode(recents))
     }
 
     // ---- Sheet calculators: the workbook's own formulas, run by the engine in :core ----
@@ -153,7 +149,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Writes pending edits now. Called when the app goes to the background. */
     fun flush() {
         saveJob?.cancel()
-        prefs.edit().putString(KEY_WELLS, WellsJson.encode(snapshot())).apply()
+        store.putString(KEY_WELLS, WellsJson.encode(snapshot()))
     }
 
     /** Whether the home screen's entrance animation has already played this session. */
@@ -209,7 +205,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         saveJob = viewModelScope.launch {
             if (!immediate) delay(350)
             val json = WellsJson.encode(snapshot())
-            withContext(Dispatchers.IO) { prefs.edit().putString(KEY_WELLS, json).apply() }
+            withContext(Dispatchers.IO) { store.putString(KEY_WELLS, json) }
         }
     }
 

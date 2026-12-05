@@ -1,6 +1,5 @@
 package com.drillcalc.app.ui.screens
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -57,7 +56,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.drillcalc.app.data.AppViewModel
-import com.drillcalc.app.share.ReportPdf
+import com.drillcalc.app.share.rememberReportSharer
 import com.drillcalc.app.ui.components.Card
 import com.drillcalc.app.ui.components.DASH
 import com.drillcalc.app.ui.components.GroupScope
@@ -115,6 +113,7 @@ import com.drillcalc.core.spec.Link
 import com.drillcalc.core.spec.Note
 import com.drillcalc.core.spec.Output
 import com.drillcalc.core.spec.Pick
+import com.drillcalc.core.ExcelTime
 import com.drillcalc.core.spec.Plug
 import com.drillcalc.core.spec.Section
 import com.drillcalc.core.spec.SheetSpec
@@ -131,28 +130,13 @@ import com.drillcalc.core.spec.pickTable
 import com.drillcalc.core.spec.range
 import com.drillcalc.core.spec.ref
 import com.drillcalc.core.spec.visibleRows
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.floor
-import kotlin.math.roundToLong
 
 // ------------------------------------------------------------------ value formatting
 
-private val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-private val EXCEL_EPOCH: LocalDateTime = LocalDateTime.of(1899, 12, 30, 0, 0)
-
-internal fun serialToText(serial: Double): String =
-    runCatching { EXCEL_EPOCH.plusSeconds((serial * 86400).roundToLong()).format(DATE_TIME) }.getOrDefault(DASH)
-
-private fun textToSerial(text: String): Double? = runCatching {
-    val t = LocalDateTime.parse(text.trim(), DATE_TIME)
-    java.time.Duration.between(EXCEL_EPOCH, t).seconds / 86400.0
-}.getOrNull()
+internal fun serialToText(serial: Double): String = ExcelTime.serialToText(serial) ?: DASH
 
 private fun CellValue?.number(): Double? = (this as? CellValue.Num)?.v
 
@@ -250,7 +234,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val values = state.values
     val haptics = rememberHaptics()
     val focus = LocalFocusManager.current
-    val context = LocalContext.current
+    val sharer = rememberReportSharer()
     val scope = rememberCoroutineScope()
     // The sections whose working the user has opened, by position in the spec. A report prints the same ones.
     var expanded by rememberSaveable(spec.id) { mutableStateOf(emptyList<Int>()) }
@@ -348,21 +332,16 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                         // Nothing to print until the sheet's formulas are loaded.
                         if (loadedFormulas.first === spec) {
                             val well = vm.wellName
-                            val generated = LocalDateTime.now().format(DATE_TIME)
+                            val generated = ExcelTime.nowText()
                             scope.launch {
                                 // Inputs, well data and results are read together, so the report never pairs
                                 // inputs from after an edit with results from before it.
                                 val typed = vm.sheetInputs
                                 val data = vm.data
-                                runCatching {
+                                sharer.share {
                                     val fresh = vm.evaluate(cells)
                                     check(fresh.isNotEmpty()) { "sheet did not evaluate" }
-                                    val report = Reports.build(spec, state.reportSource(fresh, typed, data), spec.title, well, generated, expanded.toSet())
-                                    val file = withContext(Dispatchers.IO) { ReportPdf.write(context.cacheDir, report) }
-                                    ReportPdf.share(context, file, report)
-                                }.onFailure {
-                                    if (it is CancellationException) throw it
-                                    Toast.makeText(context, "Could not share the report", Toast.LENGTH_SHORT).show()
+                                    Reports.build(spec, state.reportSource(fresh, typed, data), spec.title, well, generated, expanded.toSet())
                                 }
                             }
                         }
@@ -786,7 +765,7 @@ private fun DateTimeRow(label: String, serial: Double?, onChange: (Double?) -> U
     Column {
         TextFieldRow(label, draft, { text ->
             draft = text
-            if (text.isBlank()) onChange(null) else textToSerial(text)?.let(onChange)
+            if (text.isBlank()) onChange(null) else ExcelTime.textToSerial(text)?.let(onChange)
         }, maxLength = 16)
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("yyyy-mm-dd hh:mm", style = AppType.footnote, color = c.tertiaryLabel, modifier = Modifier.weight(1f))
@@ -795,7 +774,7 @@ private fun DateTimeRow(label: String, serial: Double?, onChange: (Double?) -> U
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .background(c.accent.copy(alpha = 0.14f))
-                    .pressable(scaleDown = 0.92f) { onChange(textToSerial(LocalDateTime.now().format(DATE_TIME))) }
+                    .pressable(scaleDown = 0.92f) { onChange(ExcelTime.textToSerial(ExcelTime.nowText())) }
                     .padding(horizontal = 12.dp, vertical = 5.dp),
             )
         }
@@ -883,7 +862,7 @@ private fun DateTimeCell(serial: Double?, onChange: (Double?) -> Unit) {
     var draft by remember(serial) { mutableStateOf(serial?.let { serialToText(it) } ?: "") }
     TextBox(draft, { text ->
         draft = text
-        if (text.isBlank()) onChange(null) else textToSerial(text)?.let(onChange)
+        if (text.isBlank()) onChange(null) else ExcelTime.textToSerial(text)?.let(onChange)
     }, maxLength = 16, placeholder = "yyyy-mm-dd hh:mm")
 }
 

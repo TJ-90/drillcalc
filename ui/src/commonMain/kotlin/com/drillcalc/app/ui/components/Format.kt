@@ -1,8 +1,6 @@
 package com.drillcalc.app.ui.components
 
-import java.math.BigDecimal
-import java.math.MathContext
-import java.util.Locale
+import com.drillcalc.core.NumberFormat
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToLong
@@ -13,8 +11,7 @@ const val DASH = "—"
 fun fmt(v: Double?, decimals: Int, grouping: Boolean = true): String {
     if (v == null || !v.isFinite()) return DASH
     val clean = if (abs(v) < 0.5 * 10.0.pow(-decimals)) 0.0 else v
-    val pattern = if (grouping) "%,.${decimals}f" else "%.${decimals}f"
-    return String.format(Locale.US, pattern, clean)
+    return NumberFormat.fixed(clean, decimals, grouping)
 }
 
 fun fmtPct(fraction: Double?, decimals: Int = 1): String = if (fraction == null || !fraction.isFinite()) DASH else fmt(fraction * 100, decimals) + "%"
@@ -23,7 +20,7 @@ fun fmtPct(fraction: Double?, decimals: Int = 1): String = if (fraction == null 
 fun fmtInput(v: Double): String {
     if (!v.isFinite()) return ""
     if (v == 0.0) return "0"
-    return BigDecimal(v).round(MathContext(10)).stripTrailingZeros().toPlainString()
+    return NumberFormat.significant(v, 10)
 }
 
 /** An input shown at rest: the exact number entered, with thousands separators (6892 -> "6,892"). */
