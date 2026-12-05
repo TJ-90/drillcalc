@@ -205,7 +205,7 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
         saveJob = viewModelScope.launch {
             if (!immediate) delay(350)
             val json = WellsJson.encode(snapshot())
-            withContext(Dispatchers.IO) { store.putString(KEY_WELLS, json) }
+            withContext(Dispatchers.Default) { store.putString(KEY_WELLS, json) }
         }
     }
 
