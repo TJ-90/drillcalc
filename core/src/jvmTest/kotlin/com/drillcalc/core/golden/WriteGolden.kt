@@ -3,8 +3,14 @@ package com.drillcalc.core.golden
 import com.drillcalc.core.SEED
 import com.drillcalc.core.TARGETED_DOUBLES
 import com.drillcalc.core.nextFiniteDouble
+import com.drillcalc.core.resourceText
 import com.drillcalc.core.sheet.Workbook
 import com.drillcalc.core.spec.SheetSpecs
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.math.BigDecimal
 import java.util.SplittableRandom
@@ -81,9 +87,42 @@ private fun cases(group: String, r: SplittableRandom): List<List<String>> = when
         }.let { listOf(hex(it)) }
     }
     "ExcelTime.textToSerial" -> List(CASES) { listOf(r.dateText()) }
-    "String.toDouble" -> List(CASES) { listOf(r.decimalText()) }
+    "String.toDouble" -> (workbookNumbers() + generateSequence { r.decimalText() }.filter { significantDigits(it) <= 17 }.take(CASES))
+        .map { listOf(it) }
+    "String.toDouble.long" -> generateSequence { r.decimalText() }.filter { significantDigits(it) > 17 }.take(CASES).map { listOf(it) }.toList()
+    "Double.toString" -> doubles(r).map { listOf(hex(it)) }
+    "kotlin.math" -> List(CASES) { r.mathCase() }
     "WellsJson" -> List(CASES) { List(6) { hex(r.nextFiniteDouble()) } }
     else -> error("no cases for golden group $group")
+}
+
+/** Every number the bundled workbook holds, as the text Workbook reads it from. */
+private fun workbookNumbers(): List<String> {
+    val dir = "com/drillcalc/core/workbook"
+    fun read(name: String) = Json.parseToJsonElement(requireNotNull(resourceText("$dir/$name")) { "missing $name" }).jsonObject
+    return read("index.json").getValue("sheets").jsonArray.flatMap { sheet ->
+        read(sheet.jsonObject.getValue("slug").jsonPrimitive.content + ".json").getValue("v").jsonObject.values
+            .filterIsInstance<JsonPrimitive>().filter { !it.isString && it.content != "true" && it.content != "false" }.map { it.content }
+    }.distinct()
+}
+
+/** Digits from the first non-zero one to the last, so "0.000120" has two. */
+private fun significantDigits(s: String): Int = s.substringBefore('e').substringBefore('E').filter { it in '0'..'9' }.trim('0').length
+
+/** A call of a kotlin.math function the engine makes, with arguments a well puts to it and random ones. */
+private fun SplittableRandom.mathCase(): List<String> {
+    val f = pick("pow", "sqrt", "sin", "cos", "tan", "log10", "ln")
+    val x = when (f) {
+        "pow" -> if (nextBoolean()) nextDouble(0.0, 100_000.0) else kotlin.math.abs(nextFiniteDouble())
+        "sin", "cos", "tan" -> if (nextBoolean()) nextDouble(0.0, 360.0) * Math.PI / 180 else nextFiniteDouble()
+        else -> if (nextBoolean()) nextDouble(0.0, 100_000.0) else kotlin.math.abs(nextFiniteDouble())
+    }
+    val y = when (nextInt(4)) {
+        0 -> listOf(2.0, 3.0, 0.5, 1.0 / 3, 1.5, 0.75, -1.0, -2.0, 4.0, 0.25)[nextInt(10)]
+        1 -> nextInt(-6, 7).toDouble()
+        else -> nextDouble(-4.0, 4.0)
+    }
+    return if (f == "pow") listOf(f, hex(x), hex(y)) else listOf(f, hex(x))
 }
 
 /** The doubles where rounding and printing go wrong first, then random ones, [CASES] in all. */

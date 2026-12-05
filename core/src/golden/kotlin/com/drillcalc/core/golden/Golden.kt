@@ -31,7 +31,13 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.ln
+import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
 import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 
@@ -40,9 +46,14 @@ class Answer(val shown: String, val bits: String = "")
 
 /**
  * A family of cases, kept in golden/<name>.tsv: each line holds a case's inputs and then the JVM's answer.
- * [bitsLabel] names what [Answer.bits] holds, for groups that have it.
+ * [bitsLabel] names what [Answer.bits] holds, for groups that have it. [by] names the input differences are tallied by.
  */
-class Group(val name: String, val bitsLabel: String? = null, private val answer: (List<String>) -> Answer) {
+class Group(
+    val name: String,
+    val bitsLabel: String? = null,
+    val by: Pair<String, (List<String>) -> String>? = null,
+    private val answer: (List<String>) -> Answer,
+) {
     /** The answer, or the kind of exception thrown: that must be the same too. */
     fun run(inputs: List<String>): Answer = try {
         answer(inputs)
@@ -62,7 +73,7 @@ object Golden {
 
     val groups: List<Group> = listOf(
         Group("reports") { (set, spec) -> Answer(render(report(set, spec))) },
-        Group("cells", "raw-bit") { (set, sheet, addr) -> cell(InputSets.calc(set), sheet, addr) },
+        Group("cells", "raw-bit", "sheet" to { it[1] }) { (set, sheet, addr) -> cell(InputSets.calc(set), sheet, addr) },
         Group("parseNumber") { (s) -> Answer(parseNumber(s)?.let(::hex) ?: "null") },
         Group("generalText") { (d) -> Answer(generalText(fromHex(d))) },
         Group("formatNumber") { (d, format) -> Answer(formatNumber(fromHex(d), format) ?: "null") },
@@ -76,6 +87,9 @@ object Golden {
         Group("ExcelTime.serialToText") { (d) -> Answer(ExcelTime.serialToText(fromHex(d)) ?: "null") },
         Group("ExcelTime.textToSerial") { (s) -> Answer(ExcelTime.textToSerial(s)?.let(::hex) ?: "null") },
         Group("String.toDouble") { (s) -> Answer(hex(s.toDouble())) },
+        Group("String.toDouble.long") { (s) -> Answer(hex(s.toDouble())) },
+        Group("Double.toString", "text") { (d) -> fromHex(d).toString().let { Answer(hex(it.toDouble()), it) } },
+        Group("kotlin.math", by = "function" to { it[0] }) { inputs -> Answer(hex(math(inputs))) },
         Group("WellsJson", "saved-text") { bits -> roundTrip(bits.map(::fromHex)) },
     )
 
@@ -84,12 +98,13 @@ object Golden {
 
     private fun replay(group: Group, text: String?): Replay {
         val started = TimeSource.Monotonic.markNow()
-        if (text == null) return Replay(group, 0, 0, listOf("${group.name}.tsv is missing: run :core:writeGolden"), 0, emptyList(), 0.0)
+        if (text == null) return Replay(group, 0, 0, listOf("${group.name}.tsv is missing: run :core:writeGolden"), 0, emptyList(), 0.0, null)
         var cases = 0
         var mismatches = 0
         val examples = mutableListOf<String>()
         var bitsOnly = 0
         val bitsExamples = mutableListOf<String>()
+        val tally = HashMap<String, IntArray>()
         for (line in text.split('\n')) {
             if (line.isEmpty()) continue
             val fields = Tsv.decode(line)
@@ -97,15 +112,26 @@ object Golden {
             val (shown, bits) = fields.takeLast(2)
             val got = group.run(inputs)
             cases++
+            val counts = group.by?.let { (_, key) -> tally.getOrPut(key(inputs)) { IntArray(3) } }
+            counts?.let { it[0]++ }
             if (got.shown != shown) {
                 mismatches++
-                if (examples.size < 10) examples += "${group.name} $inputs\n" + diff(shown, got.shown)
+                counts?.let { it[1]++ }
+                if (examples.size < 10) {
+                    examples += "${group.name} $inputs\n" + diff(shown, got.shown) +
+                        (if (bits.isNotEmpty() || got.bits.isNotEmpty()) "\n  bits, JVM:  $bits\n  bits, here: ${got.bits}" else "")
+                }
             } else if (got.bits != bits) {
                 bitsOnly++
+                counts?.let { it[2]++ }
                 if (bitsExamples.size < 10) bitsExamples += "${group.name} $inputs: JVM ${bits}, here ${got.bits}"
             }
         }
-        return Replay(group, cases, mismatches, examples, bitsOnly, bitsExamples, started.elapsedNow().toDouble(DurationUnit.SECONDS))
+        val byKey = group.by?.let { (what, _) ->
+            tally.entries.filter { it.value[1] + it.value[2] > 0 }.sortedBy { it.key }.takeIf { it.isNotEmpty() }
+                ?.joinToString("; ", "by $what: ") { (k, c) -> "$k ${c[1]} of ${c[0]}" + (group.bitsLabel?.let { ", ${c[2]} $it" } ?: "") }
+        }
+        return Replay(group, cases, mismatches, examples, bitsOnly, bitsExamples, started.elapsedNow().toDouble(DurationUnit.SECONDS), byKey)
     }
 
     /** The first line where [jvm] and [here] differ, with the line before it. */
@@ -130,6 +156,8 @@ class Replay(
     val bitsOnly: Int,
     val bitsExamples: List<String>,
     val seconds: Double,
+    /** Where the differences are, by the group's [Group.by]: mismatches of cases, then bit differences; null when none. */
+    val byKey: String?,
 ) {
     /** A missing or empty file fails: the iPhone is only proven on cases it ran. */
     val passed: Boolean get() = cases > 0 && mismatches == 0
@@ -205,6 +233,21 @@ object InputSets {
     fun calc(name: String): Calc = calcs.getOrPut(name) { Workbook.bundled().calc(WellDataCells.toCells(WellData()) + typed(name), clock) }
 
     private fun resource(path: String): String = requireNotNull(resourceText(path)) { "missing resource $path" }
+}
+
+/** The kotlin.math functions the engine calls (^, SQRT, SIN, COS, TAN, LOG10, LN and LOG), on [inputs]: name, x, y. */
+private fun math(inputs: List<String>): Double {
+    val x = fromHex(inputs[1])
+    return when (val f = inputs[0]) {
+        "pow" -> x.pow(fromHex(inputs[2]))
+        "sqrt" -> sqrt(x)
+        "sin" -> sin(x)
+        "cos" -> cos(x)
+        "tan" -> tan(x)
+        "log10" -> log10(x)
+        "ln" -> ln(x)
+        else -> error("no function $f")
+    }
 }
 
 private fun cell(calc: Calc, sheet: String, addr: String): Answer = when (val v = calc.value(sheet, addr)) {
