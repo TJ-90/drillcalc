@@ -141,20 +141,41 @@ jobs:
             MARKETING_VERSION="1.1.${GITHUB_RUN_NUMBER}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
             CODE_SIGNING_ALLOWED=NO build
 
-      - name: Run it on a simulator and take a screenshot
+      # Home, three calculators, Home in dark mode, and Home after the saved wells were written into NSUserDefaults the
+      # way an earlier run of the app leaves them. `-open <id>` opens a calculator, as `--es open` does on Android.
+      - name: Run it on a simulator and take screenshots
         run: |
           udid=$(xcrun simctl list devices available iPhone | grep -m1 -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
           echo "Simulator $udid"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid" -b
           xcrun simctl install "$udid" build/ios-sim/Build/Products/Debug-iphonesimulator/DrillCalc.app
-          xcrun simctl launch "$udid" com.drillcalc.app
-          sleep 15
           mkdir -p build/ios-shots
-          xcrun simctl io "$udid" screenshot build/ios-shots/home.png
+          failed=0
+          shot() {
+            name=$1; wait=$2; shift 2
+            xcrun simctl terminate "$udid" com.drillcalc.app 2>/dev/null || true
+            xcrun simctl launch "$udid" com.drillcalc.app "$@"
+            sleep "$wait"
+            if ! xcrun simctl spawn "$udid" launchctl list | grep -q UIKitApplication:com.drillcalc.app; then
+              echo "::error::The app was not running after launch for $name"; failed=1
+            fi
+            xcrun simctl io "$udid" screenshot "build/ios-shots/$name.png"
+          }
+          shot home 15
+          shot kill-sheet 25 -open ver-kill-sheet
+          shot kick-tolerance 25 -open kick-tolerance
+          shot flange-slide-rule 25 -open flange-slide-rule
+          xcrun simctl ui "$udid" appearance dark
+          shot home-dark 15
+          xcrun simctl ui "$udid" appearance light
+          xcrun simctl terminate "$udid" com.drillcalc.app 2>/dev/null || true
+          xcrun simctl spawn "$udid" defaults write com.drillcalc.app wells_v1 -string '{"active":"w2","wells":[{"id":"w1","name":"Well 1","data":{},"inputs":{}},{"id":"w2","name":"CI well","data":{"mudWeight":13.4},"inputs":{}}]}'
+          shot saved-wells 15
           xcrun simctl shutdown "$udid"
+          exit $failed
 
-      - name: Upload the screenshot
+      - name: Upload the screenshots
         if: success() || failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
