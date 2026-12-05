@@ -208,3 +208,13 @@ jobs:
           name: ios-unsigned-ipa
           path: build/ipa/DrillCalc-unsigned.ipa
           if-no-files-found: error
+
+      # The icon is an asset catalog: it is in the app when actool compiled it and the Info.plist names it.
+      - name: Check the app icon is in the app
+        run: |
+          app=build/ios-device/Build/Products/Release-iphoneos/DrillCalc.app
+          ls -la "$app/Assets.car"
+          xcrun assetutil --info "$app/Assets.car" | grep -E '"(Name|PixelWidth|PixelHeight)"' | head -6
+          plutil -p "$app/Info.plist" | grep -A12 CFBundleIcons
+          plutil -p "$app/Info.plist" | grep -q AppIcon || { echo "::error::Info.plist does not name the app icon"; exit 1; }
+          unzip -l build/ipa/DrillCalc-unsigned.ipa | grep -E 'Assets.car|Info.plist'
