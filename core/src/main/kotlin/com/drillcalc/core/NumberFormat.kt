@@ -105,11 +105,12 @@ object NumberFormat {
 }
 
 /**
- * The decimal digits OpenJDK's FloatingDecimal gives a positive double for java.util.Formatter: the shortest
- * that read back as the double in most cases, at least two in the general case, and more for some integers
- * (2.82879384806159E17 gives 282879384806159008). The value is 0.d1d2… × 10^[decExponent].
+ * The decimal digits OpenJDK's FloatingDecimal gives a positive double: for java.util.Formatter, the shortest that
+ * read back as the double in most cases, at least two in the general case, and more for some integers
+ * (2.82879384806159E17 gives 282879384806159008); with [of]'s compatible, the digits Double.toString writes, which
+ * may stop at one between 10^-3 and 10^7. The value is 0.d1d2… × 10^[decExponent].
  */
-private class FloatDigits(val digits: CharArray, val count: Int, val decExponent: Int) {
+internal class FloatDigits(val digits: CharArray, val count: Int, val decExponent: Int) {
 
     companion object {
         private const val EXP_SHIFT = 52
@@ -129,7 +130,7 @@ private class FloatDigits(val digits: CharArray, val count: Int, val decExponent
             18, 18, 18, 19,
         )
 
-        fun of(d: Double): FloatDigits {
+        fun of(d: Double, compatible: Boolean = false): FloatDigits {
             val bits = d.toRawBits()
             var fractBits = bits and SIGNIF_MASK
             var binExp = ((bits ushr EXP_SHIFT) and 0x7FF).toInt()
@@ -144,10 +145,10 @@ private class FloatDigits(val digits: CharArray, val count: Int, val decExponent
                 fractBits = fractBits or FRACT_HOB
                 nSignificantBits = EXP_SHIFT + 1
             }
-            return dtoa(binExp - 1023, fractBits, nSignificantBits)
+            return dtoa(binExp - 1023, fractBits, nSignificantBits, compatible)
         }
 
-        private fun dtoa(binExp: Int, fractBitsIn: Long, nSignificantBits: Int): FloatDigits {
+        private fun dtoa(binExp: Int, fractBitsIn: Long, nSignificantBits: Int, compatible: Boolean): FloatDigits {
             var fractBits = fractBitsIn
             val tailZeros = fractBits.countTrailingZeroBits()
             val nFractBits = EXP_SHIFT + 1 - tailZeros
@@ -193,10 +194,14 @@ private class FloatDigits(val digits: CharArray, val count: Int, val decExponent
                 var q = b / s
                 b = 10 * (b % s)
                 m *= 10
+                low = b < m
                 high = b + m > tens
                 if (q == 0 && !high) decExp-- else digits[n++] = '0' + q
-                low = false
-                high = false
+                // Java always writes a digit after the point, so E-form needs a second digit; Formatter always does.
+                if (!compatible || decExp < -3 || decExp >= 8) {
+                    low = false
+                    high = false
+                }
                 while (!low && !high) {
                     q = b / s
                     b = 10 * (b % s)
@@ -219,10 +224,13 @@ private class FloatDigits(val digits: CharArray, val count: Int, val decExponent
                 var q = (b / s).toInt()
                 b = 10L * (b % s)
                 m *= 10L
+                low = b < m
                 high = b + m > tens
                 if (q == 0 && !high) decExp-- else digits[n++] = '0' + q
-                low = false
-                high = false
+                if (!compatible || decExp < -3 || decExp >= 8) {
+                    low = false
+                    high = false
+                }
                 while (!low && !high) {
                     q = (b / s).toInt()
                     b = 10 * (b % s)
@@ -243,10 +251,13 @@ private class FloatDigits(val digits: CharArray, val count: Int, val decExponent
                 var m = Nat.of(1).mulPow5(m5 + 1).mulPow2(m2 + 1)
                 val tenS = s.copy().mulSmall(10)
                 var q = quotientDigit(b, s)
+                low = b < m
                 high = b.copy().add(m) >= tenS
                 if (q == 0 && !high) decExp-- else digits[n++] = '0' + q
-                low = false
-                high = false
+                if (!compatible || decExp < -3 || decExp >= 8) {
+                    low = false
+                    high = false
+                }
                 while (!low && !high) {
                     q = quotientDigit(b, s)
                     m = m.mulSmall(10)
