@@ -5,6 +5,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.drillcalc.app.DrillCalcApp
 import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.data.UserDefaultsStore
+import com.drillcalc.app.ui.components.NumberKeyBarHost
 import com.drillcalc.app.ui.theme.DrillCalcTheme
 import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.app.ui.theme.isDark
@@ -49,7 +50,8 @@ fun MainViewController(): UIViewController {
                 ThemeMode.DARK -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
             }
         }
-        DrillCalcTheme(dark) { DrillCalcApp(vm, open) }
+        // The number pad has no minus and no Done key: the bar over the keyboard gives them.
+        DrillCalcTheme(dark) { NumberKeyBarHost { DrillCalcApp(vm, open) } }
     }
     return controller
 }
