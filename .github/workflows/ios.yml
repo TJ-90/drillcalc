@@ -74,7 +74,7 @@ jobs:
 
       - name: Show the golden replay and the timings
         if: always()
-        run: grep -hE 'GOLDEN|TIMING|JVM wrote' jvm-timing.log ios-test.log || true
+        run: grep -hE 'GOLDEN|TIMING|JVM wrote|reported' jvm-timing.log ios-test.log | grep -v 'GOLDEN-DIFF' || true
 
       - name: Count the tests run
         if: always()

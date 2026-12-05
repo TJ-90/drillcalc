@@ -60,8 +60,9 @@ possible bug: a drilling engineer acts on what the screen shows.
   LibreOffice's for a cell a fix moved until the workbook is next saved from Excel).
 - `WorkbookScenarioTest` — the engine against the workbook recalculated in LibreOffice with eleven sets of changed
   inputs.
-- `GoldenReplayTest` (iPhone simulator, CI) — every report, formula cell and number routine must give exactly what
-  the JVM wrote for the same cases (`core/src/golden`); write the JVM's answers locally with
+- `GoldenReplayTest` (iPhone simulator, CI) — every report, number routine and saved well must give exactly what the
+  JVM wrote for the same cases, and every formula cell what it gave within WorkbookParityTest's tolerance
+  (`core/src/golden`; libm and raw-bit differences are reported, not failed); write the JVM's answers locally with
   `JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew -PcoreOnly :core:writeGolden` (into `core/build/golden`).
 - `WellDataCellsTest` — the Essentials engine and the workbook formulas must agree on INPUT DATA.
 - `SheetSpecsTest` — every bundled spec loads and evaluates; the balanced plug shows only the case the workbook

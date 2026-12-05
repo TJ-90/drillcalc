@@ -16,7 +16,7 @@ class GoldenReplayTest {
         for (r in replays) {
             println(r.summary)
             r.byKey?.let { println("  $it") }
-            if (r.bitsExamples.isNotEmpty()) println(r.bitsExamples.joinToString("\n") { "  $it" })
+            r.reported.forEach { println("  reported: " + it.replace("\n", "\n    ")) }
         }
         // Every difference, one line each, for working out causes from the CI log.
         replays.forEach { r -> r.diffs.forEach { println("GOLDEN-DIFF\t$it") } }
@@ -24,7 +24,7 @@ class GoldenReplayTest {
         if (failed.isNotEmpty()) {
             fail(
                 "The iPhone differs from the JVM in ${failed.joinToString { it.group.name }}:\n" +
-                    failed.joinToString("\n\n") { r -> r.summary + "\n" + r.examples.joinToString("\n") },
+                    failed.joinToString("\n\n") { r -> r.summary + "\n" + r.failing.joinToString("\n") },
             )
         }
     }
