@@ -8,7 +8,6 @@ import platform.Foundation.NSString
 import platform.Foundation.NSTimeZone
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.localTimeZone
-import platform.Foundation.secondsFromGMTForDate
 import platform.Foundation.stringWithContentsOfFile
 import platform.Foundation.timeIntervalSince1970
 import kotlin.math.floor
