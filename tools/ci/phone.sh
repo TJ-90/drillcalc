@@ -8,7 +8,7 @@ set -euo pipefail
 SHA=$(git rev-parse "${1:-HEAD}")
 RID=""
 for _ in $(seq 1 30); do
-  RID=$(gh run list --commit "$SHA" --workflow "Build APK" --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
+  RID=$(gh run list --commit "$SHA" --workflow android.yml --json databaseId --jq '.[0].databaseId' 2>/dev/null || true)
   [ -n "$RID" ] && break
   sleep 5
 done

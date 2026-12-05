@@ -1,12 +1,16 @@
 # DrillCalc
 
-Android app (Kotlin, Jetpack Compose) that runs the drilling workbook `ALL_IN_1_KILL_SHEET.xlsx` on a phone. The
-numbers come from the workbook's own formulas, evaluated by a formula engine in `core/`. A wrong number is the worst
+Android and iPhone app (Kotlin, Compose Multiplatform) that runs the drilling workbook `ALL_IN_1_KILL_SHEET.xlsx` on
+a phone. The numbers come from the workbook's own formulas, evaluated by a formula engine in `core/`. Both phones run
+the same engine and the same screens. A wrong number is the worst
 possible bug: a drilling engineer acts on what the screen shows.
 
 ## Architecture
 
-- `core/` — pure Kotlin, no Android imports. Must run on the JVM and on Android.
+- `core/` — Kotlin Multiplatform (JVM for Android, and iOS). `src/main` and `src/test` are the common source sets;
+  the few platform pieces (resource reading, the clock, a lock) are in `src/jvmMain` and `src/iosMain`. Numbers are
+  written by the engine's own code (`Dec`, `NumberFormat`, `DoubleText`), never by the platform's `toString`, so both
+  phones write the same text.
   - `sheet/` — the Excel-formula engine (`Workbook`, `Calc`, parser, evaluator, functions), `WellDataCells`
     (two-way map between `WellData` and INPUT DATA cells), `SheetInputs` (saved inputs).
   - `spec/` — `SheetSpec` model. One JSON spec per sheet in `core/src/main/resources/com/drillcalc/core/specs/`.
@@ -22,12 +26,21 @@ possible bug: a drilling engineer acts on what the screen shows.
   - `core/src/main/resources/com/drillcalc/core/workbook/` — the exported workbook. Generated. Never edit by hand.
   - `core/src/main/resources/com/drillcalc/core/figures/` — drawings the workbook's author made on a sheet, exported
     by `tools/workbook/figures.py` (`Figure`, shown by a `figure` item). Generated. Never edit by hand.
-- `app/` — Compose UI. `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/screens/FamilyScreen.kt` wraps
+- `ui/` — the screens and their state, shared by both phones (`ui/src/commonMain`, packages `com.drillcalc.app.*`).
+  `ui/screens/SheetScreen.kt` renders any sheet spec. `ui/screens/FamilyScreen.kt` wraps
   it for each of the five families of sheets in `Families` (the three kill sheets are one). `ui/screens/WellsSheet.kt`
-  switches, adds, renames and deletes wells. `share/ReportPdf.kt` draws a `Report` as an A4 PDF and shares it.
+  switches, adds, renames and deletes wells. `share/ReportPdf.kt` (androidMain) and `share/ReportPdf.ios.kt`
+  (iosMain) each draw a `Report` as an A4 PDF; a change to the page layout is made in both.
   `ui/viz/PlugDiagram.kt` draws a `PlugScene`, `ui/viz/BoreDiagram.kt` a `BoreScene` and `ui/viz/FigureView.kt` a
   `Figure`.
   `ui/components/` holds shared rows and input fields. `data/AppViewModel.kt` owns all state.
+  What differs by phone is one seam each, with an Android and an iPhone side: `KeyValueStore` (SharedPreferences,
+  NSUserDefaults), `rememberHaptics`, `rememberReportSharer`, `PlatformBackHandler`, and `NumberKeyBar` (the minus and
+  Done keys the iPhone's number pad lacks).
+- `app/` — Android packaging only: `MainActivity`, manifest, resources, signing and versioning.
+- `iosApp/` — iPhone packaging only: `project.yml` (XcodeGen; the Xcode project is generated in CI, not committed),
+  the Swift entry that hosts `MainViewController()`, `Info.plist` and the icon (made by `tools/ios/icon.py` from the
+  Android launcher icon).
 - `tools/workbook/` — `fixes.py` (the corrections made to the workbook) and `fix.py` (applies them), plus the
   export, dump and scenario scripts. `original/` holds the workbook as received. `tools/sheetspec/` — spec
   validator, drafter, previewer. `tools/ci/` — wait for a CI build, drive a phone over adb, measure frame times.
@@ -36,8 +49,11 @@ possible bug: a drilling engineer acts on what the screen shows.
 
 ## Build & Run
 
-- The APK is built by GitHub Actions only (`.github/workflows/android.yml`). Do not install the Android SDK or try
-  to build `:app` locally.
+- The APK and the iPhone app are built by GitHub Actions only (`.github/workflows/android.yml`). Do not install the
+  Android SDK or Xcode, or try to build `:app`, `:ui` or the iOS targets locally.
+- The iPhone app is built unsigned (job `ios-app`, artifact `ios-unsigned-ipa`) and carries the APK's version,
+  `1.1.<run number>`. The owner installs it with their own Apple ID (Sideloadly or AltStore); there is no Apple
+  developer account and no signing secret. Job `ios-engine` runs the engine's tests on an iPhone simulator.
 - Branch builds use the app id `com.drillcalc.app.dev` and `app/dev.keystore`. Pushes to `main` publish a Release
   named `1.1.<run number>`.
 - Releases are signed with the permanent key in the `DRILLCALC_KEYSTORE_*` secrets, by a CI job that does nothing
