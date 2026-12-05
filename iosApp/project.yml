@@ -27,6 +27,8 @@ targets:
         MARKETING_VERSION: "1.1.0"
         CURRENT_PROJECT_VERSION: "1"
         TARGETED_DEVICE_FAMILY: "1"
+        # The icon is drawn from the Android launcher's vectors by tools/ios/icon.py.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_VERSION: "5.0"
         # The build script runs Gradle, which reads and writes outside the target's declared inputs.
         ENABLE_USER_SCRIPT_SANDBOXING: NO
