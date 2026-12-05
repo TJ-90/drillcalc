@@ -168,11 +168,11 @@ object Golden {
             val here = group.run(inputs)
             cases++
             val key = group.by?.let { (_, of) -> tally.getOrPut(of(inputs)) { linkedMapOf("cases" to 0) } }
-            key?.merge("cases", 1, Int::plus)
+            key?.let { it["cases"] = it.getValue("cases") + 1 }
             val d = group.rule.compare(jvm, here) ?: continue
             val kind = labels.getOrPut(d.label) { d }
             counts[kind] = (counts[kind] ?: 0) + 1
-            key?.merge(d.label, 1, Int::plus)
+            key?.let { it[d.label] = (it[d.label] ?: 0) + 1 }
             if (diffs.size < MAX_DIFFS) diffs += Tsv.encode(listOf(group.name, d.label) + inputs + listOf(jvm.shown, here.shown, jvm.bits, here.bits))
             val example = "${group.name} $inputs [${d.label}]\n" + diff(jvm.shown, here.shown) +
                 (if (jvm.bits != here.bits) "\n  bits, JVM:  ${jvm.bits}\n  bits, here: ${here.bits}" else "")
