@@ -53,10 +53,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -349,23 +351,34 @@ fun OptionalNumberField(
     LaunchedEffect(focused) { if (focused) selectAll() }
     val shown = if (focused) editing else TextFieldValue(value?.let { fmtInputGrouped(it) } ?: "")
     val textStyle = style.copy(color = c.accent, textAlign = textAlign, fontWeight = FontWeight.Medium)
+    fun typed(next: TextFieldValue) {
+        if (focused) {
+            val t = NumberInput.edit(editing.text, next.text, integer, signed)
+            val changed = t != editing.text
+            editing = when {
+                t == next.text -> next
+                changed -> TextFieldValue(t, TextRange(t.length))
+                else -> editing            // an ignored key leaves the text and the caret where they were
+            }
+            if (changed) {
+                val number = t.toDoubleOrNull()?.takeIf { it.isFinite() }
+                if (number != null) onValueChange(number) else if (t.isEmpty() && clearable) onValueChange(null)
+            }
+        }
+    }
+    // The iPhone's number pad has no minus and no Done; its bar [NumberKeyBar] sends them here. Null elsewhere.
+    val keyBar = LocalNumberKeyBar.current
+    val owner = remember { Any() }
+    val latestTyped by rememberUpdatedState(::typed)
+    fun negate() {
+        val t = editing.text
+        val flipped = if (t.startsWith("-")) t.drop(1) else "-$t"
+        latestTyped(TextFieldValue(flipped, TextRange(flipped.length)))
+    }
+    DisposableEffect(owner, keyBar) { onDispose { keyBar?.detach(owner) } }
     BasicTextField(
         value = shown,
-        onValueChange = { next ->
-            if (focused) {
-                val t = NumberInput.edit(editing.text, next.text, integer, signed)
-                val changed = t != editing.text
-                editing = when {
-                    t == next.text -> next
-                    changed -> TextFieldValue(t, TextRange(t.length))
-                    else -> editing            // an ignored key leaves the text and the caret where they were
-                }
-                if (changed) {
-                    val number = t.toDoubleOrNull()?.takeIf { it.isFinite() }
-                    if (number != null) onValueChange(number) else if (t.isEmpty() && clearable) onValueChange(null)
-                }
-            }
-        },
+        onValueChange = ::typed,
         modifier = modifier
             .width(inputWidth(shown.text, textStyle))
             .doneOnEnter()
@@ -374,6 +387,9 @@ fun OptionalNumberField(
                 // Switch to the raw number in the same pass that takes focus, so no key event sees grouped text.
                 if (it.isFocused && !focused) selectAll()
                 focused = it.isFocused
+                if (it.isFocused) {
+                    keyBar?.attach(owner, if (signed) ::negate else null)
+                } else keyBar?.detach(owner)
             },
         textStyle = textStyle,
         singleLine = true,
