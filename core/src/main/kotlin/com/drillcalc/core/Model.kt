@@ -1,7 +1,20 @@
+// Every double the saved classes below hold is written by SavedDouble.
+@file:UseSerializers(SavedDouble::class)
+
 package com.drillcalc.core
 
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonUnquotedLiteral
 
 /*
  * Input model. One WellData instance is the equivalent of every green input cell on the
@@ -210,6 +223,22 @@ object Defaults {
 
     /** The workbook's drill-string table has seven rows (44-50). */
     const val MAX_STRING_COMPONENTS = 7
+}
+
+/**
+ * How saved data writes a double: as [DoubleText], so a well saved on an iPhone reads back as the same numbers and
+ * reads as Android has always written it. NaN and the infinities go to the format as before (JSON refuses them).
+ */
+@OptIn(ExperimentalSerializationApi::class)
+internal object SavedDouble : KSerializer<Double> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("com.drillcalc.core.SavedDouble", PrimitiveKind.DOUBLE)
+
+    override fun serialize(encoder: Encoder, value: Double) {
+        if (encoder is JsonEncoder && value.isFinite()) encoder.encodeJsonElement(JsonUnquotedLiteral(DoubleText.of(value)))
+        else encoder.encodeDouble(value)
+    }
+
+    override fun deserialize(decoder: Decoder): Double = decoder.decodeDouble()
 }
 
 /** Persistence format for [WellData]. Unknown keys are ignored and missing keys take their defaults. */
