@@ -1,15 +1,24 @@
 package com.drillcalc.core.golden
 
+import com.drillcalc.core.Breakpoint
+import com.drillcalc.core.DoubleText
 import com.drillcalc.core.ExcelTime
 import com.drillcalc.core.NumberFormat
+import com.drillcalc.core.NozzleGroup
 import com.drillcalc.core.NumberInput
+import com.drillcalc.core.Pump
+import com.drillcalc.core.PumpAction
 import com.drillcalc.core.Rounding
+import com.drillcalc.core.ScrRow
+import com.drillcalc.core.Tubular
+import com.drillcalc.core.TubularType
 import com.drillcalc.core.WallTime
 import com.drillcalc.core.WellData
 import com.drillcalc.core.Wells
 import com.drillcalc.core.WellsJson
 import com.drillcalc.core.resourceText
 import com.drillcalc.core.sheet.Calc
+import com.drillcalc.core.sheet.ExcelMatch
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.SheetInputs
@@ -26,7 +35,9 @@ import com.drillcalc.core.spec.ReportSource
 import com.drillcalc.core.spec.Reports
 import com.drillcalc.core.spec.SheetSpecs
 import com.drillcalc.core.spec.cells
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonUnquotedLiteral
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -41,16 +52,53 @@ import kotlin.math.tan
 import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 
-/** What a case gave. [shown] must be the same on both platforms; [bits] (a double's raw bits) may differ, and is counted. */
+/** What a case gave on one platform: [shown], what a person or a file sees; [bits], where a group has them, a double's raw bits. */
 class Answer(val shown: String, val bits: String = "")
 
+/** A difference from the JVM's answer, named by [label]: [fails] breaks the bar, otherwise it is only reported. */
+class Difference(val label: String, val fails: Boolean)
+
+/** How a group holds this platform's answer to the JVM's: null when they agree. */
+fun interface Rule {
+    fun compare(jvm: Answer, here: Answer): Difference?
+}
+
+/** The shown answer exactly; under the same shown answer, bits that differ are reported as [bitsLabel]. */
+fun exact(bitsLabel: String = "bits") = Rule { jvm, here ->
+    when {
+        jvm.shown != here.shown -> Difference("mismatch", fails = true)
+        jvm.bits != here.bits -> Difference(bitsLabel, fails = false)
+        else -> null
+    }
+}
+
+/** Reported, never failed: a platform difference the app neither shows nor stores. */
+val reportOnly = Rule { jvm, here -> if (jvm.shown != here.shown || jvm.bits != here.bits) Difference("different", fails = false) else null }
+
 /**
- * A family of cases, kept in golden/<name>.tsv: each line holds a case's inputs and then the JVM's answer.
- * [bitsLabel] names what [Answer.bits] holds, for groups that have it. [by] names the input differences are tallied by.
+ * A formula cell: text, booleans, errors and blanks exactly; a number within the tolerance WorkbookParityTest holds
+ * the engine to (ExcelMatch), with a difference in its 15-digit text or its raw bits reported.
+ */
+@OptIn(ExperimentalSerializationApi::class)
+val cellRule = Rule { jvm, here ->
+    val numbers = jvm.shown.startsWith("number ") && here.shown.startsWith("number ")
+    when {
+        !numbers -> if (jvm.shown != here.shown) Difference("mismatch", fails = true) else null
+        ExcelMatch.mismatch(JsonUnquotedLiteral(DoubleText.of(fromHex(jvm.bits))), CellValue.Num(fromHex(here.bits))) != null ->
+            Difference("beyond tolerance", fails = true)
+        jvm.shown != here.shown -> Difference("15-digit", fails = false)
+        jvm.bits != here.bits -> Difference("raw-bit", fails = false)
+        else -> null
+    }
+}
+
+/**
+ * A family of cases, kept in golden/<name>.tsv: each line holds a case's inputs and then the JVM's answer. [rule]
+ * says which differences fail; [by] names the input differences are tallied by.
  */
 class Group(
     val name: String,
-    val bitsLabel: String? = null,
+    val rule: Rule = exact(),
     val by: Pair<String, (List<String>) -> String>? = null,
     private val answer: (List<String>) -> Answer,
 ) {
@@ -76,7 +124,7 @@ object Golden {
 
     val groups: List<Group> = listOf(
         Group("reports") { (set, spec) -> Answer(render(report(set, spec))) },
-        Group("cells", "raw-bit", "sheet" to { it[1] }) { (set, sheet, addr) -> cell(InputSets.calc(set), sheet, addr) },
+        Group("cells", cellRule, "sheet" to { it[1] }) { (set, sheet, addr) -> cell(InputSets.calc(set), sheet, addr) },
         Group("parseNumber") { (s) -> Answer(parseNumber(s)?.let(::hex) ?: "null") },
         Group("generalText") { (d) -> Answer(generalText(fromHex(d))) },
         Group("formatNumber") { (d, format) -> Answer(formatNumber(fromHex(d), format) ?: "null") },
@@ -91,10 +139,12 @@ object Golden {
         Group("ExcelTime.textToSerial") { (s) -> Answer(ExcelTime.textToSerial(s)?.let(::hex) ?: "null") },
         Group("String.toDouble") { (s) -> Answer(hex(s.toDouble())) },
         Group("String.toDouble.resources") { (s) -> Answer(hex(s.toDouble())) },
-        Group("String.toDouble.long") { (s) -> Answer(hex(s.toDouble())) },
-        Group("Double.toString", "text") { (d) -> fromHex(d).toString().let { Answer(hex(it.toDouble()), it) } },
-        Group("kotlin.math", by = "function and domain" to { "${it[0]} ${it[1]}" }) { inputs -> Answer(hex(math(inputs))) },
-        Group("WellsJson", "saved-text") { bits -> roundTrip(bits.map(::fromHex)) },
+        Group("DoubleText") { (d) -> Answer(DoubleText.of(fromHex(d))) },
+        Group("WellsJson") { values -> savedWell(values.map(::fromHex)) },
+        // Reported only: text longer than any the app reads, the platform's own Double.toString, and libm.
+        Group("String.toDouble.long", reportOnly) { (s) -> Answer(hex(s.toDouble())) },
+        Group("Double.toString", reportOnly) { (d) -> fromHex(d).toString().let { Answer(hex(it.toDouble()), it) } },
+        Group("kotlin.math", reportOnly, "function and domain" to { "${it[0]} ${it[1]}" }) { inputs -> Answer(hex(math(inputs))) },
     )
 
     /** Replays every group from [read] (a golden file's text by name, null when it is missing). */
@@ -102,79 +152,77 @@ object Golden {
 
     private fun replay(group: Group, text: String?): Replay {
         val started = TimeSource.Monotonic.markNow()
-        if (text == null) return Replay(group, 0, 0, listOf("${group.name}.tsv is missing: run :core:writeGolden"), 0, emptyList(), 0.0, null, emptyList())
+        if (text == null) return Replay(group, 0, emptyMap(), listOf("${group.name}.tsv is missing: run :core:writeGolden"), emptyList(), 0.0, null, emptyList())
         var cases = 0
-        var mismatches = 0
-        val examples = mutableListOf<String>()
-        var bitsOnly = 0
-        val bitsExamples = mutableListOf<String>()
-        val tally = HashMap<String, IntArray>()
+        val counts = LinkedHashMap<Difference, Int>()
+        val labels = HashMap<String, Difference>()
+        val failing = mutableListOf<String>()
+        val reported = mutableListOf<String>()
+        val tally = HashMap<String, LinkedHashMap<String, Int>>()
         val diffs = mutableListOf<String>()
         for (line in text.split('\n')) {
             if (line.isEmpty()) continue
             val fields = Tsv.decode(line)
             val inputs = fields.dropLast(2)
-            val (shown, bits) = fields.takeLast(2)
-            val got = group.run(inputs)
+            val jvm = Answer(fields[fields.size - 2], fields[fields.size - 1])
+            val here = group.run(inputs)
             cases++
-            val counts = group.by?.let { (_, key) -> tally.getOrPut(key(inputs)) { IntArray(3) } }
-            counts?.let { it[0]++ }
-            if ((got.shown != shown || got.bits != bits) && diffs.size < MAX_DIFFS) {
-                diffs += Tsv.encode(listOf(group.name) + inputs + listOf(shown, got.shown, bits, got.bits))
-            }
-            if (got.shown != shown) {
-                mismatches++
-                counts?.let { it[1]++ }
-                if (examples.size < 10) {
-                    examples += "${group.name} $inputs\n" + diff(shown, got.shown) +
-                        (if (bits.isNotEmpty() || got.bits.isNotEmpty()) "\n  bits, JVM:  $bits\n  bits, here: ${got.bits}" else "")
-                }
-            } else if (got.bits != bits) {
-                bitsOnly++
-                counts?.let { it[2]++ }
-                if (bitsExamples.size < 10) bitsExamples += "${group.name} $inputs: JVM ${bits}, here ${got.bits}"
-            }
+            val key = group.by?.let { (_, of) -> tally.getOrPut(of(inputs)) { linkedMapOf("cases" to 0) } }
+            key?.merge("cases", 1, Int::plus)
+            val d = group.rule.compare(jvm, here) ?: continue
+            val kind = labels.getOrPut(d.label) { d }
+            counts[kind] = (counts[kind] ?: 0) + 1
+            key?.merge(d.label, 1, Int::plus)
+            if (diffs.size < MAX_DIFFS) diffs += Tsv.encode(listOf(group.name, d.label) + inputs + listOf(jvm.shown, here.shown, jvm.bits, here.bits))
+            val example = "${group.name} $inputs [${d.label}]\n" + diff(jvm.shown, here.shown) +
+                (if (jvm.bits != here.bits) "\n  bits, JVM:  ${jvm.bits}\n  bits, here: ${here.bits}" else "")
+            if (d.fails && failing.size < 10) failing += example
+            if (!d.fails && reported.size < 10) reported += example
         }
         val byKey = group.by?.let { (what, _) ->
-            tally.entries.filter { it.value[1] + it.value[2] > 0 }.sortedBy { it.key }.takeIf { it.isNotEmpty() }
-                ?.joinToString("; ", "by $what: ") { (k, c) -> "$k ${c[1]} of ${c[0]}" + (group.bitsLabel?.let { ", ${c[2]} $it" } ?: "") }
+            tally.entries.filter { it.value.size > 1 }.sortedBy { it.key }.takeIf { it.isNotEmpty() }
+                ?.joinToString("; ", "by $what: ") { (k, c) -> "$k " + c.filterKeys { it != "cases" }.entries.joinToString { "${it.value} ${it.key}" } + " of ${c["cases"]}" }
         }
-        return Replay(group, cases, mismatches, examples, bitsOnly, bitsExamples, started.elapsedNow().toDouble(DurationUnit.SECONDS), byKey, diffs)
+        return Replay(group, cases, counts, failing, reported, started.elapsedNow().toDouble(DurationUnit.SECONDS), byKey, diffs)
     }
 
     /** The first line where [jvm] and [here] differ, with the line before it. */
     private fun diff(jvm: String, here: String): String {
         val a = jvm.split('\n')
         val b = here.split('\n')
-        val at = (0 until maxOf(a.size, b.size)).first { a.getOrNull(it) != b.getOrNull(it) }
+        val at = (0 until maxOf(a.size, b.size)).firstOrNull { a.getOrNull(it) != b.getOrNull(it) } ?: return "  shown alike"
         val before = if (at > 0) "  line ${at}: ${a[at - 1]}\n" else ""
         return before + "  line ${at + 1}, JVM:  ${a.getOrNull(at) ?: "(none)"}\n  line ${at + 1}, here: ${b.getOrNull(at) ?: "(none)"}"
     }
 }
 
 /**
- * How one group's replay went. [examples] are the first mismatches, each with the JVM's answer and this platform's;
- * [bitsOnly] counts the cases whose shown answer matched but whose bits did not, [bitsExamples] the first of them.
+ * How one group's replay went. [counts] holds each kind of difference with how many cases had it; [failing] and
+ * [reported] are the first examples of the differences that fail and of those only reported.
  */
 class Replay(
     val group: Group,
     val cases: Int,
-    val mismatches: Int,
-    val examples: List<String>,
-    val bitsOnly: Int,
-    val bitsExamples: List<String>,
+    val counts: Map<Difference, Int>,
+    val failing: List<String>,
+    val reported: List<String>,
     val seconds: Double,
-    /** Where the differences are, by the group's [Group.by]: mismatches of cases, then bit differences; null when none. */
+    /** Where the differences are, by the group's [Group.by]; null when none or when the group has no [Group.by]. */
     val byKey: String?,
-    /** Every difference, up to [MAX_DIFFS], one tab-separated line: group, inputs, shown and bits on the JVM and here. */
+    /** Every difference, up to [Golden.MAX_DIFFS], one tab-separated line: group, kind, inputs, shown and bits on the JVM and here. */
     val diffs: List<String>,
 ) {
+    val failures: Int get() = counts.filterKeys { it.fails }.values.sum()
+
     /** A missing or empty file fails: the iPhone is only proven on cases it ran. */
-    val passed: Boolean get() = cases > 0 && mismatches == 0
+    val passed: Boolean get() = cases > 0 && failures == 0
 
     val summary: String
-        get() = "GOLDEN ${group.name}: $cases cases, $mismatches mismatches" +
-            (group.bitsLabel?.let { ", $bitsOnly $it differences" } ?: "") + ", ${NumberFormat.fixed(seconds, 1, false)} s"
+        get() {
+            val only = counts.filterKeys { !it.fails }.entries.joinToString { "${it.value} ${it.key.label}" }
+            return "GOLDEN ${group.name}: $cases cases, $failures mismatches" + (if (only.isEmpty()) "" else "; reported, not failing: $only") +
+                ", ${NumberFormat.fixed(seconds, 1, false)} s"
+        }
 }
 
 /** One case per line, fields split by tabs; a tab, a line break or a backslash inside a field is escaped. */
@@ -317,24 +365,40 @@ private fun render(r: Report): String = buildString {
 }
 
 /**
- * Saves a well holding [values] (four in its well data, two typed into sheets) the way the app saves wells, and
- * reads it back. Shown: the numbers read back. Bits: the text each was saved as.
+ * A well holding [values], in order, in every double it saves (a value whose last bit is set leaves a nullable one
+ * empty), plus five typed sheet inputs, saved as the app saves wells and read back. Shown: the saved text, one number
+ * a line, and whether it reads back as the same well.
  */
-private fun roundTrip(values: List<Double>): Answer {
-    val (a, b, c, d, e) = values
-    val data = WellData(holeSize = a, mudWeight = b, holeMd = c, sidpp = d)
-    val typed = mapOf(CellRef("Kick Tolerance", "C5") to CellValue.Num(e), CellRef("Hydraulics", "C4") to CellValue.Num(values[5]))
+private fun savedWell(values: List<Double>): Answer {
+    val next = values.iterator()
+    fun d() = next.next()
+    fun maybe() = d().takeIf { it.toRawBits() and 1L == 0L }
+    val data = WellData(
+        holeSize = d(), mudWeight = d(), holeMd = d(), holeTvd = d(), casingOd = d(), casingId = d(), shoeMd = d(), shoeTvd = d(),
+        inclination = d(), breakpoints = List(4) { Breakpoint(maybe(), maybe()) },
+        sidpp = d(), sicp = d(), pitGain = d(), lotEmw = d(), lotMudWeight = d(),
+        linerTopMd = d(), linerTopTvd = d(), parentId = d(), parentTopMd = d(), parentTopTvd = d(), parentShoeMd = d(),
+        parentShoeTvd = d(), outerId = d(), outerShoeMd = d(), outerShoeTvd = d(),
+        pumps = List(3) { Pump(5, PumpAction.SINGLE, d(), d(), d(), d()) },
+        scrRows = List(3) { ScrRow(d(), List(3) { d() }) },
+        desiredSpm = d(), drillingSpm = d(), requiredGpm = d(), yieldPoint = d(), lossRateBph = d(),
+        fann600 = d(), fann300 = d(), fann6 = d(), fann3 = d(),
+        string = List(7) { Tubular(it + 1L, TubularType.entries[it], d(), d(), d(), d(), d()) },
+        blockWeight = d(), bitFlowRate = d(), nozzles = List(3) { NozzleGroup(it + 1, d()) }, nozzleSlots = List(12) { maybe() },
+        pumpOpenArea = d(), pickUpWeight = d(), slackOffWeight = d(), jarFriction = d(), upLatch = d(), downLatch = d(), drag = d(),
+        bsrLargeOd = d(), bsrLargeId = d(), bsrSmallOd = d(), bsrSmallId = d(), coriolisIn = d(), coriolisOut = d(),
+        tvdSurveyMd = d(), tvdSurveyInc = d(), tvdSurveyTvd = d(), tvdTargetMd = d(),
+        mdSurveyMd = d(), mdSurveyInc = d(), mdSurveyTvd = d(), mdTargetTvd = d(),
+    )
+    val typed = (5..9).associate { CellRef("Kick Tolerance", "C$it") to CellValue.Num(d()) }
     val saved = WellsJson.encode(Wells.single(data, typed))
-    val back = requireNotNull(WellsJson.decode(saved)).active
-    val read = listOf(back.data.holeSize, back.data.mudWeight, back.data.holeMd, back.data.sidpp) +
-        typed.keys.map { (back.inputs[it] as CellValue.Num).v }
-    val well = Json.parseToJsonElement(saved).jsonObject.getValue("wells").jsonArray[0].jsonObject
-    val dataJson = well.getValue("data").jsonObject
-    val inputsJson = well.getValue("inputs").jsonObject
-    val text = listOf("holeSize", "mudWeight", "holeMd", "sidpp").map { dataJson.getValue(it).jsonPrimitive.content } +
-        typed.keys.map { inputsJson.getValue("${it.sheet}!${it.addr}").jsonPrimitive.content }
-    return Answer(read.joinToString(" ") { hex(it) }, text.joinToString(" "))
+    val back = WellsJson.decode(saved)?.active
+    val same = back != null && back.data == data && back.inputs == typed
+    return Answer(saved.replace(",", ",\n") + "\nreads back " + (if (same) "as the same well" else "different"))
 }
+
+/** How many doubles [savedWell] takes. */
+const val SAVED_WELL_DOUBLES = 143
 
 // The screen's number formats, as the shared ui module writes them (ui/.../components/Format.kt and
 // screens/SheetScreen.kt on the iPhone branch, app/.../Format.kt and SheetScreen.kt on Android).

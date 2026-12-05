@@ -46,9 +46,9 @@ fun main(args: Array<String>) {
     }
     val replays = Golden.replay { name -> File(dir, name).takeIf { it.exists() }?.readText() }
     replays.forEach { println("JVM " + it.summary) }
-    val failed = replays.filter { !it.passed || it.bitsOnly > 0 }
+    val failed = replays.filter { it.cases == 0 || it.counts.isNotEmpty() }
     if (failed.isNotEmpty()) {
-        System.err.println("The JVM does not read back its own golden files:\n" + failed.flatMap { it.examples + it.bitsExamples }.joinToString("\n"))
+        System.err.println("The JVM does not read back its own golden files:\n" + failed.flatMap { it.failing + it.reported }.joinToString("\n"))
         exitProcess(1)
     }
 }
@@ -93,7 +93,8 @@ private fun cases(group: String, r: SplittableRandom): List<List<String>> = when
     "kotlin.math" -> listOf("pow", "sqrt", "sin", "cos", "tan", "ln", "log10").flatMap { f ->
         listOf("realistic", "full").flatMap { domain -> List(CASES) { r.mathCase(f, domain) } }
     }
-    "WellsJson" -> List(CASES) { List(6) { hex(r.nextFiniteDouble()) } }
+    "DoubleText" -> (doubles(r) + powersOfTwo() + List(CASES) { r.wellDouble() }).map { listOf(hex(it)) }
+    "WellsJson" -> List(SAVED_WELLS) { List(SAVED_WELL_DOUBLES) { hex(r.wellDouble()) } }
     else -> error("no cases for golden group $group")
 }
 
@@ -146,6 +147,22 @@ private fun SplittableRandom.mathCase(f: String, domain: String): List<String> {
     }
     return listOf(f, domain, hex(x), hex(y))
 }
+
+/** How many whole wells the WellsJson group saves, each with [SAVED_WELL_DOUBLES] doubles. */
+private const val SAVED_WELLS = 1_000
+
+/** A value for a saved well: any double, a whole number past 2^53 (where Kotlin/Native's toString goes wrong), or a usual size. */
+private fun SplittableRandom.wellDouble(): Double = when (nextInt(3)) {
+    0 -> nextFiniteDouble()
+    1 -> nextLong().toDouble()
+    else -> nextDouble(0.0, 20_000.0)
+}
+
+/** Every power of two and its two neighbours, both signs. */
+private fun powersOfTwo(): List<Double> = (-1074..1023).flatMap { e ->
+    val p = Math.pow(2.0, e.toDouble())
+    listOf(p, Math.nextUp(p), Math.nextDown(p))
+}.let { it + it.map { d -> -d } }
 
 /** The doubles where rounding and printing go wrong first, then random ones, [CASES] in all. */
 private fun doubles(r: SplittableRandom): List<Double> = TARGETED_DOUBLES + List(CASES - TARGETED_DOUBLES.size) { r.nextFiniteDouble() }
