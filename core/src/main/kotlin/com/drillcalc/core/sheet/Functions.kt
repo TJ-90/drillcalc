@@ -1,11 +1,11 @@
 package com.drillcalc.core.sheet
 
+import com.drillcalc.core.Rounding
 import com.drillcalc.core.sheet.CellValue.Blank
 import com.drillcalc.core.sheet.CellValue.Bool
 import com.drillcalc.core.sheet.CellValue.Err
 import com.drillcalc.core.sheet.CellValue.Num
 import com.drillcalc.core.sheet.CellValue.Text
-import java.math.RoundingMode
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -87,8 +87,8 @@ internal val FUNCTIONS: Map<String, Fn> = HashMap<String, Fn>().apply {
             else -> num(ln(x) / ln(base))
         }
     }
-    elementwise("ROUND") { a -> num(roundExcel(toNum(a[0]), toInt(a.getOrElse(1) { Blank }), RoundingMode.HALF_UP)) }
-    elementwise("ROUNDUP") { a -> num(roundExcel(toNum(a[0]), toInt(a.getOrElse(1) { Blank }), RoundingMode.UP)) }
+    elementwise("ROUND") { a -> num(roundExcel(toNum(a[0]), toInt(a.getOrElse(1) { Blank }), Rounding.HALF_UP)) }
+    elementwise("ROUNDUP") { a -> num(roundExcel(toNum(a[0]), toInt(a.getOrElse(1) { Blank }), Rounding.UP)) }
     elementwise("MOD") { a ->
         val n = toNum(a[0])
         val d = toNum(a[1])
