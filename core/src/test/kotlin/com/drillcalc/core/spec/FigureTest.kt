@@ -1,10 +1,10 @@
 package com.drillcalc.core.spec
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The figures exported from the workbook's own drawings. */
 class FigureTest {
@@ -35,7 +35,7 @@ class FigureTest {
             Regex("^Dimension ([A-Z])$").find(out.label)?.groupValues?.get(1)?.let { letter -> Triple(out.cell, letter, out.cell.dropWhile { it.isLetter() }.toInt()) }
         }
         assertTrue(rows.size >= flange.keys.size)
-        rows.forEach { (cell, letter, row) -> assertEquals("$cell is labelled $letter", flange.keys[letter], row) }
+        rows.forEach { (cell, letter, row) -> assertEquals(flange.keys[letter], row, "$cell is labelled $letter") }
     }
 
     @Test
@@ -52,13 +52,13 @@ class FigureTest {
         assertTrue(flange.width > 100 && flange.height > 100)
         assertTrue(flange.lines.size > 40)
         flange.lines.forEach { l ->
-            assertTrue("$l", listOf(l.x1, l.x2).all { it in 0.0..flange.width } && listOf(l.y1, l.y2).all { it in 0.0..flange.height })
-            assertTrue("$l has no length", l.x1 != l.x2 || l.y1 != l.y2)
-            assertTrue(l.color, Regex("^[0-9A-F]{6}$").matches(l.color))
+            assertTrue(listOf(l.x1, l.x2).all { it in 0.0..flange.width } && listOf(l.y1, l.y2).all { it in 0.0..flange.height }, "$l")
+            assertTrue(l.x1 != l.x2 || l.y1 != l.y2, "$l has no length")
+            assertTrue(Regex("^[0-9A-F]{6}$").matches(l.color), l.color)
         }
         flange.boxes.forEach { b ->
-            assertTrue("$b", b.x >= 0 && b.y >= 0 && b.x + b.w <= flange.width && b.y + b.h <= flange.height && b.w > 0 && b.h > 0)
-            assertTrue("$b draws nothing", b.fill != null || b.stroke != null || b.text != null)
+            assertTrue(b.x >= 0 && b.y >= 0 && b.x + b.w <= flange.width && b.y + b.h <= flange.height && b.w > 0 && b.h > 0, "$b")
+            assertTrue(b.fill != null || b.stroke != null || b.text != null, "$b draws nothing")
         }
         // A dimension line carries an arrowhead at each end, and the figure has several.
         assertTrue(flange.lines.count { it.start && it.end } >= 5)
@@ -67,7 +67,7 @@ class FigureTest {
     @Test
     fun aSpecsFigureItemResolvesAndAnUnknownNameGivesNone() {
         for (spec in SheetSpecs.all) for (item in spec.sections.flatMap { it.items }.filterIsInstance<FigureRef>()) {
-            assertNotNull("${spec.id}: no figure named ${item.name}", item.figure())
+            assertNotNull(item.figure(), "${spec.id}: no figure named ${item.name}")
         }
         assertNull(Figures.byName("no-such-figure"))
         assertEquals(flange, FigureRef("flange-slide-rule").figure())

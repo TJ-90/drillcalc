@@ -4,9 +4,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * The engine must reproduce the workbook recalculated with changed inputs (core/src/test/resources/.../workbook-scenarios,
@@ -65,9 +65,9 @@ class WorkbookScenarioTest {
             lines.forEach { report.append(it).append('\n') }
         }
         println(report)
-        assertTrue("excused cells that now match (remove them from exceptions.json): $stale", stale.isEmpty())
+        assertTrue(stale.isEmpty(), "excused cells that now match (remove them from exceptions.json): $stale")
         val unknown = excused.keys - usedExcuses
-        assertTrue("exceptions.json names cells no scenario checks: $unknown", unknown.isEmpty())
+        assertTrue(unknown.isEmpty(), "exceptions.json names cells no scenario checks: $unknown")
         if (bad > 0) fail("$bad cells differ from the recalculated workbook:\n$report")
     }
 }

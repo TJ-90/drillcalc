@@ -2,11 +2,11 @@ package com.drillcalc.core.spec
 
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Result colours, sections that show for one case only, and working that is folded away. */
 class ToneTest {
