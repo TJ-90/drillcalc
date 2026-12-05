@@ -213,4 +213,32 @@ class WellsTest {
         val wells = WellsJson.load("garbage", WellDataJson.encode(edited), null)
         assertEquals(edited, wells.active.data)
     }
+
+    /**
+     * The exact text earlier versions saved for a well of awkward numbers (written by the encoder at 719736e). Saved
+     * wells on Android must read the same, and the iPhone, which runs this test too, must write what Android writes.
+     */
+    @Test
+    fun aWellIsSavedAsEarlierVersionsSavedIt() {
+        val data = WellData(
+            holeSize = 9.999999999999999E22, mudWeight = 1.0E-5, holeMd = 18446744073709551616.0, holeTvd = -0.0,
+            casingId = 0.30000000000000004, shoeMd = 1.0E7, shoeTvd = 0.001, casingGrade = "N-80 \"Q\" é",
+        )
+        val inputs = mapOf(
+            CellRef("Kick Tolerance", "D7") to CellValue.Num(-0.0),
+            CellRef("Kick Tolerance", "D8") to CellValue.Num(1.0E7),
+            CellRef("Kick Tolerance", "D9") to CellValue.Num(0.001),
+            CellRef("Kick Tolerance", "D10") to CellValue.Num(18446744073709551616.0),
+            CellRef("Kick Tolerance", "D11") to CellValue.Text("12.5"),
+        )
+        val text = WellsJson.encode(Wells.single(data, inputs))
+        assertEquals(SAVED_BY_EARLIER_VERSIONS, text)
+        val back = WellsJson.decode(text)!!.active
+        assertEquals(data, back.data)
+        assertEquals(inputs, back.inputs)
+    }
+
+    private companion object {
+        const val SAVED_BY_EARLIER_VERSIONS = """{"active":"w1","wells":[{"id":"w1","name":"Well 1","data":{"holeSize":9.999999999999999E22,"mudWeight":1.0E-5,"holeMd":1.8446744073709552E19,"holeTvd":-0.0,"casingOd":18.625,"casingGrade":"N-80 \"Q\" é","casingId":0.30000000000000004,"shoeMd":1.0E7,"shoeTvd":0.001,"mudType":"OBM","inclination":0.0,"wellType":"VERTICAL","breakpoints":[{"md":null,"tvd":null},{"md":null,"tvd":null},{"md":null,"tvd":null},{"md":null,"tvd":null}],"sidpp":730.0,"sicp":2600.0,"pitGain":0.0,"lotEmw":16.5,"lotMudWeight":9.5,"config":"CASING_TO_SURFACE","linerTopMd":0.0,"linerTopTvd":0.0,"parentId":0.0,"parentTopMd":0.0,"parentTopTvd":0.0,"parentShoeMd":0.0,"parentShoeTvd":0.0,"outerId":0.0,"outerShoeMd":0.0,"outerShoeTvd":0.0,"pumps":[{"pistons":5,"action":"SINGLE","liner":5.5,"rod":0.0,"stroke":12.0,"efficiency":0.97},{"pistons":5,"action":"SINGLE","liner":5.5,"rod":0.0,"stroke":12.0,"efficiency":0.97},{"pistons":5,"action":"SINGLE","liner":5.5,"rod":0.0,"stroke":12.0,"efficiency":0.97}],"killPump":2,"scrRows":[{"spm":20.0,"pressures":[310.0,310.0,305.0]},{"spm":30.0,"pressures":[450.0,460.0,460.0]},{"spm":40.0,"pressures":[642.0,635.0,630.0]}],"killScr":1,"desiredSpm":50.0,"desiredPump":2,"desiredBaseScr":1,"drillingSpm":151.0,"requiredGpm":1100.0,"yieldPoint":11.0,"lossRateBph":0.0,"fann600":55.0,"fann300":34.0,"fann6":7.0,"fann3":6.0,"string":[{"id":1,"type":"DP","od":5.5,"ppf":24.7,"length":0.0,"capacity":0.0208,"tensile":703.0},{"id":2,"type":"HWDP","od":5.5,"ppf":91.75,"length":94.8,"capacity":0.0155,"tensile":1455.0},{"id":3,"type":"HWDP","od":6.625,"ppf":74.14,"length":96.36,"capacity":0.0197,"tensile":1671.0},{"id":4,"type":"DC","od":8.25,"ppf":154.96,"length":95.64999999999999,"capacity":0.00761,"tensile":0.0},{"id":5,"type":"JAR","od":8.25,"ppf":234.39,"length":18.04,"capacity":0.0076,"tensile":1816.0},{"id":6,"type":"DC","od":8.25,"ppf":154.96,"length":92.87,"capacity":0.0076,"tensile":1816.0},{"id":7,"type":"DC","od":10.0,"ppf":234.39,"length":343.02,"capacity":0.0088,"tensile":3143.0}],"blockWeight":70.0,"bitFlowRate":900.0,"nozzles":[{"count":9,"size32":16.0}],"nozzleSlots":null,"pumpOpenArea":30.7,"jarWithCirculation":true,"pickUpWeight":300.0,"slackOffWeight":300.0,"jarFriction":10.0,"upLatch":100.0,"downLatch":45.0,"drag":0.0,"bsrLargeOd":14.0,"bsrLargeId":3.5,"bsrSmallOd":5.5,"bsrSmallId":4.0,"coriolisIn":900.0,"coriolisOut":875.0,"tvdSurveyMd":11852.0,"tvdSurveyInc":21.08,"tvdSurveyTvd":11707.35,"tvdTargetMd":11894.0,"mdSurveyMd":11245.0,"mdSurveyInc":20.9,"mdSurveyTvd":11140.96,"mdTargetTvd":11230.0},"inputs":{"Kick Tolerance!D7":-0.0,"Kick Tolerance!D8":1.0E7,"Kick Tolerance!D9":0.001,"Kick Tolerance!D10":1.8446744073709552E19,"Kick Tolerance!D11":"12.5"}}]}"""
+    }
 }

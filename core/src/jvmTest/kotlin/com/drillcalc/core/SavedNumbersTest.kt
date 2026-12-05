@@ -27,7 +27,8 @@ class SavedNumbersTest {
         val doubles = mutableListOf<String>()
         // Every element of every class a well saves, lists and nullable values included; a class is entered once per path.
         fun walk(d: SerialDescriptor, path: String, classes: Set<String>) {
-            if (d.kind == PrimitiveKind.DOUBLE) doubles += "$path ${d.serialName}"
+            // A Float would go through the platform's own toString, which the iPhone gets wrong for doubles too.
+            if (d.kind == PrimitiveKind.DOUBLE || d.kind == PrimitiveKind.FLOAT) doubles += "$path ${d.serialName}"
             if (d.kind == StructureKind.CLASS && d.serialName in classes) return
             for (i in 0 until d.elementsCount) walk(d.getElementDescriptor(i), "$path.${d.getElementName(i)}", classes + d.serialName)
         }
