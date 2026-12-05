@@ -15,6 +15,7 @@ class GoldenReplayTest {
         val replays = Golden.replay { name -> resourceText("${Golden.DIR}/$name") }
         for (r in replays) {
             println(r.summary)
+            r.byKey?.let { println("  $it") }
             if (r.bitsExamples.isNotEmpty()) println(r.bitsExamples.joinToString("\n") { "  $it" })
         }
         val failed = replays.filter { !it.passed }
