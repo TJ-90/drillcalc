@@ -1,0 +1,42 @@
+# The Xcode project is generated from this file by XcodeGen (see .github/workflows/ios.yml) and is not committed.
+name: DrillCalc
+
+options:
+  bundleIdPrefix: com.drillcalc
+  deploymentTarget:
+    iOS: "15.0"
+
+targets:
+  DrillCalc:
+    type: application
+    platform: iOS
+    sources:
+      - path: DrillCalc
+        excludes: ["Info.plist"]
+      # The engine reads the workbook, the specs and the figures from com/drillcalc/core/... in the bundle.
+      - path: ../core/src/main/resources/com
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.drillcalc.app
+        PRODUCT_NAME: DrillCalc
+        INFOPLIST_FILE: DrillCalc/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        # CI passes the run number: MARKETING_VERSION=1.1.<run> CURRENT_PROJECT_VERSION=<run>.
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        # The build script runs Gradle, which reads and writes outside the target's declared inputs.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        # The Kotlin framework has an arm64 simulator slice only.
+        EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+        FRAMEWORK_SEARCH_PATHS: "$(SRCROOT)/../ui/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: ["$(inherited)", "-framework", "DrillCalcUI"]
+    preBuildScripts:
+      - name: Build the Kotlin framework
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :ui:embedAndSignAppleFrameworkForXcode
