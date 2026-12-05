@@ -3,14 +3,13 @@ package com.drillcalc.core.golden
 import com.drillcalc.core.SEED
 import com.drillcalc.core.TARGETED_DOUBLES
 import com.drillcalc.core.nextFiniteDouble
-import com.drillcalc.core.resourceText
 import com.drillcalc.core.sheet.Workbook
 import com.drillcalc.core.spec.SheetSpecs
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.math.BigDecimal
 import java.util.SplittableRandom
@@ -87,42 +86,65 @@ private fun cases(group: String, r: SplittableRandom): List<List<String>> = when
         }.let { listOf(hex(it)) }
     }
     "ExcelTime.textToSerial" -> List(CASES) { listOf(r.dateText()) }
-    "String.toDouble" -> (workbookNumbers() + generateSequence { r.decimalText() }.filter { significantDigits(it) <= 17 }.take(CASES))
-        .map { listOf(it) }
+    "String.toDouble" -> generateSequence { r.decimalText() }.filter { significantDigits(it) <= 17 }.take(CASES).map { listOf(it) }.toList()
+    "String.toDouble.resources" -> resourceNumbers().map { listOf(it) }
     "String.toDouble.long" -> generateSequence { r.decimalText() }.filter { significantDigits(it) > 17 }.take(CASES).map { listOf(it) }.toList()
     "Double.toString" -> doubles(r).map { listOf(hex(it)) }
-    "kotlin.math" -> List(CASES) { r.mathCase() }
+    "kotlin.math" -> listOf("pow", "sqrt", "sin", "cos", "tan", "ln", "log10").flatMap { f ->
+        listOf("realistic", "full").flatMap { domain -> List(CASES) { r.mathCase(f, domain) } }
+    }
     "WellsJson" -> List(CASES) { List(6) { hex(r.nextFiniteDouble()) } }
     else -> error("no cases for golden group $group")
 }
 
-/** Every number the bundled workbook holds, as the text Workbook reads it from. */
-private fun workbookNumbers(): List<String> {
-    val dir = "com/drillcalc/core/workbook"
-    fun read(name: String) = Json.parseToJsonElement(requireNotNull(resourceText("$dir/$name")) { "missing $name" }).jsonObject
-    return read("index.json").getValue("sheets").jsonArray.flatMap { sheet ->
-        read(sheet.jsonObject.getValue("slug").jsonPrimitive.content + ".json").getValue("v").jsonObject.values
-            .filterIsInstance<JsonPrimitive>().filter { !it.isString && it.content != "true" && it.content != "false" }.map { it.content }
-    }.distinct()
+/**
+ * Every number literal in the engine's resources and test resources (workbook, specs, figures, string_data.csv,
+ * workbook-expected, workbook-scenarios), as the text the engine or a test reads with String.toDouble.
+ */
+private fun resourceNumbers(): List<String> {
+    val roots = listOf("/com/drillcalc/core/specs/index.json", "/com/drillcalc/core/workbook-scenarios/index.json")
+        .map { File(requireNotNull(object {}.javaClass.getResource(it)) { "missing $it" }.toURI()).parentFile.parentFile }
+    val out = LinkedHashSet<String>()
+    fun collect(e: JsonElement) {
+        when (e) {
+            is JsonObject -> e.values.forEach(::collect)
+            is JsonArray -> e.forEach(::collect)
+            is JsonPrimitive -> if (!e.isString && e.content != "true" && e.content != "false" && e.content != "null") out += e.content
+        }
+    }
+    val number = Regex("""[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?""")
+    for (root in roots) root.walkTopDown().filter { it.isFile }.sortedBy { it.path }.forEach { f ->
+        when (f.extension) {
+            "json" -> collect(Json.parseToJsonElement(f.readText()))
+            "csv" -> f.readLines().drop(1).flatMap { it.split(',') }.map { it.trim() }.filter { number.matches(it) }.forEach { out += it }
+        }
+    }
+    return out.toList()
 }
 
 /** Digits from the first non-zero one to the last, so "0.000120" has two. */
 private fun significantDigits(s: String): Int = s.substringBefore('e').substringBefore('E').filter { it in '0'..'9' }.trim('0').length
 
-/** A call of a kotlin.math function the engine makes, with arguments a well puts to it and random ones. */
-private fun SplittableRandom.mathCase(): List<String> {
-    val f = pick("pow", "sqrt", "sin", "cos", "tan", "log10", "ln")
-    val x = when (f) {
-        "pow" -> if (nextBoolean()) nextDouble(0.0, 100_000.0) else kotlin.math.abs(nextFiniteDouble())
-        "sin", "cos", "tan" -> if (nextBoolean()) nextDouble(0.0, 360.0) * Math.PI / 180 else nextFiniteDouble()
-        else -> if (nextBoolean()) nextDouble(0.0, 100_000.0) else kotlin.math.abs(nextFiniteDouble())
+/**
+ * A call of kotlin.math function [f]. "realistic": arguments a well puts to it (lengths and pressures up to 1e5,
+ * angles in degrees turned into radians as RADIANS does, the exponents the workbook writes after ^, a power-law n).
+ * "full": any finite double (its size for sqrt, ln and log10, which have no negative domain).
+ */
+private fun SplittableRandom.mathCase(f: String, domain: String): List<String> {
+    val realistic = domain == "realistic"
+    val x = when {
+        f in setOf("sin", "cos", "tan") -> if (realistic) nextDouble(0.0, 360.0) * Math.PI / 180 else nextFiniteDouble()
+        f in setOf("ln", "log10") -> if (realistic) Math.pow(10.0, nextDouble(-6.0, 8.0)) else kotlin.math.abs(nextFiniteDouble())
+        realistic -> if (nextInt(4) == 0) nextDouble(0.0, 10.0) else nextDouble(0.0, 100_000.0)
+        else -> kotlin.math.abs(nextFiniteDouble())
     }
-    val y = when (nextInt(4)) {
-        0 -> listOf(2.0, 3.0, 0.5, 1.0 / 3, 1.5, 0.75, -1.0, -2.0, 4.0, 0.25)[nextInt(10)]
-        1 -> nextInt(-6, 7).toDouble()
-        else -> nextDouble(-4.0, 4.0)
+    if (f != "pow") return listOf(f, domain, hex(x))
+    val y = when {
+        !realistic -> if (nextBoolean()) nextDouble(-10.0, 10.0) else nextFiniteDouble()
+        nextInt(3) > 0 -> listOf(2.0, 2.0, 2.0, 3.0, 4.0, 0.5, 0.6, 0.75, 1.75, 1.8)[nextInt(10)]
+        else -> nextDouble(0.1, 1.0)
     }
-    return if (f == "pow") listOf(f, hex(x), hex(y)) else listOf(f, hex(x))
+    return listOf(f, domain, hex(x), hex(y))
 }
 
 /** The doubles where rounding and printing go wrong first, then random ones, [CASES] in all. */
