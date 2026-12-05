@@ -218,3 +218,52 @@ jobs:
           plutil -p "$app/Info.plist" | grep -A12 CFBundleIcons
           plutil -p "$app/Info.plist" | grep -q AppIcon || { echo "::error::Info.plist does not name the app icon"; exit 1; }
           unzip -l build/ipa/DrillCalc-unsigned.ipa | grep -E 'Assets.car|Info.plist'
+
+      # The report's PDF, drawn by the iPhone's own code on a simulator. The test writes the PDFs to
+      # /tmp/drillcalc-report-pdfs; they become pictures below, to look at.
+      - name: Test the report PDF on the iOS simulator
+        run: |
+          udid=$(xcrun simctl list devices available iPhone | grep -m1 -oE '[0-9A-F]{8}-([0-9A-F]{4}-){3}[0-9A-F]{12}')
+          xcrun simctl shutdown all 2>/dev/null || true
+          mkdir -p /tmp/drillcalc-report-pdfs
+          ./gradlew :ui:iosSimulatorArm64Test -PiosSimulator="$udid" --stacktrace 2>&1 | tee ios-pdf-test.log; exit ${PIPESTATUS[0]}
+
+      - name: Count the PDF tests run
+        if: always()
+        run: |
+          dir=ui/build/test-results/iosSimulatorArm64Test
+          [ -d "$dir" ] || { echo "::error::No iOS test results for the report PDF"; exit 1; }
+          python3 - "$dir" <<'EOF'
+          import sys, pathlib, re, xml.etree.ElementTree as ET
+          tests = failures = errors = skipped = 0
+          for f in pathlib.Path(sys.argv[1]).glob("*.xml"):
+              s = ET.parse(f).getroot()
+              tests += int(s.get("tests", 0)); failures += int(s.get("failures", 0))
+              errors += int(s.get("errors", 0)); skipped += int(s.get("skipped", 0))
+              for line in re.findall(r"REPORT-PDF .*", ET.tostring(s, encoding="unicode")):
+                  print(line)
+          print(f"report PDF on the iOS simulator: {tests} tests, {failures} failures, {errors} errors, {skipped} skipped")
+          if tests == 0:
+              print("::error::The iOS test task ran no tests")
+              sys.exit(1)
+          EOF
+
+      - name: Turn the PDF pages into pictures
+        if: always()
+        run: swift tools/ios/pdf-pages.swift /tmp/drillcalc-report-pdfs build/ios-report-pages
+
+      - name: Upload the report pages
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ios-report-pages
+          path: |
+            build/ios-report-pages/*.png
+            /tmp/drillcalc-report-pdfs/*.pdf
+          if-no-files-found: ignore
+
+      - name: Report PDF test failures
+        if: failure()
+        run: |
+          [ -f ios-pdf-test.log ] || exit 0
+          grep -E '^e: |FAILED|AssertionError|What went wrong' -A 12 ios-pdf-test.log | head -120 || true

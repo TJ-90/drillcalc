@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -37,6 +38,9 @@ kotlin {
             implementation(compose.ui)
             implementation(libs.jetbrains.lifecycle.viewmodel)
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
@@ -56,4 +60,17 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+// An iOS test binary reads resources from its own folder (NSBundle.mainBundle), so the engine's resource tree goes
+// beside it, as it goes into the app bundle (see core/build.gradle.kts).
+val iosTestResources = tasks.register<Copy>("copyIosSimulatorArm64TestResources") {
+    dependsOn("linkDebugTestIosSimulatorArm64")
+    from(project(":core").file("src/main/resources"))
+    into(layout.buildDirectory.dir("bin/iosSimulatorArm64/debugTest"))
+}
+
+tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    dependsOn(iosTestResources)
+    providers.gradleProperty("iosSimulator").orNull?.let { device.set(it) }
 }
