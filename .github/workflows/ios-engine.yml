@@ -1,0 +1,83 @@
+name: Engine on iOS
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+# Read-only, and no job here names a secret: it only builds and runs the engine's tests.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The engine's own tests, the same classes the JVM runs, compiled by Kotlin/Native and run on an iPhone simulator.
+  test:
+    name: Test engine on the iOS simulator
+    runs-on: macos-15
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+
+      - name: Show Xcode and the simulators
+        run: |
+          xcodebuild -version
+          ls -d /Applications/Xcode*.app
+          xcrun simctl list devices available
+
+      # The newest iOS runtime's first iPhone, by its id: a name alone can match one phone in several runtimes.
+      - name: Choose a simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          runtimes = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in runtimes if ".iOS-" in k), key=lambda k: [int(p) for p in k.rsplit(".iOS-", 1)[1].split("-")])
+          phones = [d for d in runtimes[ios[-1]] if d["name"].startswith("iPhone")]
+          print(phones[0]["udid"])
+          print(ios[-1], phones[0]["name"], file=sys.stderr)
+          ')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Test calculation engine on the iOS simulator
+        env:
+          SIMULATOR: ${{ steps.sim.outputs.udid }}
+        run: ./gradlew -PcoreOnly :core:iosSimulatorArm64Test -PiosSimulator="$SIMULATOR" --stacktrace 2>&1 | tee ios-test.log; exit ${PIPESTATUS[0]}
+
+      - name: Count the tests run
+        if: always()
+        run: |
+          dir=core/build/test-results/iosSimulatorArm64Test
+          [ -d "$dir" ] || { echo "no test results"; exit 0; }
+          python3 - "$dir" <<'EOF'
+          import sys, pathlib, xml.etree.ElementTree as ET
+          tests = failures = errors = skipped = 0
+          for f in pathlib.Path(sys.argv[1]).glob("*.xml"):
+              s = ET.parse(f).getroot()
+              tests += int(s.get("tests", 0)); failures += int(s.get("failures", 0))
+              errors += int(s.get("errors", 0)); skipped += int(s.get("skipped", 0))
+          print(f"iOS simulator: {tests} tests, {failures} failures, {errors} errors, {skipped} skipped")
+          EOF
+
+      - name: Report failures
+        if: failure()
+        run: |
+          [ -f ios-test.log ] || exit 0
+          grep -E '^e: |FAILED|AssertionError|What went wrong' -A 12 ios-test.log | head -120 || true
