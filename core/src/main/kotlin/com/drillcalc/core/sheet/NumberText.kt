@@ -1,16 +1,18 @@
 package com.drillcalc.core.sheet
 
-import java.math.BigDecimal
-import java.math.MathContext
-import java.math.RoundingMode
+import com.drillcalc.core.Dec
+import com.drillcalc.core.Rounding
 import kotlin.math.abs
 
 /** Excel keeps 15 significant digits: the decimal value Excel shows, rounds and formats for [d]. */
-internal fun excelDecimal(d: Double): BigDecimal = BigDecimal(d).round(MathContext(15, RoundingMode.HALF_UP))
+internal fun excelDecimal(d: Double): Dec = Dec.exact(d).round(15, Rounding.HALF_UP)
 
 /** ROUND / ROUNDUP: rounding applies to the 15-digit decimal, so ROUND(1.005, 2) is 1.01 as in Excel. */
-internal fun roundExcel(d: Double, digits: Int, mode: RoundingMode): Double =
-    excelDecimal(d).setScale(digits, mode).toDouble()
+internal fun roundExcel(d: Double, digits: Int, mode: Rounding): Double {
+    val x = excelDecimal(d)
+    // More places than the number has change nothing but the zeros written after it.
+    return (if (digits >= x.scale) x else x.setScale(digits, mode)).toDouble()
+}
 
 private val NUMBER_TEXT = Regex("""[+-]?(\d+(,\d{3})*(\.\d*)?|\.\d+)([eE][+-]?\d+)?""")
 
@@ -35,8 +37,8 @@ internal fun parseNumber(s: String): Double? {
 internal fun generalText(d: Double): String {
     if (d == 0.0) return "0"
     val bd = excelDecimal(abs(d)).stripTrailingZeros()
-    val digits = bd.unscaledValue().toString()
-    val exp = digits.length - 1 - bd.scale()
+    val digits = bd.digits
+    val exp = digits.length - 1 - bd.scale
     val body = when {
         exp < 0 -> ("0." + "0".repeat(-exp - 1) + digits).let { if (it.length > 20) scientific(digits, exp) else it }
         exp > 19 -> scientific(digits, exp)
@@ -124,15 +126,15 @@ private fun formatSection(section: String, v: Double): String? {
     return "$prefix$digits$suffix"
 }
 
-private fun formatDecimal(value: BigDecimal, pattern: String): String? {
+private fun formatDecimal(value: Dec, pattern: String): String? {
     val intPattern = pattern.substringBefore('.')
     val fracPattern = if ('.' in pattern) pattern.substringAfter('.') else null
     if (intPattern.endsWith(",") || fracPattern?.any { it !in "0#?" } == true) return null
     val grouping = ',' in intPattern
     val intPlaces = intPattern.replace(",", "")
     val decimals = fracPattern?.length ?: 0
-    val rounded = value.setScale(decimals, RoundingMode.HALF_UP)
-    val whole = rounded.toBigInteger().toString()
+    val rounded = value.setScale(decimals, Rounding.HALF_UP)
+    val whole = rounded.integerText()
     var intText = (if (whole == "0") "" else whole).padStart(intPlaces.count { it == '0' }, '0')
     if ('?' in intPlaces) intText = intText.padStart(intPlaces.length, ' ')
     if (grouping) intText = intText.reversed().chunked(3).joinToString(",").reversed()
@@ -140,7 +142,7 @@ private fun formatDecimal(value: BigDecimal, pattern: String): String? {
     val frac = StringBuilder(rounded.toPlainString().substringAfter('.', ""))
     var k = frac.length - 1
     while (k >= 0 && frac[k] == '0' && fracPattern[k] != '0') {             // trailing zeros show only for '0'
-        if (fracPattern[k] == '?') frac.setCharAt(k, ' ') else frac.deleteCharAt(k)
+        if (fracPattern[k] == '?') frac[k] = ' ' else frac.deleteAt(k)
         k--
     }
     return "$intText.$frac"
@@ -148,16 +150,16 @@ private fun formatDecimal(value: BigDecimal, pattern: String): String? {
 
 private val FRACTION = Regex("""([#0?]*)(\s*)([#0?]+)/(\d+)""")
 
-private fun formatFraction(value: BigDecimal, pattern: String): String? {
+private fun formatFraction(value: Dec, pattern: String): String? {
     val m = FRACTION.matchEntire(pattern) ?: return null           // only fixed denominators ("# ??/16")
     val (intPattern, gap, numPattern, denText) = m.destructured
     val den = denText.toInt()
     if (den == 0) return null
-    var whole = value.setScale(0, RoundingMode.FLOOR).toBigInteger()
-    var num = (value - BigDecimal(whole)).multiply(BigDecimal(den)).setScale(0, RoundingMode.HALF_UP).toInt()
-    if (num == den) { whole += java.math.BigInteger.ONE; num = 0 }
-    if (intPattern.isEmpty()) { num += whole.toInt() * den; whole = java.math.BigInteger.ZERO }
-    val wholeText = (if (whole.signum() == 0) "" else whole.toString()).padStart(intPattern.count { it == '0' }, '0')
+    var whole = value.setScale(0, Rounding.FLOOR)
+    var num = ((value - whole) * den).setScale(0, Rounding.HALF_UP).intValue()
+    if (num == den) { whole += Dec.ONE; num = 0 }
+    if (intPattern.isEmpty()) { num += whole.intValue() * den; whole = Dec.ZERO }
+    val wholeText = (if (whole.isZero) "" else whole.integerText()).padStart(intPattern.count { it == '0' }, '0')
     val numText = num.toString().let {
         when {
             '?' in numPattern -> it.padStart(numPattern.length, ' ')

@@ -1,8 +1,5 @@
 package com.drillcalc.core
 
-import java.math.BigDecimal
-import java.math.RoundingMode
-
 /** Reading numbers as people type or paste them into an input box. */
 object NumberInput {
 
@@ -94,9 +91,9 @@ object NumberInput {
     /** "9 5/8", "5-1/2" or "7/8" starting at [first], as a decimal; null when the text there is not a fraction. */
     private fun fraction(text: String, first: Int): String? {
         val m = FRACTION.find(text, first)?.takeIf { it.range.first == first } ?: return null
-        val whole = m.groupValues[1].toBigDecimalOrNull() ?: BigDecimal.ZERO
-        val over = m.groupValues[3].toBigDecimalOrNull()?.takeIf { it.signum() != 0 } ?: return null
-        val part = m.groupValues[2].toBigDecimal().divide(over, 6, RoundingMode.HALF_UP)
+        val whole = m.groupValues[1].ifEmpty { "0" }.let(Dec::ofDigits)
+        val over = Dec.ofDigits(m.groupValues[3]).takeIf { !it.isZero } ?: return null
+        val part = Dec.ofDigits(m.groupValues[2]).divide(over, 6, Rounding.HALF_UP)
         val sign = if (text.substring(0, first).trimEnd().endsWith('-')) "-" else ""
         return sign + (whole + part).stripTrailingZeros().toPlainString()
     }
