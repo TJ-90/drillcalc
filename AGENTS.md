@@ -55,7 +55,10 @@ possible bug: a drilling engineer acts on what the screen shows.
   `1.1.<run number>`. The owner installs it with their own Apple ID (Sideloadly or AltStore); there is no Apple
   developer account and no signing secret. Job `ios-engine` runs the engine's tests on an iPhone simulator.
 - Branch builds use the app id `com.drillcalc.app.dev` and `app/dev.keystore`. Pushes to `main` publish a Release
-  named `1.1.<run number>`.
+  named `1.1.<run number>`. The Release holds the APK only; the iPhone `.ipa` of the same run is a download on the
+  run's Actions page, kept for 90 days.
+- Do not push to `main` while a build of `main` is running: a newer push cancels the running build, and the Release
+  it would have published is never made.
 - Releases are signed with the permanent key in the `DRILLCALC_KEYSTORE_*` secrets, by a CI job that does nothing
   else. CI fails when that key or the finished APK does not match `app/release-cert.sha256`. Never change that file
   or those secrets unless the owner asks: a different key stops every installed copy from updating. 1.1.41 is the
@@ -71,7 +74,10 @@ possible bug: a drilling engineer acts on what the screen shows.
 
 - Run after every change to `core/` or to a spec; do not ask for approval:
   `JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew -PcoreOnly :core:test`
-- `-PcoreOnly` skips `:app`, so the tests run without the Android SDK.
+- `-PcoreOnly` skips `:app` and `:ui`, so the tests run without the Android SDK. `:core:test` runs the JVM tests and
+  takes no filter; to run some, use `:core:jvmTest --tests '<class>'`.
+- The same tests run on an iPhone simulator in CI (job `ios-engine`, `:core:iosSimulatorArm64Test`). Do not run the
+  iOS targets locally: there is no Xcode here, and Kotlin/Native's toolchain needs several GB of disk.
 - `WorkbookParityTest` — every formula cell must equal the value saved in the workbook (Excel's, or
   LibreOffice's for a cell a fix moved until the workbook is next saved from Excel).
 - `WorkbookScenarioTest` — the engine against the workbook recalculated in LibreOffice with eleven sets of changed
@@ -80,6 +86,12 @@ possible bug: a drilling engineer acts on what the screen shows.
   JVM wrote for the same cases, and every formula cell what it gave within WorkbookParityTest's tolerance
   (`core/src/golden`; libm and raw-bit differences are reported, not failed); write the JVM's answers locally with
   `JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew -PcoreOnly :core:writeGolden` (into `core/build/golden`).
+- `DecMatchesBigDecimalTest`, `FormatMatchesJavaTest`, `DoubleTextMatchesJavaTest` (JVM only) — the engine's own
+  number code against the Java it replaced (`BigDecimal`, `String.format`, `java.time`, `Double.toString`), over
+  millions of fixed-seed values. The old code is kept verbatim in `core/src/jvmTest/.../oracle/Oracles.kt` as the
+  reference; a mismatch is a bug in the engine's code, never in the reference.
+- `SavedNumbersTest` (JVM only) — every double a well saves is written by `DoubleText`, and saved wells read back
+  exactly.
 - `WellDataCellsTest` — the Essentials engine and the workbook formulas must agree on INPUT DATA.
 - `SheetSpecsTest` — every bundled spec loads and evaluates; the balanced plug shows only the case the workbook
   marks valid.
@@ -93,9 +105,12 @@ possible bug: a drilling engineer acts on what the screen shows.
 - `CheckTest`, `PicksTest`, `ReportTest` — the warnings a sheet raises, the row a `pick` writes, and the report
   a sheet prints.
 - `KillSheetTest` — the kill sheet chosen for a well, the families of sheets, and favourites and recents.
-  `WellsTest` — saved wells, their JSON, and saved text that cannot be read.
+  `WellsTest` — saved wells, their JSON, and saved text that cannot be read. `aWellIsSavedAsEarlierVersionsSavedIt`
+  pins the exact text earlier versions saved; it runs on both phones.
 - `NumberInputTest` — typed keys, pasted text and the grouped text a box shows at rest.
-- CI runs the core tests, `validate.py --strict` and the validator's own tests before it builds the APK.
+- CI runs the core tests, `validate.py --strict` and the validator's own tests before it builds the APK. On a macOS
+  runner it runs the engine tests and `GoldenReplayTest` on an iPhone simulator, then builds the iPhone app, renders
+  three reports to PDF and screenshots the app (artifacts `ios-screenshots`, `ios-report-pages`).
 - After editing or adding a spec: `.venv/bin/python tools/sheetspec/validate.py --strict --write-index`
 - After editing the validator: `bash tools/sheetspec/tests/run.sh`
 - After changing `tools/workbook/fixes.py`: `.venv/bin/python tools/workbook/fix.py` (it runs the export), then
@@ -110,9 +125,13 @@ possible bug: a drilling engineer acts on what the screen shows.
   purpose; otherwise run `.venv/bin/python tools/workbook/export.py` to take Excel's recalculated values.
 - After adding or editing a scenario in `tools/workbook/scenarios.py`: run it and commit the regenerated
   `workbook-scenarios/` files in the same commit. A scenario that is defined but not in `index.json` is not tested.
-- `:app` cannot be compiled locally. Push, then read compile errors with `tools/ci/phone.sh`.
-- Check UI changes on a real device: `tools/ci/tour.sh <calculator-id> 3 out.png`, and
-  `tools/ci/crawl.sh <out-dir>` to open every sheet calculator and report crashes.
+- `:app`, `:ui` and the iPhone app cannot be compiled locally. Push, then read compile errors with
+  `tools/ci/phone.sh` or `gh run view <run-id> --log-failed`.
+- Check UI changes on both phones. Android, on the owner's phone: `tools/ci/tour.sh <calculator-id> 3 out.png`, and
+  `tools/ci/crawl.sh <out-dir>` to open every sheet calculator and report crashes. iPhone: download and look at the
+  run's `ios-screenshots` (Home light and dark, dark by the app's own setting, three calculators, a saved well); to
+  screenshot another calculator, add a `shot <name> <seconds> -open <calculator-id>` line to job `ios-app`. Haptics, the
+  share sheet, the number key bar and saving on background need a real iPhone.
 - After a change to a screen that scrolls, measure it before and after: `tools/ci/frames.sh home` and
   `tools/ci/frames.sh <calculator-id>`. The owner's phone runs at 120 Hz, so a frame has 8.3 ms.
 
@@ -155,7 +174,15 @@ possible bug: a drilling engineer acts on what the screen shows.
     shared-element modifiers (`LocalSharedEntry`), and a number's digits get their rolling layers only while it
     changes.
 - The PDF report holds what the screen shows and nothing else. Change what it says in `Reports.build`, which is
-  tested; `ReportPdf` only draws.
+  tested; `ReportPdf` only draws. The page layout is drawn twice, by `ReportPdf.kt` (Android) and `ReportPdf.ios.kt`
+  (iPhone): change both, and look at the `ios-report-pages` the CI run renders.
+- A screen change goes in `ui/src/commonMain` and reaches both phones. Something only one phone can do goes behind
+  a seam (an `expect` with an Android and an iPhone side, or a composition local that only one phone provides, as
+  `NumberKeyBar` does); never add `android.*` or `platform.*` imports to common code.
+- Numbers become text only through the engine's code: `NumberFormat`, `generalText`, `fmt*` in
+  `ui/components/Format.kt`, and `DoubleText` for anything saved. Never through `Double.toString`, `"$x"` or
+  `JsonPrimitive(aDouble)`: Kotlin/Native's `toString` drops digits (2^64 is written `1.844674407370955E19`, which
+  reads back as another number).
 - Commit one sheet spec per commit so a single sheet can be reverted.
 - Commit subject in the imperative, describing what changed for the user. No type prefixes.
 
@@ -186,10 +213,16 @@ possible bug: a drilling engineer acts on what the screen shows.
 - Do not change `NumberInput` without a test for the new case. Two rules must keep holding: the grouped text a
   box shows at rest (`6,892`) reads back as the same number, and a key that cannot extend the number changes
   nothing (a comma typed after `10.5` leaves `10.5`).
-- Do not add dependencies to `core/`. Do not use Android APIs in `core/`.
+- Do not add dependencies to `core/`. Common code (`core/src/main`, `ui/src/commonMain`) uses no Android, Java or
+  Apple API; platform code lives in `jvmMain`, `androidMain` or `iosMain`, behind a seam.
+- The iPhone and Android must show the same text for the same well. `GoldenReplayTest` holds that on every CI run;
+  never loosen it. Apple's maths library differs from Java's in the last bits of `pow`, `sin`, `cos`, `tan` and
+  `log`; the test reports those differences and fails only on what a user sees or saves. Engine-owned maths is the
+  owner's decision, not yet taken.
 - Engine changes need a test in `WorkbookEngineTest` that asserts the value Excel would give, derived from Excel's
   documented behaviour, not from the engine's own output.
-- `WellData` is persisted as JSON on users' phones, inside the saved wells (`wells_v1`, see `core/Wells.kt`). New
+- `WellData` is persisted as JSON on users' phones, inside the saved wells (`wells_v1`, see `core/Wells.kt`), in
+  SharedPreferences on Android and NSUserDefaults on the iPhone, under the same keys. New
   fields need defaults; do not rename or remove fields. Never write `wells_v1` before reading it: text that cannot
   be read is copied to `wells_v1_unreadable` first. The older keys `well_data_v1` and `sheet_inputs_v1` are read
   once to make "Well 1" and never written again.
