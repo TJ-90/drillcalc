@@ -17,10 +17,11 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
 import platform.CoreGraphics.CGPointMake
 import platform.CoreGraphics.CGRectMake
-import platform.CoreGraphics.kCGLineJoinRound
+import platform.CoreGraphics.CGLineJoin
 import platform.Foundation.NSData
 import platform.Foundation.NSMutableData
 import platform.Foundation.NSString
+import platform.Foundation.writeToFile
 import platform.UIKit.NSFontAttributeName
 import platform.UIKit.NSForegroundColorAttributeName
 import platform.UIKit.UIBezierPath
@@ -550,7 +551,7 @@ private class ReportPainter(private val report: Report, private val drawing: Boo
             val p = CGPointMake(px(x).toDouble(), py(v).toDouble())
             if (i == 0) path.moveToPoint(p) else path.addLineToPoint(p)
         }
-        path.lineJoinStyle = kCGLineJoinRound
+        path.lineJoinStyle = CGLineJoin.kCGLineJoinRound
         stroke(path, color, 1.5f)
     }
 
