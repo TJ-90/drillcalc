@@ -94,14 +94,12 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
-        optIn.add("androidx.compose.animation.ExperimentalSharedTransitionApi")
-        optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
-        optIn.add("androidx.compose.foundation.layout.ExperimentalLayoutApi")
     }
 }
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":ui"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

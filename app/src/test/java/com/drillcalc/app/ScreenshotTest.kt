@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.drillcalc.app.data.AppViewModel
+import com.drillcalc.app.data.SharedPreferencesStore
 import com.drillcalc.app.ui.screens.HomeScreen
 import com.drillcalc.app.ui.screens.ModuleHost
 import com.drillcalc.app.ui.screens.Modules
@@ -31,7 +32,7 @@ abstract class ScreenshotBase {
     protected fun shoot(name: String, content: @Composable (AppViewModel) -> Unit) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            val vm = remember { AppViewModel(ApplicationProvider.getApplicationContext<Application>()) }
+            val vm = remember { AppViewModel(SharedPreferencesStore(ApplicationProvider.getApplicationContext<Application>())) }
             DrillCalcTheme { content(vm) }
         }
         compose.mainClock.advanceTimeBy(2_500)
