@@ -155,7 +155,7 @@ jobs:
             MARKETING_VERSION="1.1.${GITHUB_RUN_NUMBER}" CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
             CODE_SIGNING_ALLOWED=NO build
 
-      # Home, three calculators, Home in dark mode, and Home after the saved wells were written into NSUserDefaults the
+      # Home, three calculators, Home in dark mode (the phone's, then the app's own choice), and Home after the saved wells were written into NSUserDefaults the
       # way an earlier run of the app leaves them. `-open <id>` opens a calculator, as `--es open` does on Android.
       - name: Run it on a simulator and take screenshots
         run: |
@@ -183,6 +183,9 @@ jobs:
           xcrun simctl ui "$udid" appearance dark
           shot home-dark 15
           xcrun simctl ui "$udid" appearance light
+          # The phone is light; `-theme_mode DARK` is the app's own choice (NSUserDefaults reads launch arguments), so
+          # this shot must be dark by the app's setting alone.
+          shot home-dark-chosen 15 -theme_mode DARK
           xcrun simctl terminate "$udid" com.drillcalc.app 2>/dev/null || true
           xcrun simctl spawn "$udid" defaults write com.drillcalc.app wells_v1 -string '{"active":"w2","wells":[{"id":"w1","name":"Well 1","data":{},"inputs":{}},{"id":"w2","name":"CI well","data":{"mudWeight":13.4},"inputs":{}}]}'
           shot saved-wells 15
