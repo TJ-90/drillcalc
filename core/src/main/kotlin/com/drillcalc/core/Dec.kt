@@ -68,8 +68,8 @@ internal class Dec private constructor(val negative: Boolean, val digits: String
 
     operator fun plus(other: Dec): Dec {
         val s = maxOf(scale, other.scale)
-        val a = digits + "0".repeat(s - scale)
-        val b = other.digits + "0".repeat(s - other.scale)
+        val a = magnitudeAt(s)
+        val b = other.magnitudeAt(s)
         if (negative == other.negative) return of(negative, Digits.add(a, b), s)
         val c = Digits.compare(a, b)
         return when {
@@ -88,6 +88,7 @@ internal class Dec private constructor(val negative: Boolean, val digits: String
     /** BigDecimal.divide([divisor], [newScale], [mode]). */
     fun divide(divisor: Dec, newScale: Int, mode: Rounding): Dec {
         if (divisor.isZero) throw ArithmeticException("Division by zero")
+        if (isZero) return Dec(false, "0", newScale)
         val e = newScale.toLong() + divisor.scale - scale
         val num = if (e >= 0) digits + "0".repeat(e.toInt()) else digits
         val den = if (e < 0) divisor.digits + "0".repeat((-e).toInt()) else divisor.digits
@@ -138,6 +139,9 @@ internal class Dec private constructor(val negative: Boolean, val digits: String
         return sign * Double.fromBits(raw)
     }
 
+    /** The unscaled digits this number has at scale [s] >= [scale]. */
+    private fun magnitudeAt(s: Int): String = if (isZero) "0" else digits + "0".repeat(s - scale)
+
     private fun wholeDigits(): String = when {
         scale <= 0 -> if (isZero) "0" else digits + "0".repeat(-scale)
         digits.length > scale -> digits.substring(0, digits.length - scale)
@@ -166,7 +170,8 @@ internal class Dec private constructor(val negative: Boolean, val digits: String
         private const val FRACTION_BITS = (1L shl 52) - 1
         private const val LOG2_10 = 3.321928094887362
 
-        private fun of(negative: Boolean, magnitude: String, scale: Int): Dec {
+        /** The number [magnitude] × 10^-[scale], negated when [negative]; leading zeros are dropped. */
+        fun of(negative: Boolean, magnitude: String, scale: Int): Dec {
             val m = magnitude.trimStart('0').ifEmpty { "0" }
             return Dec(negative && m != "0", m, scale)
         }
