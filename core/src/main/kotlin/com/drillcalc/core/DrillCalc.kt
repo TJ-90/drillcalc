@@ -604,4 +604,4 @@ object DrillCalc {
 }
 
 /** JDK 17's Math.toRadians factor: x * this is what Math.toRadians(x) returns, bit for bit. */
-private const val DEGREES_TO_RADIANS = 0.017453292519943295
+internal const val DEGREES_TO_RADIANS = 0.017453292519943295
