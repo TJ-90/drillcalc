@@ -1,5 +1,6 @@
 package com.drillcalc.core.spec
 
+import com.drillcalc.core.NumberFormat
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import kotlin.test.Test
@@ -30,7 +31,7 @@ class KeyResultsTest {
     )
     private fun source(v: Map<CellRef, CellValue>) = ReportSource(
         v, emptyMap(), v.mapValues { "1+1" }, { false },
-        showResult = { x, dp, _ -> (x as? CellValue.Text)?.s ?: (x as? CellValue.Num)?.let { "%.${dp}f".format(it.v) } ?: Reports.EMPTY },
+        showResult = { x, dp, _ -> (x as? CellValue.Text)?.s ?: (x as? CellValue.Num)?.let { NumberFormat.fixed(it.v, dp, grouping = false) } ?: Reports.EMPTY },
         showInput = { x, _ -> (x as? CellValue.Num)?.v?.toString() ?: "" },
     )
 

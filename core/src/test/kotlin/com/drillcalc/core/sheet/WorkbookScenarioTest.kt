@@ -1,5 +1,6 @@
 package com.drillcalc.core.sheet
 
+import com.drillcalc.core.resourceText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -19,10 +20,9 @@ import kotlin.test.fail
  */
 class WorkbookScenarioTest {
 
-    private val dir = "/com/drillcalc/core/workbook-scenarios"
+    private val dir = "com/drillcalc/core/workbook-scenarios"
 
-    private fun resource(path: String): String =
-        requireNotNull(javaClass.getResourceAsStream(path)) { "missing test resource $path" }.bufferedReader().use { it.readText() }
+    private fun resource(path: String): String = requireNotNull(resourceText(path)) { "missing test resource $path" }
 
     @Test
     fun everyScenarioMatchesTheRecalculatedWorkbook() {
@@ -61,7 +61,7 @@ class WorkbookScenarioTest {
                 }
             }
             bad += wrong
-            report.append(String.format("%-20s %6d cells %5d wrong %4d excused%n", name, cells, wrong, excusedHere))
+            report.append("${name.padEnd(20)} ${cells.toString().padStart(6)} cells ${wrong.toString().padStart(5)} wrong ${excusedHere.toString().padStart(4)} excused\n")
             lines.forEach { report.append(it).append('\n') }
         }
         println(report)

@@ -1,5 +1,6 @@
 package com.drillcalc.core.sheet
 
+import com.drillcalc.core.WallTime
 import com.drillcalc.core.sheet.CellValue.Blank
 import com.drillcalc.core.sheet.CellValue.Bool
 import com.drillcalc.core.sheet.CellValue.Err
@@ -9,9 +10,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import java.time.Clock
-import java.time.Instant
-import java.time.ZoneOffset
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -103,7 +101,7 @@ class WorkbookEngineTest {
 
     @Test
     fun nowReadsTheInjectedClock() {
-        val clock = Clock.fixed(Instant.parse("2026-12-01T04:54:00Z"), ZoneOffset.UTC)
+        val clock = { WallTime(2026, 12, 1, (4 * 3600 + 54 * 60) * 1_000_000_000L) }
         // Excel serial: days since 1899-12-30, plus the fraction of the day
         assertNum(46357 + (4 * 3600 + 54 * 60) / 86400.0, wb.calc(clock = clock).value("Wiper plug Cementation", "Q1"))
     }

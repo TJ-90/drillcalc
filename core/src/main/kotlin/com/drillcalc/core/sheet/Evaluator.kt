@@ -1,5 +1,6 @@
 package com.drillcalc.core.sheet
 
+import com.drillcalc.core.ControlFlowException
 import com.drillcalc.core.sheet.CellValue.Blank
 import com.drillcalc.core.sheet.CellValue.Bool
 import com.drillcalc.core.sheet.CellValue.Err
@@ -52,7 +53,7 @@ internal val NAME = Err("#NAME?")
 internal val CALC = Err("#CALC!")
 
 /** An Excel error raised from deep inside a function; caught where the function's result is formed. */
-internal class XlError(val err: Err) : RuntimeException(null, null, false, false)
+internal class XlError(val err: Err) : ControlFlowException()
 
 internal inline fun guard(f: () -> CellValue): CellValue = try { f() } catch (e: XlError) { e.err }
 
@@ -234,7 +235,7 @@ internal fun approxEqual(a: Double, b: Double): Boolean {
     return d < abs(a) * EPS && d < abs(b) * EPS
 }
 
-private const val EPS = 1.0 / (1L shl 48)
+private val EPS = 1.0 / (1L shl 48)
 
 /** Excel returns exactly 0 when adding numbers of opposite sign that cancel to within 15 digits. */
 private fun approxAdd(a: Double, b: Double): Double =

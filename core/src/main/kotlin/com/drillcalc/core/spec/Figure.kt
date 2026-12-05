@@ -1,5 +1,7 @@
 package com.drillcalc.core.spec
 
+import com.drillcalc.core.Lock
+import com.drillcalc.core.resourceText
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -55,12 +57,12 @@ data class FigureBox(
 object Figures {
     private val json = Json { ignoreUnknownKeys = false }
     private val loaded = HashMap<String, Figure?>()
+    private val lock = Lock()
 
     /** The bundled figure of that name (a spec's id), or null when there is none. */
-    fun byName(name: String): Figure? = synchronized(loaded) {
+    fun byName(name: String): Figure? = lock.withLock {
         loaded.getOrPut(name) {
-            Figures::class.java.getResourceAsStream("/com/drillcalc/core/figures/$name.json")
-                ?.bufferedReader()?.use { json.decodeFromString(Figure.serializer(), it.readText()) }
+            resourceText("com/drillcalc/core/figures/$name.json")?.let { json.decodeFromString(Figure.serializer(), it) }
         }
     }
 }

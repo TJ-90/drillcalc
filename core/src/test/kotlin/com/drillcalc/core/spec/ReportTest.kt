@@ -1,11 +1,11 @@
 package com.drillcalc.core.spec
 
+import com.drillcalc.core.NumberFormat
 import com.drillcalc.core.WellData
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.WellDataCells
 import com.drillcalc.core.sheet.Workbook
-import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,7 +18,7 @@ class ReportTest {
 
     /** The screen's number formats, as the app writes them: grouped to [dp] decimals for results, as typed for inputs. */
     private fun showResult(v: CellValue?, dp: Int, kind: String): String = when (v) {
-        is CellValue.Num -> String.format(Locale.US, "%,.${dp}f", v.v)
+        is CellValue.Num -> NumberFormat.fixed(v.v, dp, grouping = true)
         is CellValue.Text -> v.s.ifBlank { Reports.EMPTY }
         is CellValue.Bool -> if (v.b) "Yes" else "No"
         is CellValue.Err -> v.code
