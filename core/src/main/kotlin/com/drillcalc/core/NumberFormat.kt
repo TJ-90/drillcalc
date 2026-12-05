@@ -6,7 +6,7 @@ import kotlin.math.floor
 object NumberFormat {
 
     /**
-     * [v] with [decimals] places, "," between thousands when [grouping]: what Android's
+     * [v] with [decimals] places, "," between thousands when [grouping]: what Java 17's
      * String.format(Locale.US, "%,.Nf" or "%.Nf", v) writes. Like it, this rounds half up on the decimal digits
      * that name the double (2.675 gives 2.68), not on its exact binary value (2.67499999…).
      */
