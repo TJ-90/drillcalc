@@ -1,6 +1,7 @@
 package com.drillcalc.app.share
 
-import com.drillcalc.core.NumberFormat
+import com.drillcalc.app.ui.screens.display
+import com.drillcalc.app.ui.screens.inputText
 import com.drillcalc.core.WellData
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
@@ -29,20 +30,6 @@ class ReportPdfTest {
     private val wb = Workbook.bundled()
     private val shared = WellDataCells.toCells(WellData())
 
-    private fun showResult(v: CellValue?, dp: Int, kind: String): String = when (v) {
-        is CellValue.Num -> NumberFormat.fixed(v.v, dp, grouping = true)
-        is CellValue.Text -> v.s.ifBlank { Reports.EMPTY }
-        is CellValue.Bool -> if (v.b) "Yes" else "No"
-        is CellValue.Err -> v.code
-        else -> Reports.EMPTY
-    }
-
-    private fun showInput(v: CellValue?, kind: String): String = when (v) {
-        is CellValue.Num -> v.v.toString()
-        is CellValue.Text -> v.s
-        else -> ""
-    }
-
     /** The report of a sheet with every section's working open, so it holds all the spec's rows. */
     private fun report(id: String): Report {
         val spec = SheetSpecs.byId(id)!!
@@ -50,7 +37,8 @@ class ReportPdfTest {
         val calc = wb.calc(shared + typed)
         val values = spec.cells().associateWith { calc.value(it) }
         val formulas = spec.cells().associateWith { wb.formula(it) }
-        val source = ReportSource(values, typed, formulas, { WellDataCells.isEditable(WellData(), it) }, ::showResult, ::showInput)
+        val source = ReportSource(values, typed, formulas, { WellDataCells.isEditable(WellData(), it) },
+            showResult = { v, dp, kind -> v.display(dp, kind) }, showInput = { v, kind -> v.inputText(kind) })
         return Reports.build(spec, source, spec.title, "Well 1", "2026-12-05 10:00", expanded = spec.sections.indices.toSet())
     }
 
