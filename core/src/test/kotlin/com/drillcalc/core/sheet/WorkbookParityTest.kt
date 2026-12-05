@@ -1,5 +1,7 @@
 package com.drillcalc.core.sheet
 
+import com.drillcalc.core.resourceText
+import com.drillcalc.core.NumberFormat
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -7,6 +9,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlin.time.DurationUnit
+import kotlin.time.TimeSource
 
 /**
  * The engine must reproduce the value Excel saved for every formula cell of every sheet
@@ -17,36 +21,36 @@ import kotlin.test.fail
  */
 class WorkbookParityTest {
 
-    private fun resource(path: String): String =
-        requireNotNull(javaClass.getResourceAsStream(path)) { "missing test resource $path" }.bufferedReader().use { it.readText() }
+    private fun resource(path: String): String = requireNotNull(resourceText(path)) { "missing test resource $path" }
 
     /**
      * Wall time to evaluate every formula cell of a fresh Workbook (so it includes loading and parsing every
      * sheet, whatever ran earlier in this JVM), then one small sheet with a fresh Calc, as after an input edit.
      */
     private fun time(): String {
-        var t = System.nanoTime()
-        val wb = Workbook { name -> resource("/com/drillcalc/core/workbook/$name") }
+        var t = TimeSource.Monotonic.markNow()
+        val wb = Workbook { name -> resource("com/drillcalc/core/workbook/$name") }
         val calc = wb.calc()
         var cells = 0
         for (sheet in wb.sheetNames) for (addr in wb.formulaCells(sheet)) {
             runCatching { calc.value(sheet, addr) }
             cells++
         }
-        val fullMs = (System.nanoTime() - t) / 1e6
+        val fullMs = t.elapsedNow().toDouble(DurationUnit.MILLISECONDS)
         val small = "Kick Tolerance"
-        t = System.nanoTime()
+        t = TimeSource.Monotonic.markNow()
         val fresh = wb.calc()
         val smallCells = wb.formulaCells(small).onEach { runCatching { fresh.value(small, it) } }.size
-        val smallMs = (System.nanoTime() - t) / 1e6
-        return String.format("TIMING all %d formula cells from a fresh Workbook (load + parse + evaluate): %.0f ms; %s (%d cells) with a fresh Calc: %.2f ms", cells, fullMs, small, smallCells, smallMs)
+        val smallMs = t.elapsedNow().toDouble(DurationUnit.MILLISECONDS)
+        return "TIMING all $cells formula cells from a fresh Workbook (load + parse + evaluate): " +
+            "${NumberFormat.fixed(fullMs, 0, false)} ms; $small ($smallCells cells) with a fresh Calc: ${NumberFormat.fixed(smallMs, 2, false)} ms"
     }
 
     @Test
     fun everyFormulaCellMatchesExcel() {
         val json = Json
-        val index = json.parseToJsonElement(resource("/com/drillcalc/core/workbook/index.json")).jsonObject
-        val excused = json.parseToJsonElement(resource("/com/drillcalc/core/workbook-expected/parity-exceptions.json")).jsonObject
+        val index = json.parseToJsonElement(resource("com/drillcalc/core/workbook/index.json")).jsonObject
+        val excused = json.parseToJsonElement(resource("com/drillcalc/core/workbook-expected/parity-exceptions.json")).jsonObject
         val wb = Workbook.bundled()
         val calc = wb.calc()
         val timing = time()
@@ -58,7 +62,7 @@ class WorkbookParityTest {
         for (entry in index.getValue("sheets").jsonArray) {
             val sheet = entry.jsonObject.getValue("name").jsonPrimitive.content
             val slug = entry.jsonObject.getValue("slug").jsonPrimitive.content
-            val expected = json.parseToJsonElement(resource("/com/drillcalc/core/workbook-expected/$slug.json")).jsonObject
+            val expected = json.parseToJsonElement(resource("com/drillcalc/core/workbook-expected/$slug.json")).jsonObject
             val cells = expected.getValue("formula").jsonObject + expected.getValue("spill").jsonObject
             var sheetBad = 0
             val lines = mutableListOf<String>()
@@ -78,7 +82,7 @@ class WorkbookParityTest {
                 }
             }
             bad += sheetBad
-            report.append(String.format("%-32s %6d cells %6d wrong%n", sheet, cells.size, sheetBad))
+            report.append("${sheet.padEnd(32)} ${cells.size.toString().padStart(6)} cells ${sheetBad.toString().padStart(6)} wrong\n")
             lines.forEach { report.append(it).append('\n') }
         }
         println(report)

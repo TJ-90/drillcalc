@@ -560,10 +560,10 @@ object DrillCalc {
     // ---- TVD / MD projection (A69:I83) ----
 
     private fun survey(d: WellData): SurveyResults {
-        val c1 = cos(Math.toRadians(d.tvdSurveyInc))
+        val c1 = cos(d.tvdSurveyInc * DEGREES_TO_RADIANS)
         val addMd = d.tvdTargetMd - d.tvdSurveyMd
         val addTvd = addMd * c1
-        val c2 = cos(Math.toRadians(d.mdSurveyInc))
+        val c2 = cos(d.mdSurveyInc * DEGREES_TO_RADIANS)
         val addTvd2 = d.mdTargetTvd - d.mdSurveyTvd
         val addMd2 = div(addTvd2, c2)
         return SurveyResults(
@@ -602,3 +602,6 @@ object DrillCalc {
         )
     }
 }
+
+/** JDK 17's Math.toRadians factor: x * this is what Math.toRadians(x) returns, bit for bit. */
+private const val DEGREES_TO_RADIANS = 0.017453292519943295

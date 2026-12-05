@@ -1,5 +1,10 @@
 package com.drillcalc.core.sheet
 
+import com.drillcalc.core.Lock
+import com.drillcalc.core.WallTime
+import com.drillcalc.core.excelSerial
+import com.drillcalc.core.resourceText
+import com.drillcalc.core.wallTimeNow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -7,10 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.time.Clock
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
+import kotlin.concurrent.Volatile
 
 /** What a cell holds or evaluates to. */
 sealed interface CellValue {
@@ -53,7 +55,10 @@ class Workbook internal constructor(private val read: (String) -> String) {
         }
     }.toMap()
 
-    private val sheets = arrayOfNulls<Sheet>(sheetNames.size)
+    /** Loaded sheets. Replaced, never changed, so a reader on another thread sees each sheet whole. */
+    @Volatile
+    private var sheets = arrayOfNulls<Sheet>(sheetNames.size)
+    private val loading = Lock()
 
     /** The constant stored in a cell, or null when the cell holds a formula. Empty cells are [CellValue.Blank]. */
     fun constant(ref: CellRef): CellValue? {
@@ -74,14 +79,16 @@ class Workbook internal constructor(private val read: (String) -> String) {
      * cell replaces the formula). Results are memoised inside the returned [Calc]; create a new one when
      * inputs change. [clock] is what NOW() reads.
      */
-    fun calc(inputs: Map<CellRef, CellValue> = emptyMap(), clock: Clock = Clock.systemDefaultZone()): Calc =
+    fun calc(inputs: Map<CellRef, CellValue> = emptyMap(), clock: () -> WallTime = ::wallTimeNow): Calc =
         Calc(this, inputs, clock)
 
     internal fun sheetIndex(name: String): Int? = byName[name] ?: byUpperName[name.uppercase()]
 
     internal fun definedName(name: String): Node? = names[name]
 
-    internal fun sheet(i: Int): Sheet = sheets[i] ?: synchronized(sheets) { sheets[i] ?: load(i).also { sheets[i] = it } }
+    internal fun sheet(i: Int): Sheet = sheets[i] ?: loading.withLock {
+        sheets[i] ?: load(i).also { sheets = sheets.copyOf().apply { set(i, it) } }
+    }
 
     internal fun locate(ref: CellRef): Pair<Int, Int> {
         val s = requireSheet(ref.sheet)
@@ -137,10 +144,7 @@ class Workbook internal constructor(private val read: (String) -> String) {
 
     companion object {
         private val bundled by lazy {
-            Workbook { name ->
-                requireNotNull(Workbook::class.java.getResourceAsStream("/com/drillcalc/core/workbook/$name")) { "missing resource $name" }
-                    .bufferedReader().use { it.readText() }
-            }
+            Workbook { name -> requireNotNull(resourceText("com/drillcalc/core/workbook/$name")) { "missing resource $name" } }
         }
 
         fun bundled(): Workbook = bundled
@@ -164,7 +168,7 @@ internal fun colOf(key: Int): Int = (key and 0x3FFF) + 1
 private val CYCLE = CellValue.Err("#CIRC!")
 
 /** One evaluation of the workbook. Safe to query from one thread at a time. */
-class Calc internal constructor(internal val workbook: Workbook, inputs: Map<CellRef, CellValue>, private val clock: Clock) {
+class Calc internal constructor(internal val workbook: Workbook, inputs: Map<CellRef, CellValue>, private val clock: () -> WallTime) {
     private val overrides = arrayOfNulls<HashMap<Int, CellValue>>(workbook.sheetNames.size)
     private val memo = Array(workbook.sheetNames.size) { HashMap<Int, CellValue>() }
     private val active = HashSet<Long>()
@@ -197,10 +201,7 @@ class Calc internal constructor(internal val workbook: Workbook, inputs: Map<Cel
         return memo[s].getValue(k)
     }
 
-    internal fun now(): Double = now ?: excelSerial(LocalDateTime.now(clock)).also { now = it }
-
-    private fun excelSerial(t: LocalDateTime): Double =
-        ChronoUnit.DAYS.between(LocalDate.of(1899, 12, 30), t.toLocalDate()) + t.toLocalTime().toNanoOfDay() / 86_400e9
+    internal fun now(): Double = now ?: clock().excelSerial().also { now = it }
 
     private class Frame(val sheet: Int, val key: Int, val precedents: LongArray) {
         var next = 0

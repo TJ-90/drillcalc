@@ -53,6 +53,6 @@ internal object ExcelMatch {
     fun evaluate(calc: Calc, sheet: String, addr: String): CellValue = try {
         calc.value(sheet, addr)
     } catch (t: Throwable) {
-        CellValue.Err("threw ${t.javaClass.simpleName}: ${t.message}")
+        CellValue.Err("threw ${t::class.simpleName}: ${t.message}")
     }
 }

@@ -41,23 +41,20 @@ object PipeCatalog {
     val casingOds: List<Double> by lazy { casing.map { it.od }.distinct().sorted() }
 
     private fun load(): List<CatalogEntry> {
-        val stream = PipeCatalog::class.java.getResourceAsStream("/com/drillcalc/core/string_data.csv")
-            ?: return emptyList()
-        return stream.bufferedReader().useLines { lines ->
-            lines.drop(1).mapNotNull { line ->
-                val c = line.split(',')
-                if (c.size < 6) return@mapNotNull null
-                val od = c[1].toDoubleOrNull() ?: return@mapNotNull null
-                val id = c[3].toDoubleOrNull() ?: return@mapNotNull null
-                CatalogEntry(
-                    type = c[0].trim(),
-                    od = od,
-                    ppf = c[2].toDoubleOrNull(),
-                    id = id,
-                    capacity = c[4].toDoubleOrNull() ?: (id * id / K.CAP),
-                    grade = c[5].trim(),
-                )
-            }.toList()
-        }
+        val text = resourceText("com/drillcalc/core/string_data.csv") ?: return emptyList()
+        return text.lineSequence().drop(1).mapNotNull { line ->
+            val c = line.split(',')
+            if (c.size < 6) return@mapNotNull null
+            val od = c[1].toDoubleOrNull() ?: return@mapNotNull null
+            val id = c[3].toDoubleOrNull() ?: return@mapNotNull null
+            CatalogEntry(
+                type = c[0].trim(),
+                od = od,
+                ppf = c[2].toDoubleOrNull(),
+                id = id,
+                capacity = c[4].toDoubleOrNull() ?: (id * id / K.CAP),
+                grade = c[5].trim(),
+            )
+        }.toList()
     }
 }

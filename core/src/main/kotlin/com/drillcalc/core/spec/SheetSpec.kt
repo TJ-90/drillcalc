@@ -2,6 +2,7 @@ package com.drillcalc.core.spec
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.drillcalc.core.resourceText
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import kotlinx.serialization.json.Json
@@ -444,12 +445,9 @@ object SheetSpecs {
 
     /** Every bundled spec, in the order of specs/index.json. */
     val all: List<SheetSpec> by lazy {
-        val index = SheetSpecs::class.java.getResourceAsStream("/com/drillcalc/core/specs/index.json")
-            ?: return@lazy emptyList()
-        val ids = Json.decodeFromString<List<String>>(index.bufferedReader().use { it.readText() })
-        ids.map { id ->
-            val stream = requireNotNull(SheetSpecs::class.java.getResourceAsStream("/com/drillcalc/core/specs/$id.json")) { "missing spec $id" }
-            parse(stream.bufferedReader().use { it.readText() })
+        val index = resourceText("com/drillcalc/core/specs/index.json") ?: return@lazy emptyList()
+        Json.decodeFromString<List<String>>(index).map { id ->
+            parse(requireNotNull(resourceText("com/drillcalc/core/specs/$id.json")) { "missing spec $id" })
         }
     }
 

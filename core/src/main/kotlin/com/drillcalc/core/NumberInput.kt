@@ -101,10 +101,10 @@ object NumberInput {
     /** Digits, separators and the minus sign of other keyboards as their ASCII forms. */
     private fun ascii(raw: String): String = buildString(raw.length) {
         for (ch in raw) {
-            val digit = Character.digit(ch, 10)
+            val digit = ch.digitToIntOrNull()
             append(
                 when {
-                    digit >= 0 -> '0' + digit
+                    digit != null -> '0' + digit
                     ch == '−' || ch == '－' -> '-'
                     ch == '٫' || ch == '．' -> '.'
                     ch == '٬' || ch == '，' -> ','
