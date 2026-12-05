@@ -1,8 +1,8 @@
 package com.drillcalc.core
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class KillSheetTest {
 
@@ -25,7 +25,7 @@ class KillSheetTest {
         assertEquals(WellboreConfig.entries.toSet(), table.keys)
         table.forEach { (config, expected) ->
             assertEquals(WellTypes.all.toSet(), expected.keys)
-            expected.forEach { (type, sheet) -> assertEquals("$type, $config", sheet, KillSheet.pick(well(type, config))) }
+            expected.forEach { (type, sheet) -> assertEquals(sheet, KillSheet.pick(well(type, config)), "$type, $config") }
         }
     }
 
@@ -63,7 +63,7 @@ class KillSheetTest {
     @Test
     fun theBundledSpecsHaveTheIdsTheEnumNames() {
         val bundled = com.drillcalc.core.spec.SheetSpecs.all.map { it.id }.toSet()
-        KillSheet.entries.forEach { assertEquals(it.id, true, it.id in bundled) }
+        KillSheet.entries.forEach { assertEquals(true, it.id in bundled, it.id) }
     }
 
     @Test
@@ -98,10 +98,10 @@ class KillSheetTest {
         val variants = Families.all.flatMap { f -> f.variants.map { it.id } }
         assertEquals(variants, variants.distinct())
         Families.all.forEach { f ->
-            assertEquals(f.id, true, f.variants.size in 2..3)
-            assertEquals(f.id, 1, f.variants.map { requireNotNull(specs[it.id]) { "${it.id} is not a bundled spec" }.group }.distinct().size)
+            assertEquals(true, f.variants.size in 2..3, f.id)
+            assertEquals(1, f.variants.map { requireNotNull(specs[it.id]) { "${it.id} is not a bundled spec" }.group }.distinct().size, f.id)
             // An entry id must not be a sheet id: the two share one namespace in favourites and recents.
-            assertNull(f.id, specs[f.id])
+            assertNull(specs[f.id], f.id)
         }
         assertEquals(Families.all.map { it.id }, Families.all.map { it.id }.distinct())
     }

@@ -4,9 +4,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertTrue
+import kotlin.test.fail
 
 /**
  * The engine must reproduce the value Excel saved for every formula cell of every sheet
@@ -84,9 +84,9 @@ class WorkbookParityTest {
         println(report)
         println("TOTAL $total formula cells, $bad wrong, ${usedExcuses.size} excused")
         println(timing)
-        assertTrue("excused cells that now match (remove them from parity-exceptions.json): $stale", stale.isEmpty())
+        assertTrue(stale.isEmpty(), "excused cells that now match (remove them from parity-exceptions.json): $stale")
         val unknown = excused.keys - usedExcuses
-        assertTrue("parity-exceptions.json names cells that are not formula cells: $unknown", unknown.isEmpty())
+        assertTrue(unknown.isEmpty(), "parity-exceptions.json names cells that are not formula cells: $unknown")
         if (bad > 0) fail("$bad of $total formula cells differ from Excel:\n$report")
     }
 }

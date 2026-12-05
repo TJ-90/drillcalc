@@ -3,12 +3,12 @@ package com.drillcalc.core.sheet
 import com.drillcalc.core.DrillCalc
 import com.drillcalc.core.TubularType
 import com.drillcalc.core.WellData
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class WellDataCellsTest {
 
@@ -22,14 +22,14 @@ class WellDataCellsTest {
     fun defaultsEqualTheWorkbookInputCells() {
         val plain = wb.calc()
         val wrong = WellDataCells.toCells(WellData()).filter { (ref, v) -> !same(v, plain.value(ref)) }
-        assertTrue("shared cells that differ from the workbook: " + wrong.map { (r, v) -> "${r.sheet}!${r.addr} app=$v workbook=${plain.value(r)}" }, wrong.isEmpty())
+        assertTrue(wrong.isEmpty(), "shared cells that differ from the workbook: " + wrong.map { (r, v) -> "${r.sheet}!${r.addr} app=$v workbook=${plain.value(r)}" })
     }
 
     @Test
     fun writingACellBackChangesNothing() {
         val d = WellData()
         for ((ref, v) in WellDataCells.toCells(d)) {
-            assertEquals("${ref.sheet}!${ref.addr}", d, WellDataCells.set(d, ref, v))
+            assertEquals(d, WellDataCells.set(d, ref, v), "${ref.sheet}!${ref.addr}")
         }
     }
 
@@ -95,6 +95,6 @@ class WellDataCellsTest {
             "R25" to r.mud.returnsFraction!!, "R39" to r.string.airWeight, "R41" to r.string.buoyedWeight, "R46" to r.string.maxWob80,
             "V42" to r.jar.pumpOpenForce!!, "V48" to r.jar.upJarHookLoad!!, "V50" to r.jar.downJarHookLoad!!, "I50" to r.string.rows[6].avOpenHole!!,
         )
-        for ((addr, hand) in pairs) assertEquals("INPUT DATA!$addr", cell(addr), hand, max(1e-9, abs(hand) * 1e-9))
+        for ((addr, hand) in pairs) assertEquals(cell(addr), hand, max(1e-9, abs(hand) * 1e-9), "INPUT DATA!$addr")
     }
 }

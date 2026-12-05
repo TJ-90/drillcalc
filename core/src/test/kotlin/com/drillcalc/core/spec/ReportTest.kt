@@ -5,11 +5,11 @@ import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.WellDataCells
 import com.drillcalc.core.sheet.Workbook
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
 import java.util.Locale
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ReportTest {
 
@@ -77,12 +77,12 @@ class ReportTest {
         val labels = items.filter { it is Input || it is Output || it is Link }.map { (it as? Input)?.label ?: (it as? Output)?.label ?: (it as Link).label }
         assertEquals(labels, rows.map { it.label })
         // Every typed-in item is an input row and every output a result row.
-        items.filterIsInstance<Input>().forEach { i -> assertTrue(i.label, rows.single { it.label == i.label }.input) }
-        items.filterIsInstance<Output>().forEach { o -> assertFalse(o.label, rows.single { it.label == o.label }.input) }
+        items.filterIsInstance<Input>().forEach { i -> assertTrue(rows.single { it.label == i.label }.input, i.label) }
+        items.filterIsInstance<Output>().forEach { o -> assertFalse(rows.single { it.label == o.label }.input, o.label) }
         // A link is an input only when it points at a shared well input that can be edited.
         items.filterIsInstance<Link>().forEach { l ->
             val target = linkTarget(wb.formula(spec.ref(l.cell)))!!
-            assertEquals(l.label, WellDataCells.isEditable(WellData(), target), rows.single { it.label == l.label }.input)
+            assertEquals(WellDataCells.isEditable(WellData(), target), rows.single { it.label == l.label }.input, l.label)
         }
     }
 
@@ -163,7 +163,7 @@ class ReportTest {
     fun everyBundledSpecMakesAReport() {
         SheetSpecs.all.forEach { spec ->
             val (_, r) = report(spec.id)
-            assertTrue(spec.id, r.sections.isNotEmpty())
+            assertTrue(r.sections.isNotEmpty(), spec.id)
         }
     }
 

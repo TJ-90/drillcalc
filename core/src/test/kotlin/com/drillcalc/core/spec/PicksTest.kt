@@ -3,11 +3,11 @@ package com.drillcalc.core.spec
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.Workbook
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class PicksTest {
 
@@ -143,12 +143,12 @@ class PicksTest {
             val c = real.choicesOf(row)
             if (c.any { it == null || it == CellValue.Blank }) continue
             // Opening the size picker offers this flange's size; choosing it and then its rating lands on the first flange having both.
-            assertTrue("size at row $row", real.options(0, c).any { it == c[0] })
+            assertTrue(real.options(0, c).any { it == c[0] }, "size at row $row")
             val sized = real.select(0, c[0]!!, c)
             assertNotNull(sized)
             assertEquals(c[0], real.choicesOf(sized)[0])
             val landed = real.select(1, c[1]!!, real.choicesOf(sized))
-            assertNotNull("rating at row $row", landed)
+            assertNotNull(landed, "rating at row $row")
             assertEquals(c, real.choicesOf(landed))
             assertTrue(landed!! <= row)       // the first flange with that size and rating
         }

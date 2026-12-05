@@ -4,9 +4,9 @@ import com.drillcalc.core.WellData
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.WellDataCells
 import com.drillcalc.core.sheet.Workbook
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SheetSpecsTest {
 
@@ -14,10 +14,10 @@ class SheetSpecsTest {
     @Test
     fun everyBundledSpecParses() {
         val specs = SheetSpecs.all
-        assertTrue("no specs bundled", specs.isNotEmpty())
-        assertEquals("duplicate ids", specs.size, specs.map { it.id }.toSet().size)
-        assertEquals("two specs for one sheet", specs.size, specs.map { it.sheet }.toSet().size)
-        specs.forEach { assertTrue("${it.id}: unknown group ${it.group}", it.group in Groups.all) }
+        assertTrue(specs.isNotEmpty(), "no specs bundled")
+        assertEquals(specs.size, specs.map { it.id }.toSet().size, "duplicate ids")
+        assertEquals(specs.size, specs.map { it.sheet }.toSet().size, "two specs for one sheet")
+        specs.forEach { assertTrue(it.group in Groups.all, "${it.id}: unknown group ${it.group}") }
     }
 
     /**
@@ -45,7 +45,7 @@ class SheetSpecsTest {
                 else -> Unit
             }
         }
-        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 
     /** A tone or a case is read from a cell the workbook calculates, and the workbook's own example must be coloured. */
@@ -68,7 +68,7 @@ class SheetSpecsTest {
                 if (wb.formula(spec.ref(it.cell)) == null) problems += "${spec.id}: section \"${section.title}\" depends on ${it.cell}, which is not a formula"
             }
         }
-        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 
     /**
@@ -92,15 +92,15 @@ class SheetSpecsTest {
             val calc = wb.calc(WellDataCells.toCells(WellData()) + typed)
             val values = spec.cells().associateWith { calc.value(it) }
             val shown = spec.sections.filter { it.whenIs != null && it.applies(spec, values) }
-            assertEquals("$title: one drawing and one set of results", listOf(null, title), shown.map { it.title })
+            assertEquals(listOf(null, title), shown.map { it.title }, "$title: one drawing and one set of results")
             val scene = (shown.first().items.single() as Plug).scene(spec, values)
-            assertEquals(title, position, scene?.position)
+            assertEquals(position, scene?.position, title)
             // The drawing's settled top is the sheet's top of plug, and its balanced top that case's top of cement.
             val results = shown.last().items.filterIsInstance<Output>()
             val toc = results.single { it.label == "Top of cement" }
-            assertEquals(title, (values[cell(toc.cell)] as CellValue.Num).v, scene!!.topPipeIn, 0.0)
-            assertEquals(title, (values[cell("B45")] as CellValue.Num).v, scene.top, 0.0)
-            assertTrue("$title: cement stands higher with the pipe in", scene.topPipeIn < scene.top)
+            assertEquals((values[cell(toc.cell)] as CellValue.Num).v, scene!!.topPipeIn, 0.0, title)
+            assertEquals((values[cell("B45")] as CellValue.Num).v, scene.top, 0.0, title)
+            assertTrue(scene.topPipeIn < scene.top, "$title: cement stands higher with the pipe in")
         }
     }
 
@@ -134,7 +134,7 @@ class SheetSpecsTest {
                 else -> Unit
             }
         }
-        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
     }
 
     private val excelErrors = setOf("#DIV/0!", "#N/A", "#VALUE!", "#REF!", "#NAME?", "#NUM!")

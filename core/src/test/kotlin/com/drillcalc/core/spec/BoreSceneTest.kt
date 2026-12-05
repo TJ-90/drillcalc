@@ -2,11 +2,12 @@ package com.drillcalc.core.spec
 
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BoreSceneTest {
 
@@ -155,11 +156,13 @@ class BoreSceneTest {
         assertNull(bore.scene(spec, emptyMap()))
     }
 
-    @Test(expected = Exception::class)
+    @Test
     fun aFluidNeedsATopOrALengthNotBoth() {
-        SheetSpecs.parse(
-            """{"sheet": "S", "id": "s", "title": "S", "blurb": "b", "group": "Cementing", "sections": [{"items": [
-                {"type": "bore", "bottom": "B1", "fluids": [{"label": "Tail", "kind": "tail", "bottom": "B3", "top": "B5", "length": "B6"}]}]}]}""",
-        )
+        assertFailsWith<Exception> {
+            SheetSpecs.parse(
+                """{"sheet": "S", "id": "s", "title": "S", "blurb": "b", "group": "Cementing", "sections": [{"items": [
+                    {"type": "bore", "bottom": "B1", "fluids": [{"label": "Tail", "kind": "tail", "bottom": "B3", "top": "B5", "length": "B6"}]}]}]}""",
+            )
+        }
     }
 }

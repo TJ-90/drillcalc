@@ -2,9 +2,9 @@ package com.drillcalc.core.spec
 
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The results a screen shows first, and the same rows at the head of its report. */
 class KeyResultsTest {
