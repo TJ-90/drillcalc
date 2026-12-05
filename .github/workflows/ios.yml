@@ -264,7 +264,9 @@ jobs:
 
       - name: Turn the PDF pages into pictures
         if: always()
-        run: swift tools/ios/pdf-pages.swift /tmp/drillcalc-report-pdfs build/ios-report-pages
+        run: |
+          mkdir -p /tmp/drillcalc-report-pdfs
+          swift tools/ios/pdf-pages.swift /tmp/drillcalc-report-pdfs build/ios-report-pages
 
       - name: Upload the report pages
         if: always()
