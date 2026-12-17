@@ -81,7 +81,8 @@ internal fun searchHits(query: String, well: WellData, lastVariant: Map<String, 
             val module = target.module
             val missing = words.filterNot { target.description.matchesWord(it) }
             val field = if (missing.isEmpty()) null else {
-                target.fields.entries.firstOrNull { (_, label) -> missing.all { label.matchesWord(it) } }?.key
+                target.fields.entries.firstOrNull { it.value == phrase }?.key
+                    ?: target.fields.entries.firstOrNull { (_, label) -> missing.all { label.matchesWord(it) } }?.key
                     ?: return@match null
             }
             val rank = when {
