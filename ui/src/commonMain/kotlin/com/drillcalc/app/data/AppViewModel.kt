@@ -226,10 +226,13 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
     }
 
     /** Evaluates cells with the current inputs, off the main thread. A cell that fails reads as an error. */
-    suspend fun evaluate(cells: Collection<CellRef>): Map<CellRef, CellValue> {
-        val shared = WellDataCells.toCells(data)
-        val typed = sheetInputs
-        val recorded = enteredReadings
+    suspend fun evaluate(
+        cells: Collection<CellRef>,
+        well: WellData,
+        typed: Map<CellRef, CellValue>,
+        recorded: Set<String>,
+    ): Map<CellRef, CellValue> {
+        val shared = WellDataCells.toCells(well)
         return withContext(engine) {
             // A saved input that no longer names a cell (a sheet renamed in a later workbook) is skipped on its own;
             // it must not take every other typed value down with it.

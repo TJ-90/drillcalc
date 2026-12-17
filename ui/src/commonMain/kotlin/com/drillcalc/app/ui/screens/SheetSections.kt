@@ -64,7 +64,7 @@ internal class SheetSections(spec: SheetSpec) {
     private val targets = listOf(kick, results) + byIndex.filterNotNull() + report
 
     @Composable
-    fun Bar(scroll: ScrollState, barBottom: Float, hasPinnedAnswer: Boolean) {
+    fun Bar(scroll: ScrollState, barBottom: Float, hasPinnedAnswer: Boolean, loaded: Boolean) {
         val c = Theme.colors
         val focus = LocalFocusManager.current
         val scope = rememberCoroutineScope()
@@ -81,7 +81,7 @@ internal class SheetSections(spec: SheetSpec) {
             }
         }
         Row(
-            Modifier.fillMaxSize().background(c.card).pressable(scaleDown = 0.99f) {
+            Modifier.fillMaxSize().background(c.card).pressable(enabled = loaded, scaleDown = 0.99f) {
                 focus.clearFocus()
                 menu = listOf(top) + targets.filter { it.currentWindowY != null }
                 current = when {
@@ -93,8 +93,8 @@ internal class SheetSections(spec: SheetSpec) {
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Sections", style = AppType.control, color = c.accent)
-            Icon(Icons.Rounded.KeyboardArrowUp, null, tint = c.accent)
+            Text(if (loaded) "Sections" else "Calculating…", style = AppType.control, color = if (loaded) c.accent else c.secondaryLabel)
+            if (loaded) Icon(Icons.Rounded.KeyboardArrowUp, null, tint = c.accent)
         }
         if (menu.isEmpty()) return
         val rows = menu.filter { it != top && it != report }

@@ -223,6 +223,13 @@ private class SheetState(
 /** What a sheet screen has loaded, tagged with its sheet so a screen switched to another sheet never reads the old one's. */
 private fun <T> Pair<SheetSpec, Map<CellRef, T>>.of(spec: SheetSpec): Map<CellRef, T> = if (first === spec) second else emptyMap()
 
+private data class ReadingState(
+    val sheetId: String,
+    val entered: Set<String>,
+    val pressureCell: String?,
+    val complete: Boolean,
+)
+
 private fun SheetSpec.readingsReady(vm: AppViewModel): Boolean = when {
     KillSheet.byId(id) != null -> vm.kickReady
     id == "influx-analysis" -> vm.reading("D11") != null && vm.sheetInputs[ref("C6")] is CellValue.Num && vm.reading("D13") != null
@@ -267,15 +274,18 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val cells = remember(spec) { spec.cells() }
     val loadedFormulas by produceState(spec to emptyMap<CellRef, String?>(), spec) { value = spec to vm.formulas(cells) }
     val kill = KillSheet.byId(spec.id) != null
-    val ready = spec.readingsReady(vm)
-    val loadedValues by key(ready, if (kill) vm.scrAddress else null, vm.enteredReadings) {
-        produceState(spec to emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs) {
-            value = spec to vm.evaluate(cells)
-        }
+    val readings = ReadingState(spec.id, vm.enteredReadings, if (kill) vm.scrAddress else null, spec.readingsReady(vm))
+    val wellData = vm.data
+    val typedInputs = vm.sheetInputs
+    val loadedValues by produceState(
+        readings to emptyMap<CellRef, CellValue>(), readings, wellData, typedInputs,
+    ) {
+        value = readings to vm.evaluate(cells, wellData, typedInputs, readings.entered)
     }
     val formulas = loadedFormulas.of(spec)
-    val raw = if (formulas.isEmpty()) emptyMap() else loadedValues.of(spec)
-    val values = if (ready) raw else spec.withoutMissingReadings(vm, raw)
+    val raw = if (formulas.isNotEmpty() && loadedValues.first == readings) loadedValues.second else emptyMap()
+    val ready = readings.complete && raw.isNotEmpty()
+    val values = if (readings.complete) raw else spec.withoutMissingReadings(vm, raw)
     val state = SheetState(spec, vm, values, formulas)
     val showHeadline = ready || spec.id == "volumetric-method"
     val kickIndex = remember(spec) {
@@ -321,7 +331,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         // Once the headline has scrolled away, the bar carries it: the answer stays in sight while inputs change.
         pinned = pinned,
         pinnedVisible = { heroGone },
-        bottomBar = { scroll -> sections.Bar(scroll, barBottom, pinned != null) },
+        bottomBar = { scroll -> sections.Bar(scroll, barBottom, pinned != null, raw.isNotEmpty()) },
     ) {
         header()
         // Keyed on the sheet so a screen that swaps sheets in place starts every box afresh: a box that kept its
@@ -329,7 +339,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         key(spec) {
             if (kill) {
                 Column(sections.kick.anchor, verticalArrangement = Arrangement.spacedBy(16.dp)) { KickReadings(vm) }
-            } else if (!ready) {
+            } else if (!readings.complete) {
                 Hint("Enter SIDPP, SICP and pit gain for the full results and PDF. These readings clear when the app closes.", Modifier.padding(horizontal = Dimens.screenPadding))
             }
             val keyResults = if (showHeadline) spec.keyResults(values) else emptyList()
@@ -406,24 +416,22 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                     }
                 }
             }
-            if (ready) InsetGroup(if (formulas.isNotEmpty()) sections.report.anchor else Modifier) {
+            if (ready) InsetGroup(sections.report.anchor) {
                 row {
                     TextRow("Share as PDF", "Report ›", valueColor = c.accent, onClick = {
-                        // Nothing to print until the sheet's formulas are loaded.
-                        if (state.formulas.isNotEmpty()) {
-                            val well = vm.wellName
-                            val generated = ExcelTime.nowText()
-                            scope.launch {
-                                // Inputs, well data and results are read together, so the report never pairs
-                                // inputs from after an edit with results from before it.
-                                if (!spec.readingsReady(vm)) return@launch
-                                val typed = vm.sheetInputs
-                                val data = vm.data
-                                sharer.share {
-                                    val fresh = vm.evaluate(cells)
-                                    check(fresh.isNotEmpty()) { "sheet did not evaluate" }
-                                    Reports.build(spec, state.reportSource(fresh, typed, data), spec.title, well, generated, expanded.toSet())
-                                }
+                        val well = vm.wellName
+                        val generated = ExcelTime.nowText()
+                        scope.launch {
+                            // Inputs, well data and results are read together, so the report never pairs
+                            // inputs from after an edit with results from before it.
+                            if (!spec.readingsReady(vm)) return@launch
+                            val typed = vm.sheetInputs
+                            val data = vm.data
+                            val recorded = vm.enteredReadings
+                            sharer.share {
+                                val fresh = vm.evaluate(cells, data, typed, recorded)
+                                check(fresh.isNotEmpty()) { "sheet did not evaluate" }
+                                Reports.build(spec, state.reportSource(fresh, typed, data), spec.title, well, generated, expanded.toSet())
                             }
                         }
                     })
