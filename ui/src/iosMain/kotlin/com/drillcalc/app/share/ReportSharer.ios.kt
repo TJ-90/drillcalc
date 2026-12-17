@@ -1,13 +1,12 @@
 package com.drillcalc.app.share
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import com.drillcalc.core.spec.Report
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CancellationException
 import platform.Foundation.NSItemProvider
-import platform.UIKit.UIActivityItemsConfiguration
-import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIAlertAction
 import platform.UIKit.UIAlertActionStyleDefault
 import platform.UIKit.UIAlertController
@@ -15,19 +14,19 @@ import platform.UIKit.UIAlertControllerStyleAlert
 import platform.UIKit.UIApplication
 import platform.UIKit.UIViewController
 
+internal val LocalReportSharer = staticCompositionLocalOf<ReportSharer> { error("Missing iPhone share sheet") }
+
 @Composable
-actual fun rememberReportSharer(): ReportSharer = IosReportSharer
+actual fun rememberReportSharer(): ReportSharer = LocalReportSharer.current
 
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private object IosReportSharer : ReportSharer {
+internal class IosReportSharer(private val shareSheet: (NSItemProvider) -> UIViewController) : ReportSharer {
     override suspend fun share(build: suspend () -> Report) {
         try {
             val report = build()
             val provider = NSItemProvider(item = ReportPdf.render(report), typeIdentifier = "com.adobe.pdf")
             provider.suggestedName = ReportPdf.fileName(report)
-            val items = UIActivityItemsConfiguration(itemProviders = listOf(provider))
-            val sheet = UIActivityViewController(activityItemsConfiguration = items)
-            present(sheet) ?: error("no screen to present the share sheet on")
+            present(shareSheet(provider)) ?: error("no screen to present the share sheet on")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {

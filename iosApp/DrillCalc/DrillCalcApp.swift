@@ -13,7 +13,10 @@ struct DrillCalcApp: App {
 
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController()
+        MainViewControllerKt.MainViewController { provider in
+            let items = UIActivityItemsConfiguration(itemProviders: [provider])
+            return UIActivityViewController(activityItemsConfiguration: items)
+        }
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}

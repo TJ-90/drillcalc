@@ -1,15 +1,19 @@
 package com.drillcalc.app.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.window.ComposeUIViewController
 import com.drillcalc.app.DrillCalcApp
 import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.data.UserDefaultsStore
+import com.drillcalc.app.share.IosReportSharer
+import com.drillcalc.app.share.LocalReportSharer
 import com.drillcalc.app.ui.components.NumberKeyBarHost
 import com.drillcalc.app.ui.theme.DrillCalcTheme
 import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.app.ui.theme.isDark
 import kotlinx.coroutines.delay
+import platform.Foundation.NSItemProvider
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSUserDefaults
@@ -40,7 +44,8 @@ private val viewModel: AppViewModel by lazy {
     }
 }
 
-fun MainViewController(): UIViewController {
+fun MainViewController(shareSheet: (NSItemProvider) -> UIViewController): UIViewController {
+    val sharer = IosReportSharer(shareSheet)
     val vm = viewModel
     // `-open <calculator id>` on the launch command line opens a calculator directly (used by tools/ci), the
     // counterpart of Android's `--es open`. NSUserDefaults reads launch arguments as defaults.
@@ -58,7 +63,9 @@ fun MainViewController(): UIViewController {
             }
         }
         // The number pad has no minus and no Done key: the bar over the keyboard gives them.
-        DrillCalcTheme(dark) { NumberKeyBarHost { DrillCalcApp(vm, open) } }
+        CompositionLocalProvider(LocalReportSharer provides sharer) {
+            DrillCalcTheme(dark) { NumberKeyBarHost { DrillCalcApp(vm, open) } }
+        }
     }
     return controller
 }
