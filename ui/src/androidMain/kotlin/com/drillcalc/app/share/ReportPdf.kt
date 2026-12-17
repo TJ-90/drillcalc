@@ -10,7 +10,6 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import androidx.core.content.FileProvider
 import com.drillcalc.core.spec.CheckLevel
 import com.drillcalc.core.spec.Figure
 import com.drillcalc.core.spec.FigureBox
@@ -22,30 +21,23 @@ import com.drillcalc.core.spec.ReportRow
 import com.drillcalc.core.spec.ReportSection
 import com.drillcalc.core.spec.ReportSeries
 import com.drillcalc.core.spec.Tone
-import java.io.File
+import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
 
-/** Writes a [Report] as an A4 PDF in the cache folder and hands it to the share sheet. */
 object ReportPdf {
-    private const val DIR = "reports"
-    private const val STALE_AFTER_MS = 60 * 60 * 1000L
-
-    /** Draws [report] and returns the file. Blocking: call it off the main thread. */
-    fun write(cacheDir: File, report: Report): File {
-        val dir = File(cacheDir, DIR).apply { mkdirs() }
-        // Only old reports go: an app the previous one was shared to may still be reading it.
-        val cutoff = System.currentTimeMillis() - STALE_AFTER_MS
-        dir.listFiles()?.forEach { if (it.lastModified() < cutoff) it.delete() }
-        val file = File(dir, fileName(report))
-        // Two passes: the first only lays the pages out, so every page can say "page x of y".
+    fun render(report: Report): ByteArray {
         val pages = ReportPainter(report, null, 0).layOut()
-        PdfDocument().use { doc -> ReportPainter(report, doc, pages).layOut(); file.outputStream().use { doc.writeTo(it) } }
-        return file
+        val output = ByteArrayOutputStream()
+        PdfDocument().use { doc ->
+            ReportPainter(report, doc, pages).layOut()
+            doc.writeTo(output)
+        }
+        return output.toByteArray()
     }
 
-    fun share(context: Context, file: File, report: Report) {
-        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+    fun share(context: Context, bytes: ByteArray, report: Report) {
+        val uri = ReportProvider.publish(context, fileName(report), bytes)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "application/pdf"
             putExtra(Intent.EXTRA_STREAM, uri)

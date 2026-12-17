@@ -5,8 +5,8 @@ import com.drillcalc.core.spec.Report
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CancellationException
-import platform.Foundation.NSTemporaryDirectory
-import platform.Foundation.NSURL
+import platform.Foundation.NSItemProvider
+import platform.UIKit.UIActivityItemsConfiguration
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIAlertAction
 import platform.UIKit.UIAlertActionStyleDefault
@@ -18,14 +18,15 @@ import platform.UIKit.UIViewController
 @Composable
 actual fun rememberReportSharer(): ReportSharer = IosReportSharer
 
-/** Writes the PDF in the temporary folder and opens the iPhone's share sheet on it. */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 private object IosReportSharer : ReportSharer {
     override suspend fun share(build: suspend () -> Report) {
         try {
             val report = build()
-            val path = ReportPdf.write(NSTemporaryDirectory(), report)
-            val sheet = UIActivityViewController(activityItems = listOf(NSURL.fileURLWithPath(path)), applicationActivities = null)
+            val provider = NSItemProvider(item = ReportPdf.render(report), typeIdentifier = "com.adobe.pdf")
+            provider.suggestedName = ReportPdf.fileName(report)
+            val items = UIActivityItemsConfiguration(itemProviders = listOf(provider))
+            val sheet = UIActivityViewController(activityItemsConfiguration = items)
             present(sheet) ?: error("no screen to present the share sheet on")
         } catch (e: CancellationException) {
             throw e

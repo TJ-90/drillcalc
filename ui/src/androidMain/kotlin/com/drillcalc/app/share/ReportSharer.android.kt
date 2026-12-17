@@ -17,8 +17,8 @@ actual fun rememberReportSharer(): ReportSharer {
             override suspend fun share(build: suspend () -> Report) {
                 runCatching {
                     val report = build()
-                    val file = withContext(Dispatchers.IO) { ReportPdf.write(context.cacheDir, report) }
-                    ReportPdf.share(context, file, report)
+                    val bytes = withContext(Dispatchers.Default) { ReportPdf.render(report) }
+                    ReportPdf.share(context, bytes, report)
                 }.onFailure {
                     if (it is CancellationException) throw it
                     Toast.makeText(context, "Could not share the report", Toast.LENGTH_SHORT).show()
