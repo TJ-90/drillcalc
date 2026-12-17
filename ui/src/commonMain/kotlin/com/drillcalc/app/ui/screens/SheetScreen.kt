@@ -229,6 +229,31 @@ private fun SheetSpec.readingsReady(vm: AppViewModel): Boolean = when {
     else -> true
 }
 
+private val influxResults = setOf(
+    "H5", "H6", "H7", "H12", "H13", "H14", "H15", "H16", "H19", "H30", "H36", "C19", "C20", "C21", "C23",
+)
+
+/** Keep independent sections usable while the well has no shut-in readings. */
+private fun SheetSpec.withoutMissingReadings(vm: AppViewModel, values: Map<CellRef, CellValue>): Map<CellRef, CellValue> {
+    val sidpp = vm.reading("D11") != null
+    val sicp = vm.reading("D12") != null
+    val scr = vm.reading(vm.scrAddress) != null && !vm.scrAmbiguous
+    return when (id) {
+        "volumetric-method" -> if (sidpp) values else values.filterKeys { it.addr != "C19" && !it.addr.startsWith("M") }
+        "influx-analysis" -> values.filterKeys { it.addr !in influxResults }
+        else -> values.filterKeys { cell ->
+            when (cell.addr) {
+                "AA1" -> sicp
+                "AA2" -> sidpp && sicp
+                "G59" -> id != KillSheet.VERTICAL.id || scr
+                "B17", "B53" -> id != KillSheet.DEVIATED.id || scr
+                "C11" -> id != KillSheet.LINER.id || scr
+                else -> true
+            }
+        }
+    }
+}
+
 /**
  * A sheet calculator. [entry] lends its title, icon and tint to the screen's chrome when one screen stands for
  * several sheets, and [header] sits above the sheet's own content.
@@ -244,13 +269,19 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val kill = KillSheet.byId(spec.id) != null
     val ready = spec.readingsReady(vm)
     // A result computed with missing readings must never flash as the last field is filled.
-    val loadedValues by key(ready, if (kill) vm.scrAddress else null) {
-        produceState(spec to emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs, vm.enteredReadings) {
+    val loadedValues by key(ready, if (kill) vm.scrAddress else null, vm.enteredReadings) {
+        produceState(spec to emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs) {
             value = spec to vm.evaluate(cells)
         }
     }
-    val state = SheetState(spec, vm, loadedValues.of(spec), loadedFormulas.of(spec))
-    val values = state.values
+    val formulas = loadedFormulas.of(spec)
+    val raw = if (formulas.isEmpty()) emptyMap() else loadedValues.of(spec)
+    val values = if (ready) raw else spec.withoutMissingReadings(vm, raw)
+    val state = SheetState(spec, vm, values, formulas)
+    val showHeadline = ready || spec.id == "volumetric-method"
+    val kickIndex = remember(spec) {
+        spec.sections.indexOfFirst { it.title == "Kick data" }
+    }
     val haptics = rememberHaptics()
     val focus = LocalFocusManager.current
     val sharer = rememberReportSharer()
@@ -266,7 +297,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val raised = spec.sections.filter { !it.detail && it.applies(spec, values) }.flatMap { it.items }.filterIsInstance<Check>()
         .filter { it.message(values[spec.ref(it.cell)]) != null }.map { it.level }
     val worst = if (CheckLevel.STOP in raised) CheckLevel.STOP else raised.firstOrNull()
-    val headline = spec.hero.takeIf { ready && values.isNotEmpty() }
+    val headline = spec.hero.takeIf { showHeadline && values.isNotEmpty() }
     // After the well's values are taken: the typed inputs as that left them, and what each input held before
     // (null = the workbook's own value). While the typed inputs are still that same map, the tap can be undone.
     var taken by remember(spec) { mutableStateOf<Pair<Map<CellRef, CellValue>, Map<CellRef, CellValue?>>?>(null) }
@@ -298,12 +329,12 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
             if (kill) {
                 KickReadings(vm)
             } else if (!ready) {
-                Hint("Enter SIDPP, SICP and pit gain to compute the results. These readings clear when the app closes.", Modifier.padding(horizontal = Dimens.screenPadding))
+                Hint("Enter SIDPP, SICP and pit gain for the full results and PDF. These readings clear when the app closes.", Modifier.padding(horizontal = Dimens.screenPadding))
             }
-            val keyResults = if (ready) spec.keyResults(values) else emptyList()
+            val keyResults = if (showHeadline) spec.keyResults(values) else emptyList()
             val tiles = keyResults.filter { values[spec.ref(it.cell)] is CellValue.Num }
                 .take(if (spec.hero == null) 3 else 2)
-            if (ready) spec.hero?.let { hero ->
+            if (showHeadline) spec.hero?.let { hero ->
                 val v = values[spec.ref(hero.cell)]
                 val tone = hero.toneOf(spec, values)?.let { toneColors(it) }
                 Card(Modifier.onGloballyPositioned { heroBottom = it.positionInWindow().y + it.size.height }) {
@@ -356,22 +387,9 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                     }
                 }
             }
-            spec.sections.forEachIndexed { index, original ->
-                if (kill && original.title == "Kick data") return@forEachIndexed
-                val section = if (ready) original else {
-                    val inputs = original.items.filter { item ->
-                        when (item) {
-                            is Input, is Note -> true
-                            is Link -> linkTarget(state.formulas[spec.ref(item.cell)])?.let { WellDataCells.isEditable(vm.data, it) } == true
-                            // The workbook compares SICP with MAASP in AA1 and with SIDPP in AA2.
-                            is Check -> kill && vm.reading("D12") != null && (item.cell != "AA2" || vm.reading("D11") != null)
-                            is Output -> kill && item.cell == "C7"
-                            else -> false
-                        }
-                    }
-                    if (inputs.isEmpty()) return@forEachIndexed
-                    original.copy(items = inputs)
-                }
+            spec.sections.forEachIndexed { index, section ->
+                // All three kill sheets put the pressure calculations and schedule after the kick inputs.
+                if (kill && (index == kickIndex || (!ready && index > kickIndex))) return@forEachIndexed
                 key(index) {
                     // A section for one case is on screen only while the workbook says that case applies, and a
                     // section that is only a drawing only while there is something to draw.
@@ -387,7 +405,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                 row {
                     TextRow("Share as PDF", "Report ›", valueColor = c.accent, onClick = {
                         // Nothing to print until the sheet's formulas are loaded.
-                        if (loadedFormulas.first === spec && state.formulas.isNotEmpty()) {
+                        if (state.formulas.isNotEmpty()) {
                             val well = vm.wellName
                             val generated = ExcelTime.nowText()
                             scope.launch {
