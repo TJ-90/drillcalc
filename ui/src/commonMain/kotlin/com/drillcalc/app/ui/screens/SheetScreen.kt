@@ -58,6 +58,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,11 +77,13 @@ import com.drillcalc.app.ui.components.ModuleScaffold
 import com.drillcalc.app.ui.components.OptionalNumberField
 import com.drillcalc.app.ui.components.OptionalNumberRow
 import com.drillcalc.app.ui.components.SegmentRow
+import com.drillcalc.app.ui.components.StatTile
 import com.drillcalc.app.ui.components.TextBox
 import com.drillcalc.app.ui.components.TextFieldRow
 import com.drillcalc.app.ui.components.TextRow
 import com.drillcalc.app.ui.components.ToneColors
 import com.drillcalc.app.ui.components.ValueRow
+import com.drillcalc.app.ui.components.WarningBox
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.components.fmtInput
 import com.drillcalc.app.ui.components.fmtInputGrouped
@@ -242,7 +245,9 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val ready = spec.readingsReady(vm)
     // A result computed with missing readings must never flash as the last field is filled.
     val loadedValues by key(ready, if (kill) vm.scrAddress else null) {
-        produceState(spec to emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs) { value = spec to vm.evaluate(cells) }
+        produceState(spec to emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs, vm.enteredReadings) {
+            value = spec to vm.evaluate(cells)
+        }
     }
     val state = SheetState(spec, vm, loadedValues.of(spec), loadedFormulas.of(spec))
     val values = state.values
@@ -273,6 +278,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     ModuleScaffold(
         id = chrome.id,
         screenId = spec.id,
+        modifier = if (state.formulas.isNotEmpty() && values.isNotEmpty()) Modifier.testTag("sheet-ready") else Modifier,
         title = chrome.title,
         icon = chrome.icon,
         tint = chrome.tintOf(c),
@@ -294,6 +300,9 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
             } else if (!ready) {
                 Hint("Enter SIDPP, SICP and pit gain to compute the results. These readings clear when the app closes.", Modifier.padding(horizontal = Dimens.screenPadding))
             }
+            val keyResults = if (ready) spec.keyResults(values) else emptyList()
+            val tiles = keyResults.filter { values[spec.ref(it.cell)] is CellValue.Num }
+                .take(if (spec.hero == null) 3 else 2)
             if (ready) spec.hero?.let { hero ->
                 val v = values[spec.ref(hero.cell)]
                 val tone = hero.toneOf(spec, values)?.let { toneColors(it) }
@@ -304,13 +313,26 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                     )
                 }
             }
+            if (tiles.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = Dimens.screenPadding),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    tiles.forEach { item ->
+                        key(item.cell) {
+                            val value = values[spec.ref(item.cell)].number()
+                            val tone = item.toneOf(spec, values)?.let { toneColors(it) }
+                            StatTile(item.label, value, item.dp, item.unit.orEmpty(), Modifier.weight(1f), tint = tone?.ink)
+                        }
+                    }
+                }
+            }
             // Cases the workbook could not choose between (an input in error) would otherwise just be missing.
             // Not animated in place: a row that is there but folded away would still take its gap between sections.
             if (spec.noCaseApplies(values)) WarningRow(CheckLevel.WARN, SheetSpec.NO_CASE)
-            // The answer first: the results the sheet is for, each the same row as further down.
-            val keyResults = if (ready) spec.keyResults(values) else emptyList()
-            if (keyResults.isNotEmpty()) {
-                InsetGroup(header = SheetSpec.KEY_TITLE) { keyResults.forEach { item -> row("key-${item.cell}") { RowItem(item, state) } } }
+            val details = keyResults.filter { it !in tiles || it.hint != null }
+            if (details.isNotEmpty()) {
+                InsetGroup(header = SheetSpec.KEY_TITLE) { details.forEach { item -> row("key-${item.cell}") { RowItem(item, state) } } }
             }
             // Well data entered once: offered here, written only when the user takes it.
             val differences = if (values.isEmpty()) emptyList() else WellFill.differences(spec, vm.data, values, state::input)
@@ -445,12 +467,12 @@ private fun WellFillRow(well: String, differences: List<WellDifference>, onFill:
                 }
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Use", style = AppType.subhead.copy(fontWeight = FontWeight.SemiBold), color = Color.White,
+                    "Use", style = AppType.subhead.copy(fontWeight = FontWeight.SemiBold), color = c.keyText,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(c.accent)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(c.keyBg)
                         .pressable(scaleDown = 0.92f, haptic = false, onClick = onFill)
-                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                        .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 14.dp),
                 )
             }
         }
@@ -477,7 +499,7 @@ private fun WellTakenRow(well: String, count: Int, onUndo: () -> Unit) {
                         .clip(RoundedCornerShape(50))
                         .background(c.accent.copy(alpha = 0.14f))
                         .pressable(scaleDown = 0.92f, haptic = false, onClick = onUndo)
-                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                        .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 14.dp),
                 )
             }
         }
@@ -565,7 +587,7 @@ private fun SectionView(section: Section, state: SheetState, tint: Color, open: 
             Column(Modifier.padding(top = gap)) {
                 if (single is Table || single is Chart || (single != null && single.isDrawing)) {
                     if (header != null) {
-                        Text(header.uppercase(), style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, bottom = 7.dp))
+                        Text(header, style = AppType.headline, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, bottom = 7.dp))
                     }
                     when {
                         single is Table -> TableView(single, state)
@@ -603,24 +625,9 @@ private fun SectionView(section: Section, state: SheetState, tint: Color, open: 
  */
 @Composable
 private fun WarningRow(level: CheckLevel, message: String?, modifier: Modifier = Modifier) {
-    val c = Theme.colors
     var last by remember { mutableStateOf(message.orEmpty()) }
     if (message != null && message != last) last = message
-    val stop = level == CheckLevel.STOP
-    val color = if (stop) c.red else c.orange
-    Row(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.screenPadding)
-            .clip(RoundedCornerShape(Dimens.groupRadius))
-            .background(color.copy(alpha = 0.14f))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Icon(if (stop) Icons.Rounded.Error else Icons.Rounded.Warning, if (stop) "Stop" else "Warning", tint = color, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(10.dp))
-        Text(last, style = AppType.subhead, color = c.label, modifier = Modifier.weight(1f))
-    }
+    WarningBox(last, stop = level == CheckLevel.STOP, modifier = modifier.padding(horizontal = Dimens.screenPadding))
 }
 
 @Composable
@@ -686,7 +693,10 @@ private fun InputRow(label: String, unit: String?, hint: String?, kind: String, 
         }
         "text" -> TextFieldRow(label, current.textInputText(), { state.setText(ref, it) }, maxLength = 40)
         "datetime" -> DateTimeRow(label, current.number()) { state.setNumber(ref, it) }
-        else -> OptionalNumberRow(label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked || marked)
+        else -> OptionalNumberRow(
+            label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked || marked,
+            positive = linked && ref.sheet == WellDataCells.INPUT && ref.addr in listOf("D1", "D6", "D8", "M75", "M76"),
+        )
     }
 }
 
@@ -713,17 +723,16 @@ private fun PickRow(pick: Pick, level: Int, state: SheetState) {
     val current = choices[level]
     var open by remember { mutableStateOf(false) }
     Box {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable(enabled = options.isNotEmpty()) { open = true }
-                .heightIn(min = Dimens.rowMinHeight)
+        Column(
+            Modifier.fillMaxWidth().clickable(enabled = options.isNotEmpty()) { open = true }
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(by.label, style = AppType.body, color = c.label, modifier = Modifier.weight(1f))
-            Text(current.pickText(), style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent, modifier = Modifier.inputBox(false))
-            if (current != null) by.unit?.let { unit -> Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp)) }
+            Text(by.label, style = AppType.footnote, color = c.secondaryLabel)
+            Row(Modifier.fillMaxWidth().inputBox(false), verticalAlignment = Alignment.CenterVertically) {
+                Text(current.pickText(), style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent)
+                if (current != null) by.unit?.let { unit -> Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp)) }
+            }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.background(c.cardRaised)) {
             options.forEach { option ->
@@ -817,7 +826,7 @@ private fun DateTimeRow(label: String, serial: Double?, onChange: (Double?) -> U
                     .clip(RoundedCornerShape(50))
                     .background(c.accent.copy(alpha = 0.14f))
                     .pressable(scaleDown = 0.92f) { onChange(ExcelTime.textToSerial(ExcelTime.nowText())) }
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 14.dp),
             )
         }
     }
@@ -838,7 +847,8 @@ private fun TableView(table: Table, state: SheetState) {
 private fun GridTable(table: Table, rows: List<Int>, state: SheetState) {
     val c = Theme.colors
     // Four columns of numbers do not fit a narrow phone without clipping digits; scroll sideways instead.
-    val wide = table.columns.size > 3 || table.columns.any { it.kind == "datetime" }
+    val wide = table.columns.size > 3 || table.columns.any { it.kind == "datetime" } || LocalDensity.current.fontScale > 1.2f
+    val keyColumn = table.columns.indexOfLast { it.kind == "number" }
     val scroll = rememberScrollState()
     Card(padding = 0.dp) {
         // Sized to its widest row, so the row separators span the table instead of collapsing to nothing.
@@ -848,16 +858,25 @@ private fun GridTable(table: Table, rows: List<Int>, state: SheetState) {
                     GridCell(i, wide, col) {
                         Text(
                             col.head + (col.unit?.let { ", $it" } ?: ""),
-                            style = AppType.caption.copy(fontWeight = FontWeight.SemiBold), color = c.secondaryLabel,
-                            textAlign = if (i == 0) TextAlign.Start else TextAlign.End, maxLines = 3,
+                            style = AppType.caption.copy(fontWeight = FontWeight.SemiBold),
+                            color = when (i) {
+                                0 -> c.accent
+                                keyColumn -> c.keyText
+                                else -> c.secondaryLabel
+                            },
+                            textAlign = if (i == 0) TextAlign.Start else TextAlign.End,
                         )
                     }
                 }
             }
             rows.forEach { row ->
                 Hairline(Modifier.padding(start = 16.dp))
-                Row(Modifier.heightIn(min = 44.dp).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    table.columns.forEachIndexed { i, col -> GridCell(i, wide, col) { TableCell(col, CellRef(state.spec.sheet, "${col.col}$row"), state, table.readOnly) } }
+                Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    table.columns.forEachIndexed { i, col ->
+                        GridCell(i, wide, col) {
+                            TableCell(col, CellRef(state.spec.sheet, "${col.col}$row"), state, table.readOnly, i == 0, i == keyColumn)
+                        }
+                    }
                 }
             }
         }
@@ -873,25 +892,35 @@ private fun RowScope.GridCell(index: Int, wide: Boolean, col: SpecColumn, conten
         index == 0 -> 124.dp
         else -> 104.dp
     }
-    val width = if (wide) Modifier.width(fixed) else Modifier.weight(if (index == 0) 1.6f else 1f)
+    val width = if (wide) Modifier.width(fixed * LocalDensity.current.fontScale.coerceAtLeast(1f)) else Modifier.weight(1f)
     Box(width.padding(horizontal = if (wide) 6.dp else 4.dp), contentAlignment = align) { content() }
 }
 
 /** One table cell: an input box when the workbook holds a constant there, plain text for a formula. */
 @Composable
-private fun TableCell(col: SpecColumn, ref: CellRef, state: SheetState, readOnly: Boolean) {
+private fun TableCell(col: SpecColumn, ref: CellRef, state: SheetState, readOnly: Boolean, lead: Boolean, keyColumn: Boolean) {
     val c = Theme.colors
     if (state.formulas.isEmpty()) return
     if (readOnly || col.kind == "label" || state.isFormula(ref)) {
         val v = state.values[ref]
-        // Names and status text wrap in a smaller size; numbers stay on one line.
-        if (v is CellValue.Text) Text(v.display(col.dp, col.kind), style = AppType.subhead, color = c.label, maxLines = 3, overflow = TextOverflow.Ellipsis)
-        else Text(v.display(col.dp, col.kind), style = AppType.numberBody, color = c.label, maxLines = 1, softWrap = false)
+        val style = when {
+            keyColumn -> AppType.numberBody.copy(fontWeight = FontWeight.Bold)
+            lead -> AppType.numberBody.copy(fontWeight = FontWeight.SemiBold)
+            v is CellValue.Text -> AppType.subhead
+            else -> AppType.numberBody
+        }
+        val color = when {
+            v is CellValue.Err -> c.red
+            lead -> c.accent
+            keyColumn -> c.keyText
+            else -> c.label
+        }
+        Text(v.display(col.dp, col.kind), style = style, color = color, textAlign = if (lead) TextAlign.Start else TextAlign.End)
         return
     }
     val current = state.input(ref)
     when (col.kind) {
-        "number" -> OptionalNumberField(current.number(), { state.setNumber(ref, it) }, signed = true)
+        "number" -> OptionalNumberField(current.number(), { state.setNumber(ref, it) }, Modifier.fillMaxWidth(), signed = true)
         "choice" -> ChoiceCell(col.choices, current.choiceText()) { state.setChoice(ref, it) }
         "datetime" -> DateTimeCell(current.number()) { state.setNumber(ref, it) }
         else -> TextBox((current as? CellValue.Text)?.s ?: current.choiceText(), { state.setText(ref, it) })
@@ -917,11 +946,11 @@ private fun ChoiceCell(choices: List<String>, current: String, onPick: (String) 
     Text(
         current.ifBlank { DASH }, style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent,
         modifier = Modifier
-            .inputBox(false)
             .clickable(enabled = choices.isNotEmpty()) {
                 haptics.tick()
                 onPick(choices[(index + 1).mod(choices.size)])
-            },
+            }
+            .inputBox(false),
     )
 }
 
