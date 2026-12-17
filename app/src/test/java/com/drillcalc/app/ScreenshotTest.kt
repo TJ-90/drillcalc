@@ -3,7 +3,10 @@ package com.drillcalc.app
 import android.app.Application
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
@@ -39,6 +42,29 @@ abstract class ScreenshotBase {
         compose.onRoot().captureRoboImage("build/screenshots/$name.png")
     }
 
+    protected fun tour(ids: List<String>, scheme: String, sheets: Boolean) {
+        val current = mutableStateOf(ids.first())
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val vm = remember { AppViewModel(SharedPreferencesStore(ApplicationProvider.getApplicationContext<Application>())) }
+            DrillCalcTheme(dark = scheme == "night") {
+                key(current.value) { ModuleHost(current.value, vm) {} }
+            }
+        }
+        ids.forEach { id ->
+            compose.runOnUiThread { current.value = id }
+            compose.mainClock.advanceTimeByFrame()
+            if (sheets) {
+                compose.waitUntil(timeoutMillis = 30_000) {
+                    compose.mainClock.advanceTimeByFrame()
+                    compose.onAllNodesWithTag("sheet-ready", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                }
+            }
+            compose.mainClock.advanceTimeBy(1_500)
+            compose.onRoot().captureRoboImage("build/screenshots/${scheme}_$id.png")
+        }
+    }
+
     protected fun module(name: String, id: String) = shoot(name) { vm -> ModuleHost(id, vm) {} }
 }
 
@@ -46,7 +72,15 @@ abstract class ScreenshotBase {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h851dp-xxhdpi")
 class ScreenshotTest : ScreenshotBase() {
+    @Test fun daySheets() = tour(Modules.sheets.map { it.first.id }, "day", sheets = true)
+    @Test fun nightSheets() = tour(Modules.sheets.map { it.first.id }, "night", sheets = true)
+    @Test fun nightEssentials() = tour(Modules.all.map { it.id }, "night", sheets = false)
     @Test fun home() = shoot("00_home") { vm -> HomeScreen(vm, rememberLazyGridState()) {} }
+    @Test fun homeFlow() {
+        shoot("flow_start") { vm -> HomeScreen(vm, rememberLazyGridState()) {} }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onRoot().captureRoboImage("build/screenshots/flow_one_second.png")
+    }
     @Test fun well() = module("01_well", Modules.Well.id)
     @Test fun control() = module("02_well_control", Modules.Control.id)
     @Test fun string() = module("03_drill_string", Modules.DrillString.id)
