@@ -1,0 +1,62 @@
+package com.drillcalc.app
+
+import android.app.Application
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.drillcalc.app.data.AppViewModel
+import com.drillcalc.app.data.SharedPreferencesStore
+import com.drillcalc.app.ui.screens.ModuleHost
+import com.drillcalc.app.ui.theme.DrillCalcTheme
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w393dp-h851dp-xxhdpi")
+class SheetSectionsScreenshotTest : ScreenshotBase() {
+    private fun openSections(id: String) {
+        compose.setContent {
+            val vm = remember { AppViewModel(SharedPreferencesStore(ApplicationProvider.getApplicationContext<Application>())) }
+            DrillCalcTheme { ModuleHost(id, vm) {} }
+        }
+        compose.waitUntil(timeoutMillis = 30_000) {
+            compose.onAllNodesWithTag("ready-$id", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Sections").performClick()
+    }
+
+    private fun destination(title: String) =
+        compose.onNode(hasText(title) and hasAnyAncestor(hasTestTag("sheet-sections")))
+
+    @Test fun incompleteKickOffersReadingsAndHidesPressuresAndReport() {
+        openSections("ver-kill-sheet")
+        destination("Top").assertIsSelected()
+        destination("Kick data").assertIsDisplayed()
+        destination("Key results").assertDoesNotExist()
+        destination("Kill pressures").assertDoesNotExist()
+        destination("Share as PDF").assertDoesNotExist()
+        destination("Formation strength").performClick()
+        compose.onNodeWithText("Formation strength").assertIsDisplayed()
+        compose.onNodeWithText("Sections").performClick()
+        destination("Formation strength").assertIsSelected()
+    }
+
+    @Test fun jumpToReportLeavesSharingToTheUserAndCanReturnToTop() {
+        openSections("pipe-stretch-calculator")
+        destination("Share as PDF").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Jump to").assertDoesNotExist()
+        compose.onNodeWithText("Report ›").assertIsDisplayed()
+        compose.onNodeWithText("Sections").performClick()
+        destination("Top").performClick()
+        compose.onNodeWithText("Free pipe stretch for a string of up to six sections").assertIsDisplayed()
+    }
+}

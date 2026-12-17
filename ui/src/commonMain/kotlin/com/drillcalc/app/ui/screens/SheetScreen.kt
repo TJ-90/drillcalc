@@ -281,6 +281,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val kickIndex = remember(spec) {
         KickInputs.inputSection(spec)
     }
+    val sections = remember(spec) { SheetSections(spec) }
     val haptics = rememberHaptics()
     val focus = LocalFocusManager.current
     val sharer = rememberReportSharer()
@@ -320,23 +321,25 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         // Once the headline has scrolled away, the bar carries it: the answer stays in sight while inputs change.
         pinned = pinned,
         pinnedVisible = { heroGone },
+        bottomBar = { scroll -> sections.Bar(scroll, barBottom, pinned != null) },
     ) {
         header()
         // Keyed on the sheet so a screen that swaps sheets in place starts every box afresh: a box that kept its
         // focus and text for a cell of the old sheet would write that text into a cell of the new one.
         key(spec) {
             if (kill) {
-                KickReadings(vm)
+                Column(sections.kick.anchor, verticalArrangement = Arrangement.spacedBy(16.dp)) { KickReadings(vm) }
             } else if (!ready) {
                 Hint("Enter SIDPP, SICP and pit gain for the full results and PDF. These readings clear when the app closes.", Modifier.padding(horizontal = Dimens.screenPadding))
             }
             val keyResults = if (showHeadline) spec.keyResults(values) else emptyList()
             val tiles = keyResults.filter { values[spec.ref(it.cell)] is CellValue.Num }
                 .take(if (spec.hero == null) 3 else 2)
+            val resultAnchor = if (values.isNotEmpty()) sections.results.anchor else Modifier
             if (showHeadline) spec.hero?.let { hero ->
                 val v = values[spec.ref(hero.cell)]
                 val tone = hero.toneOf(spec, values)?.let { toneColors(it) }
-                Card(Modifier.onGloballyPositioned { heroBottom = it.positionInWindow().y + it.size.height }) {
+                Card(resultAnchor.onGloballyPositioned { heroBottom = it.positionInWindow().y + it.size.height }) {
                     HeroNumber(
                         hero.label, v.number(), hero.dp, hero.unit?.takeIf { v is CellValue.Num } ?: "", tint,
                         caption = hero.hint, text = v.display(hero.dp), valueColor = tone?.ink,
@@ -345,7 +348,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
             }
             if (tiles.isNotEmpty()) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Dimens.screenPadding),
+                    (if (spec.hero == null) resultAnchor else Modifier).fillMaxWidth().padding(horizontal = Dimens.screenPadding),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     tiles.forEach { item ->
@@ -362,7 +365,10 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
             if (spec.noCaseApplies(values)) WarningRow(CheckLevel.WARN, SheetSpec.NO_CASE)
             val details = keyResults.filter { it !in tiles || it.hint != null }
             if (details.isNotEmpty()) {
-                InsetGroup(header = SheetSpec.KEY_TITLE) { details.forEach { item -> row("key-${item.cell}") { RowItem(item, state) } } }
+                InsetGroup(
+                    modifier = if (spec.hero == null && tiles.isEmpty()) resultAnchor else Modifier,
+                    header = SheetSpec.KEY_TITLE,
+                ) { details.forEach { item -> row("key-${item.cell}") { RowItem(item, state) } } }
             }
             // Well data entered once: offered here, written only when the user takes it.
             val differences = if (values.isEmpty()) emptyList() else WellFill.differences(spec, vm.data, values, state::input)
@@ -394,12 +400,13 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                     if (section.applies(spec, values) && section.items.any { !it.isDrawing || it.drawable(spec, values) }) {
                         val open = index in expanded
                         val toggle = { expanded = if (open) expanded - index else expanded + index }
-                        if (section.whenIs != null) Appearing { SectionView(section, state, tint, open, toggle) }
-                        else SectionView(section, state, tint, open, toggle)
+                        val anchor = sections.byIndex[index]?.anchor ?: Modifier
+                        if (section.whenIs != null) Appearing { SectionView(section, state, tint, open, toggle, anchor) }
+                        else SectionView(section, state, tint, open, toggle, anchor)
                     }
                 }
             }
-            if (ready) InsetGroup {
+            if (ready) InsetGroup(if (formulas.isNotEmpty()) sections.report.anchor else Modifier) {
                 row {
                     TextRow("Share as PDF", "Report ›", valueColor = c.accent, onClick = {
                         // Nothing to print until the sheet's formulas are loaded.
@@ -552,10 +559,10 @@ private fun DisclosureRow(label: String, open: Boolean, title: Boolean, onClick:
  * section that is all working shows as one row with its name, and one with some working ends in "Show working".
  */
 @Composable
-private fun SectionView(section: Section, state: SheetState, tint: Color, open: Boolean, onToggle: () -> Unit) {
+private fun SectionView(section: Section, state: SheetState, tint: Color, open: Boolean, onToggle: () -> Unit, modifier: Modifier) {
     val c = Theme.colors
     if (section.detail && !open) {
-        InsetGroup { row { DisclosureRow(section.title.orEmpty(), open = false, title = true, onClick = onToggle) } }
+        InsetGroup(modifier) { row { DisclosureRow(section.title.orEmpty(), open = false, title = true, onClick = onToggle) } }
         return
     }
     val foldable = section.detail || section.items.any { it.isDetail }
@@ -580,7 +587,7 @@ private fun SectionView(section: Section, state: SheetState, tint: Color, open: 
     val foldLabel = if (open) "Hide working" else "Show working"
     // The 12 dp between blocks is padding inside each block, so a warning that is not showing leaves no gap behind.
     var shown = false
-    Column {
+    Column(modifier) {
         blocks.forEachIndexed { index, block ->
             val header = section.title.takeIf { index == titled }
             val footer = section.footer.takeIf { index == footed }

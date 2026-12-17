@@ -1,6 +1,7 @@
 package com.drillcalc.app.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -100,10 +102,11 @@ fun ModuleScaffold(
     pinnedVisible: () -> Boolean = { false },
     screenId: String = id,
     modifier: Modifier = Modifier.testTag("ready-$screenId"),
+    bottomBar: (@Composable (ScrollState) -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Theme.colors
-    val scroll = rememberScrollState()
+    val scroll = key(screenId) { rememberScrollState() }
     val range = with(LocalDensity.current) { 56.dp.toPx() }
     // How far the large title has collapsed, 0 to 1. Read only where something is drawn (a layer, a background), never
     // while composing: read here, every pixel scrolled would recompose the whole screen frame, which costs a
@@ -133,6 +136,7 @@ fun ModuleScaffold(
             Modifier
                 .fillMaxSize()
                 .imePadding()
+                .then(if (bottomBar == null) Modifier else Modifier.navigationBarsPadding().padding(bottom = Dimens.rowMinHeight))
                 .verticalScroll(scroll)
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(top = 48.dp),
@@ -178,6 +182,12 @@ fun ModuleScaffold(
             }
             Spacer(Modifier.height(36.dp))
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        }
+
+        if (bottomBar != null) {
+            Box(Modifier.align(Alignment.BottomCenter).imePadding().navigationBarsPadding().height(Dimens.rowMinHeight)) {
+                key(screenId, revision) { bottomBar(scroll) }
+            }
         }
 
         // Inline navigation bar (materialises as the large title scrolls away)
