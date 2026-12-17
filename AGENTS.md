@@ -21,7 +21,8 @@ possible bug: a drilling engineer acts on what the screen shows.
   - `DrillCalc.kt`, `Model.kt` — hand-built engine and `WellData` model for the twelve "Essentials" screens.
   - `KillSheet.kt` — `KillSheet.pick` (which kill sheet a well needs), `Families` (sheets that share one home
     entry, and which of them opens) and `HomeEntries` (favourites, recents, the sheet each family was last open on).
-  - `Wells.kt` — the saved wells and their JSON (`WellsJson`), including the move from the single-well format.
+  - `Wells.kt` holds the well model and the compatible `WellsJson` codec. Use `PhoneWells.kt` for device storage.
+    `ScreenInputs.kt` defines which fields Reset affects and how `ScreenChecks` tracks the last check.
   - `NumberInput.kt` — how typed and pasted numbers are read. Every number field calls `NumberInput.edit`.
   - `core/src/main/resources/com/drillcalc/core/workbook/` — the exported workbook. Generated. Never edit by hand.
   - `core/src/main/resources/com/drillcalc/core/figures/` — drawings the workbook's author made on a sheet, exported
@@ -33,13 +34,16 @@ possible bug: a drilling engineer acts on what the screen shows.
   (iosMain) each draw a `Report` as an A4 PDF; a change to the page layout is made in both.
   `ui/viz/PlugDiagram.kt` draws a `PlugScene`, `ui/viz/BoreDiagram.kt` a `BoreScene` and `ui/viz/FigureView.kt` a
   `Figure`.
-  `ui/components/` holds shared rows and input fields. `data/AppViewModel.kt` owns all state.
+  `ui/components/` holds shared rows and input fields. `data/AppViewModel.kt` owns live well data and saved
+  preferences. `DrillCalcApp.kt` handles navigation and retains Home's search and filter when a calculator opens.
+  `HomeSearch.kt` indexes calculator names, rig terms and workbook labels. `SheetSections.kt` locates visible
+  headings on the current sheet. Its report shortcut scrolls to the report row without starting a share.
   What differs by phone is one seam each, with an Android and an iPhone side: `KeyValueStore` (SharedPreferences,
-  NSUserDefaults), `rememberHaptics`, `rememberReportSharer`, `PlatformBackHandler`, and `NumberKeyBar` (the minus and
-  Done keys the iPhone's number pad lacks).
+  NSUserDefaults), `rememberHaptics`, `rememberReportSharer`, `PlatformBackHandler`, and `NumberKeyBar` (minus,
+  Next and Done on the iPhone's number pad).
 - `app/` — Android packaging only: `MainActivity`, manifest, resources, signing and versioning.
 - `iosApp/` — iPhone packaging only: `project.yml` (XcodeGen; the Xcode project is generated in CI, not committed),
-  the Swift entry that hosts `MainViewController()`, `Info.plist` and the icon (made by `tools/ios/icon.py` from the
+  the Swift host that supplies the PDF share sheet to `MainViewController`, `Info.plist` and the icon (made by `tools/ios/icon.py` from the
   Android launcher icon).
 - `tools/workbook/` — `fixes.py` (the corrections made to the workbook) and `fix.py` (applies them), plus the
   export, dump and scenario scripts. `original/` holds the workbook as received. `tools/sheetspec/` — spec
@@ -54,9 +58,17 @@ possible bug: a drilling engineer acts on what the screen shows.
 - The iPhone app is built unsigned (job `ios-app`, artifact `ios-unsigned-ipa`) and carries the APK's version,
   `1.1.<run number>`. The owner installs it with their own Apple ID (Sideloadly or AltStore); there is no Apple
   developer account and no signing secret. Job `ios-engine` runs the engine's tests on an iPhone simulator.
-- Branch builds use the app id `com.drillcalc.app.dev` and `app/dev.keystore`. Pushes to `main` publish a Release
-  named `1.1.<run number>`. The Release holds the APK only; the iPhone `.ipa` of the same run is a download on the
-  run's Actions page, kept for 90 days.
+- Check `app/build.gradle.kts` and the Actions ref before installing. The three Android apps have separate data.
+
+  | Build | Android package |
+  | --- | --- |
+  | Release from `main` or a version tag | `com.drillcalc.app` |
+  | Push to `ui-refresh` or Android debug build | `com.drillcalc.app.refresh` |
+  | Other development builds, including pull request refs | `com.drillcalc.app.dev` |
+
+  For refresh testing, install only the signed `DrillCalc-1.1.<run number>` artifact from the intended commit.
+  Verify that the package check in CI passed for `com.drillcalc.app.refresh`. Never replace, uninstall or clear
+  the release or development app during refresh testing. The iPhone `.ipa` is a separate Actions artifact.
 - Do not push to `main` while a build of `main` is running: a newer push cancels the running build, and the Release
   it would have published is never made.
 - Releases are signed with the permanent key in the `DRILLCALC_KEYSTORE_*` secrets, by a CI job that does nothing
@@ -64,8 +76,12 @@ possible bug: a drilling engineer acts on what the screen shows.
   or those secrets unless the owner asks: a different key stops every installed copy from updating. 1.1.41 is the
   first release signed with it. Releases up to 1.1.25 used other keys and must be uninstalled once.
 - Python tools run from the repo root with the project venv: `.venv/bin/python` (needs `openpyxl`, `pillow`).
-- Wait for the CI build of a commit and install it on the attached phone: `tools/ci/phone.sh [ref]` (HEAD when
-  no ref is given). If it prints `no workflow run for <sha>`, the run had not been listed yet: run it again.
+- `tools/ci/phone.sh [ref]` waits for the build and installs its signed APK with `adb install -r`. It defaults
+  to HEAD. Pass the tested commit explicitly if HEAD is a screenshot-only commit with `[skip ci]`.
+  The helper does not check the package or select a device. Verify the ref and attached device first.
+- `tour.sh`, `crawl.sh` and `frames.sh` default to the development app. For a refresh test session, run
+  `export PKG=com.drillcalc.app.refresh` before using them. This variable does not change which APK
+  `phone.sh` installs. With multiple devices, target the intended serial explicitly with `adb -s`.
 - The tools in `tools/ci/` reach the phone over ssh on `$PHONE_HOST`, and the scenario tool reaches LibreOffice on
   `$LO_HOST`. Neither host is in the repository, which is public: set them, or put them in `tools/ci/local.env`
   (ignored by git).
@@ -108,6 +124,18 @@ possible bug: a drilling engineer acts on what the screen shows.
   `WellsTest` — saved wells, their JSON, and saved text that cannot be read. `aWellIsSavedAsEarlierVersionsSavedIt`
   pins the exact text earlier versions saved; it runs on both phones.
 - `NumberInputTest` — typed keys, pasted text and the grouped text a box shows at rest.
+- `PhoneWellsTest` covers redaction, migration, invalid choices, failed reads, reset scope and check times.
+  `AppViewModelTest` and `HomeSearchTest` run with the shared UI tests in the iPhone job.
+- For UI changes, include `[screenshots]` in the head commit message on a push. The Android render job runs
+  `:app:testDebugUnitTest --tests "*Screenshot*"`, including `NavigationScreenshotTest`, `KickEntryScreenshotTest`
+  and `SheetSectionsScreenshotTest`. Check the job result even when the `screenshots` artifact exists.
+  CI can upload partial renders after a failure. On `ui-refresh` it never commits the captures automatically.
+  Inspect Day and Night, compare the Home flow frames, and update only reviewed baselines in `docs/screenshots`.
+  Keep the original phone captures separate from Robolectric renders.
+- On Android, double-tap the Kill sheet shortcut and check that no field gains focus. Verify that Back
+  restores a search, Sections reaches the requested heading, and the PDF shortcut leaves sharing to the user.
+  Enter all four kick readings with Next and Done, including zero pit gain. Verify results appear without
+  reopening, disappear on clearing a reading and update on replacement. Restart and confirm the fields are blank.
 - CI runs the core tests, `validate.py --strict` and the validator's own tests before it builds the APK. On a macOS
   runner it runs the engine tests and `GoldenReplayTest` on an iPhone simulator, then builds the iPhone app, renders
   three reports to PDF and screenshots the app (artifacts `ios-screenshots`, `ios-report-pages`).
@@ -139,8 +167,14 @@ possible bug: a drilling engineer acts on what the screen shows.
 
 - Write a spec by following `tools/sheetspec/AUTHORING.md`. Labels in sentence case, units in the `unit` field,
   oilfield acronyms in capitals.
-- Blue input boxes mean "editable". Results are plain text. Keep that distinction in any new component.
-- Keep the existing animations as they are; the owner likes them. New UI reuses the same helpers.
+- Use `Theme.kt` and the shared controls for Auto, Day and Night. Use Barlow Semi Condensed for titles,
+  controls and tabular numbers, and system type for labels and prose. Reserve hi-vis yellow for fills and
+  focus accents. Use the theme's readable action colour for text.
+- Give editable fields at least 48 dp of height, a label above and units inside the box. Keep select-all on
+  focus, decimal entry and keyboard visibility. Use highlighted tiles for key results and keep details readable.
+  Use `Hint` for missing inputs and `WarningBox` for warnings and errors.
+- Preserve existing motion, especially the moving mud in `WellboreSchematic`. Respect the system motion setting.
+  Keep touches that start during the Home transition from focusing a field on the incoming calculator.
 - A cell in error shows its Excel code (`#DIV/0!`), not a dash. Show a unit only beside a number.
 - A `link` cell that the sheet means to be typed over takes `"override": true` in its spec.
 - A warning is a workbook cell, not app logic: add a formula in column AA through `tools/workbook/fixes.py` that
@@ -152,8 +186,9 @@ possible bug: a drilling engineer acts on what the screen shows.
   a value the engineer acts on, and never fold anything on a kill sheet except its intermediate tables. The buoyancy
   factor is not working: the owner reads it, so it shows wherever a sheet has one, and beside the mud weight on Home,
   Well & Hole and Mud Properties.
-- There is no "reset to the workbook's values": the owner removed it. A new well starts from the workbook's example;
-  taking the well's values on a calculator has its own Undo.
+- A new well starts with workbook examples and blank kick readings. Confirm Reset using the concrete calculator
+  ID and `ScreenInputs.description`. Reset only the fields that calculator owns, explain shared effects and
+  preserve other wells. Confirm drill string removals. Keep Undo for taking a well's values on a sheet.
 - A sheet's letters need its figure. Where the sheet's author drew one (the flange cross-section), show that drawing
   with a `figure` item, exported from the workbook, and name the rows by its letters. Never redraw it. The report
   prints it too: rows lettered A to K mean nothing without it.
@@ -161,7 +196,10 @@ possible bug: a drilling engineer acts on what the screen shows.
   workbook marks `VALID`.
 - Sheets that do one job for different cases are one home entry, a family in `Families` (`core/`). The kill sheet
   opens on the variant `KillSheet.pick` chooses from the well data; the others open on the variant last used.
-- The answer comes first: a spec's `key` lists the results shown under the headline, before any input.
+- Rank search results separately from choosing a family variant. A named variant takes precedence.
+  Shared terms such as SCR pressure follow the well's kill sheet. Prefer exact field labels in subtitles.
+- A spec's `key` lists results shown under the headline. On kill sheets, keep kick entry first. Only offer
+  sections that are currently visible and applicable. Recalculate jump positions after layout changes.
 - Well data is entered once: an input that is also well data names its INPUT DATA cell with `well`, and the screen
   offers the well's value. Never write it without the user asking: a sheet filled in yesterday must read the same.
 - A drawing (`plug`, `bore`) names only depths the sheet gives. It chooses the stretch of hole to draw, nothing else.
@@ -221,15 +259,23 @@ possible bug: a drilling engineer acts on what the screen shows.
   owner's decision, not yet taken.
 - Engine changes need a test in `WorkbookEngineTest` that asserts the value Excel would give, derived from Excel's
   documented behaviour, not from the engine's own output.
-- `WellData` is persisted as JSON on users' phones, inside the saved wells (`wells_v1`, see `core/Wells.kt`), in
-  SharedPreferences on Android and NSUserDefaults on the iPhone, under the same keys. New
-  fields need defaults; do not rename or remove fields. Never write `wells_v1` before reading it: text that cannot
-  be read is copied to `wells_v1_unreadable` first. The older keys `well_data_v1` and `sheet_inputs_v1` are read
-  once to make "Well 1" and never written again.
+- Keep `wells_v1` compatible across SharedPreferences and NSUserDefaults. Give new fields defaults and preserve
+  existing names. Read through `PhoneWells.read` and save through `PhoneWells.encode`. If loading fails, block
+  well saves for that session. Never overwrite unreadable data with an empty or partial list. Validate saved
+  choices before evaluation. The legacy keys supply Well 1 only when `wells_v1` is absent.
+- SIDPP, SICP, pit gain and all SCR pressures stay in memory per well. Redact them from every saved well,
+  including sheet aliases, readable legacy keys and `wells_v1_unreadable`. Never copy them to a new well.
+  Keep SCR rates. A rate change invalidates all three pressures in that row. Production PDF sharing uses
+  memory on both platforms. Do not cache a report containing kick readings on disk.
+- Use `AppViewModel.reading` and `setReading` to distinguish an entered zero from a missing reading. Keep
+  the entry order SIDPP, SICP, pit gain, then selected SCR pressure. Match live results against the current
+  readings and pump selection. Withhold dependent pressures, schedules and PDF actions while incomplete.
+- Track `checkedAt` by well and concrete calculator ID. Set it on entry creation or **Keep values** only.
+  Edits never advance it. Flag undated saved values, future timestamps and ages over six hours. Recheck on
+  entry, resume and every 60 seconds. Reset removes that calculator's check time.
 - Favourites and recents (`favourites_v1`, `recents_v1`) are saved as calculator ids. Do not rename a spec id or
   a home entry id: the saved star is dropped without a message.
-- Do not commit a release keystore or any secret. `app/dev.keystore` is the only key in the repository, and it only
-  signs the `.dev` app id.
+- Do not commit a release keystore or any secret. `app/dev.keystore` is the only key in the repository.
 - Do not push to `main` unless asked. Every push to `main` publishes a public Release.
 - The repository and its build logs are public. `tools/ci/check-repo.py` runs in CI and holds these rules, each a
   fault found in a security audit: every action is pinned to a commit; the workflow's default token is read-only
@@ -247,7 +293,7 @@ possible bug: a drilling engineer acts on what the screen shows.
 - What this does not close: the secrets belong to the repository, so a workflow file pushed to any branch by
   someone with write access can name them. Only a GitHub Environment with a branch rule, holding the secrets, would
   stop that; moving the secrets there is the owner's decision.
-- Branch builds are signed by `sign-dev` with `app/dev.keystore`. That key and its password are public on purpose;
-  it only lets one branch build install over the last.
+- `sign-dev` uses the public development key for both `.dev` and `.refresh` branch builds. Android updates
+  an existing installation only when the package and signing identity match.
 - Do not approve your own change to `core/` or to number entry. Have it reviewed independently before it reaches
   `main`.
