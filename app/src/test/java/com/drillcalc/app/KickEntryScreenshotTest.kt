@@ -8,6 +8,8 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
@@ -17,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.data.SharedPreferencesStore
+import com.drillcalc.app.ui.screens.ModuleHost
 import com.drillcalc.app.ui.screens.WellControlScreen
 import com.drillcalc.app.ui.theme.DrillCalcTheme
 import org.junit.Test
@@ -45,5 +48,40 @@ class KickEntryScreenshotTest : ScreenshotBase() {
             compose.runOnIdle { check(vm.reading(address) == text.toDouble()) }
         }
         compose.onAllNodes(hasSetTextAction() and isFocused(), useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun liveKillSheetAcceptsZeroPitGainAndWithdrawsResultsWhileItIsBlank() {
+        val vm = AppViewModel(SharedPreferencesStore(ApplicationProvider.getApplicationContext<Application>()))
+        compose.runOnUiThread { vm.update { it.copy(killPump = 0, killScr = 0) } }
+        compose.setContent { DrillCalcTheme { ModuleHost("ver-kill-sheet", vm) {} } }
+
+        val ready = compose.onAllNodesWithTag("ready-ver-kill-sheet", useUnmergedTree = true)
+        val results = compose.onAllNodesWithText("Key results")
+        val pressures = compose.onAllNodesWithText("Kill pressures")
+        fun awaitResults(visible: Boolean) {
+            compose.waitUntil(timeoutMillis = 30_000) {
+                ready.fetchSemanticsNodes().isNotEmpty() &&
+                    results.fetchSemanticsNodes().isNotEmpty() == visible &&
+                    pressures.fetchSemanticsNodes().isNotEmpty() == visible
+            }
+        }
+
+        awaitResults(visible = false)
+        val fields = compose.onAllNodes(hasSetTextAction(), useUnmergedTree = true)
+        fields[0].performScrollTo().performClick()
+        val readings = listOf("300", "450", "0", "730")
+        readings.forEachIndexed { index, text ->
+            val action = if (index == readings.lastIndex) ImeAction.Done else ImeAction.Next
+            val field = fields[index]
+            field.assertIsFocused().assert(hasImeAction(action)).performTextReplacement(text)
+            field.performImeAction()
+        }
+        awaitResults(visible = true)
+
+        val pitGain = fields[2]
+        pitGain.performScrollTo().performClick().performTextReplacement("")
+        awaitResults(visible = false)
+        pitGain.performTextReplacement("0")
+        awaitResults(visible = true)
     }
 }
