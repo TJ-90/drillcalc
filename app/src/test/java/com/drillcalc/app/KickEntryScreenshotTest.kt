@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
@@ -52,7 +53,6 @@ class KickEntryScreenshotTest : ScreenshotBase() {
 
     @Test fun liveKillSheetAcceptsZeroPitGainAndWithdrawsResultsWhileItIsBlank() {
         val vm = AppViewModel(SharedPreferencesStore(ApplicationProvider.getApplicationContext<Application>()))
-        compose.runOnUiThread { vm.update { it.copy(killPump = 0, killScr = 0) } }
         compose.setContent { DrillCalcTheme { ModuleHost("ver-kill-sheet", vm) {} } }
 
         val ready = compose.onAllNodesWithTag("ready-ver-kill-sheet", useUnmergedTree = true)
@@ -69,7 +69,7 @@ class KickEntryScreenshotTest : ScreenshotBase() {
         awaitResults(visible = false)
         val fields = compose.onAllNodes(hasSetTextAction(), useUnmergedTree = true)
         fields[0].performScrollTo().performClick()
-        val readings = listOf("300", "450", "0", "730")
+        val readings = listOf("111", "222", "0", "333")
         readings.forEachIndexed { index, text ->
             val action = if (index == readings.lastIndex) ImeAction.Done else ImeAction.Next
             val field = fields[index]
@@ -78,10 +78,23 @@ class KickEntryScreenshotTest : ScreenshotBase() {
         }
         awaitResults(visible = true)
 
+        fun awaitPressure(psi: Int) {
+            compose.waitUntil(timeoutMillis = 30_000) {
+                compose.onAllNodesWithContentDescription("ICP, $psi psi").fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        awaitPressure(444)
+        val scr = fields[3]
+        scr.performScrollTo().performClick().performTextReplacement("")
+        scr.performTextReplacement("555")
+        awaitPressure(666)
+        compose.onAllNodesWithContentDescription("ICP, 444 psi").assertCountEquals(0)
+
         val pitGain = fields[2]
         pitGain.performScrollTo().performClick().performTextReplacement("")
         awaitResults(visible = false)
         pitGain.performTextReplacement("0")
         awaitResults(visible = true)
+        awaitPressure(666)
     }
 }

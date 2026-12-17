@@ -84,6 +84,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -966,7 +968,9 @@ fun Pill(text: String, tint: Color, modifier: Modifier = Modifier, filled: Boole
 fun StatTile(label: String, value: Double?, decimals: Int, unit: String, modifier: Modifier = Modifier, tint: Color? = null, text: String = fmt(value, decimals)) {
     val c = Theme.colors
     Column(
-        modifier.padding(3.dp).background(c.keyBg, RoundedCornerShape(Dimens.tileRadius)).padding(8.dp),
+        modifier.clearAndSetSemantics {
+            contentDescription = if (text == DASH || unit.isEmpty()) "$label, $text" else "$label, $text $unit"
+        }.padding(3.dp).background(c.keyBg, RoundedCornerShape(Dimens.tileRadius)).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(label, style = AppType.caption, color = c.keyLabel)
