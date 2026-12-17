@@ -73,6 +73,12 @@ jobs:
       - name: Build release APK
         run: ./gradlew :app:assembleRelease --stacktrace 2>&1 | tee build.log; exit ${PIPESTATUS[0]}
 
+      - name: Verify the refresh APK installs beside both existing apps
+        if: github.ref == 'refs/heads/ui-refresh'
+        run: |
+          aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)
+          "$aapt" dump badging app/build/outputs/apk/release/app-release-unsigned.apk | grep "^package: name='com.drillcalc.app.refresh'"
+
       # Surface compiler / Gradle errors as annotations on the run summary.
       - name: Report build errors
         if: failure()
@@ -315,7 +321,7 @@ jobs:
   screenshots-commit:
     name: Commit screenshots
     needs: screenshots
-    if: always() && needs.screenshots.result != 'skipped' && needs.screenshots.result != 'cancelled'
+    if: always() && github.ref != 'refs/heads/ui-refresh' && needs.screenshots.result != 'skipped' && needs.screenshots.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

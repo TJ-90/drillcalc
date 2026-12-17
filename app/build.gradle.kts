@@ -11,6 +11,7 @@ val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 // CI builds from branches other than main install beside the released app instead of replacing it.
 val devBuild = System.getenv("DRILLCALC_DEV") == "true"
+val refresh = devBuild && System.getenv("GITHUB_REF") == "refs/heads/ui-refresh"
 
 // CI builds the APK unsigned and signs it in a job of its own, so the code that is built never shares a runner with a
 // signing key (see .github/workflows/android.yml).
@@ -30,8 +31,11 @@ android {
         targetSdk = 35
         versionCode = buildNumber
         versionName = "1.1.$buildNumber"
-        if (devBuild) applicationIdSuffix = ".dev"
-        manifestPlaceholders["appLabel"] = if (devBuild) "DrillCalc β" else "DrillCalc"
+        manifestPlaceholders["appLabel"] = when {
+            refresh -> "DrillCalc Refresh"
+            devBuild -> "DrillCalc β"
+            else -> "DrillCalc"
+        }
     }
 
     signingConfigs {
@@ -53,7 +57,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".refresh"
+            manifestPlaceholders["appLabel"] = "DrillCalc Refresh"
+        }
         release {
+            if (devBuild) applicationIdSuffix = if (refresh) ".refresh" else ".dev"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
