@@ -69,6 +69,7 @@ import com.drillcalc.app.ui.components.DASH
 import com.drillcalc.app.ui.components.GroupScope
 import com.drillcalc.app.ui.components.Hairline
 import com.drillcalc.app.ui.components.HeroNumber
+import com.drillcalc.app.ui.components.Hint
 import com.drillcalc.app.ui.components.InsetGroup
 import com.drillcalc.app.ui.components.MenuRow
 import com.drillcalc.app.ui.components.ModuleScaffold
@@ -97,6 +98,7 @@ import com.drillcalc.app.ui.viz.FigureView
 import com.drillcalc.app.ui.viz.LegendDot
 import com.drillcalc.app.ui.viz.LineChart
 import com.drillcalc.app.ui.viz.PlugDiagram
+import com.drillcalc.core.KillSheet
 import com.drillcalc.core.WellData
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
@@ -217,6 +219,13 @@ private class SheetState(
 /** What a sheet screen has loaded, tagged with its sheet so a screen switched to another sheet never reads the old one's. */
 private fun <T> Pair<SheetSpec, Map<CellRef, T>>.of(spec: SheetSpec): Map<CellRef, T> = if (first === spec) second else emptyMap()
 
+private fun SheetSpec.readingsReady(vm: AppViewModel): Boolean = when {
+    KillSheet.byId(id) != null -> vm.kickReady
+    id == "influx-analysis" -> vm.reading("D11") != null && vm.sheetInputs[ref("C6")] is CellValue.Num && vm.reading("D13") != null
+    id == "volumetric-method" -> vm.reading("D11") != null && vm.reading("D12") != null && vm.reading("D13") != null
+    else -> true
+}
+
 /**
  * A sheet calculator. [entry] lends its title, icon and tint to the screen's chrome when one screen stands for
  * several sheets, and [header] sits above the sheet's own content.
@@ -229,7 +238,12 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val chrome = entry ?: module
     val cells = remember(spec) { spec.cells() }
     val loadedFormulas by produceState(spec to emptyMap<CellRef, String?>(), spec) { value = spec to vm.formulas(cells) }
-    val loadedValues by produceState(spec to emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs) { value = spec to vm.evaluate(cells) }
+    val kill = KillSheet.byId(spec.id) != null
+    val ready = spec.readingsReady(vm)
+    // A result computed with missing readings must never flash as the last field is filled.
+    val loadedValues by key(ready, if (kill) vm.scrAddress else null) {
+        produceState(spec to emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs) { value = spec to vm.evaluate(cells) }
+    }
     val state = SheetState(spec, vm, loadedValues.of(spec), loadedFormulas.of(spec))
     val values = state.values
     val haptics = rememberHaptics()
@@ -240,14 +254,14 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     var expanded by rememberSaveable(spec.id) { mutableStateOf(emptyList<Int>()) }
     // Where the headline's card ends on the display. Written as the page scrolls and read only through
     // [heroGone], which only the pinned line reads: scrolling recomposes that line, never this screen.
-    val barBottom = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) + 44.dp.toPx() }
+    val barBottom = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) + 48.dp.toPx() }
     var heroBottom by remember(spec) { mutableFloatStateOf(Float.MAX_VALUE) }
     val heroGone by remember(spec, barBottom) { derivedStateOf { heroBottom < barBottom } }
     // The worst message a section on screen is raising, for the mark beside the pinned headline.
     val raised = spec.sections.filter { !it.detail && it.applies(spec, values) }.flatMap { it.items }.filterIsInstance<Check>()
         .filter { it.message(values[spec.ref(it.cell)]) != null }.map { it.level }
     val worst = if (CheckLevel.STOP in raised) CheckLevel.STOP else raised.firstOrNull()
-    val headline = spec.hero.takeIf { values.isNotEmpty() }
+    val headline = spec.hero.takeIf { ready && values.isNotEmpty() }
     // After the well's values are taken: the typed inputs as that left them, and what each input held before
     // (null = the workbook's own value). While the typed inputs are still that same map, the tap can be undone.
     var taken by remember(spec) { mutableStateOf<Pair<Map<CellRef, CellValue>, Map<CellRef, CellValue?>>?>(null) }
@@ -258,6 +272,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
 
     ModuleScaffold(
         id = chrome.id,
+        screenId = spec.id,
         title = chrome.title,
         icon = chrome.icon,
         tint = chrome.tintOf(c),
@@ -274,7 +289,12 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
         // Keyed on the sheet so a screen that swaps sheets in place starts every box afresh: a box that kept its
         // focus and text for a cell of the old sheet would write that text into a cell of the new one.
         key(spec) {
-            spec.hero?.let { hero ->
+            if (kill) {
+                KickReadings(vm)
+            } else if (!ready) {
+                Hint("Enter SIDPP, SICP and pit gain to compute the results. These readings clear when the app closes.", Modifier.padding(horizontal = Dimens.screenPadding))
+            }
+            if (ready) spec.hero?.let { hero ->
                 val v = values[spec.ref(hero.cell)]
                 val tone = hero.toneOf(spec, values)?.let { toneColors(it) }
                 Card(Modifier.onGloballyPositioned { heroBottom = it.positionInWindow().y + it.size.height }) {
@@ -288,7 +308,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
             // Not animated in place: a row that is there but folded away would still take its gap between sections.
             if (spec.noCaseApplies(values)) WarningRow(CheckLevel.WARN, SheetSpec.NO_CASE)
             // The answer first: the results the sheet is for, each the same row as further down.
-            val keyResults = spec.keyResults(values)
+            val keyResults = if (ready) spec.keyResults(values) else emptyList()
             if (keyResults.isNotEmpty()) {
                 InsetGroup(header = SheetSpec.KEY_TITLE) { keyResults.forEach { item -> row("key-${item.cell}") { RowItem(item, state) } } }
             }
@@ -314,7 +334,22 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                     }
                 }
             }
-            spec.sections.forEachIndexed { index, section ->
+            spec.sections.forEachIndexed { index, original ->
+                if (kill && original.title == "Kick data") return@forEachIndexed
+                val section = if (ready) original else {
+                    val inputs = original.items.filter { item ->
+                        when (item) {
+                            is Input, is Note -> true
+                            is Link -> linkTarget(state.formulas[spec.ref(item.cell)])?.let { WellDataCells.isEditable(vm.data, it) } == true
+                            // The workbook compares SICP with MAASP in AA1 and with SIDPP in AA2.
+                            is Check -> kill && vm.reading("D12") != null && (item.cell != "AA2" || vm.reading("D11") != null)
+                            is Output -> kill && item.cell == "C7"
+                            else -> false
+                        }
+                    }
+                    if (inputs.isEmpty()) return@forEachIndexed
+                    original.copy(items = inputs)
+                }
                 key(index) {
                     // A section for one case is on screen only while the workbook says that case applies, and a
                     // section that is only a drawing only while there is something to draw.
@@ -326,16 +361,17 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                     }
                 }
             }
-            InsetGroup {
+            if (ready) InsetGroup {
                 row {
                     TextRow("Share as PDF", "Report ›", valueColor = c.accent, onClick = {
                         // Nothing to print until the sheet's formulas are loaded.
-                        if (loadedFormulas.first === spec) {
+                        if (loadedFormulas.first === spec && state.formulas.isNotEmpty()) {
                             val well = vm.wellName
                             val generated = ExcelTime.nowText()
                             scope.launch {
                                 // Inputs, well data and results are read together, so the report never pairs
                                 // inputs from after an edit with results from before it.
+                                if (!spec.readingsReady(vm)) return@launch
                                 val typed = vm.sheetInputs
                                 val data = vm.data
                                 sharer.share {
@@ -611,7 +647,9 @@ private fun RowItem(item: Item, state: SheetState) {
             val ref = spec.ref(item.cell)
             val target = linkTarget(state.formulas[ref])
             val v = state.values[ref]
-            if (item.override) {
+            if (target != null && target.sheet == WellDataCells.INPUT && target.addr in listOf("D11", "D12", "D13")) {
+                OptionalNumberRow(item.label, state.vm.reading(target.addr), { state.vm.setReading(target.addr, it) }, item.unit, linked = true)
+            } else if (item.override) {
                 // Follows its source until a value is typed here; clearing the box goes back to following it.
                 OptionalNumberRow(
                     item.label, state.input(ref).number(),
@@ -631,7 +669,11 @@ private fun RowItem(item: Item, state: SheetState) {
 
 @Composable
 private fun InputRow(label: String, unit: String?, hint: String?, kind: String, choices: List<String>, ref: CellRef, state: SheetState, linked: Boolean, marked: Boolean = false) {
-    val current = if (linked) state.values[ref] ?: WellDataCells.get(state.vm.data, ref) else state.input(ref)
+    val current = when {
+        linked -> state.values[ref] ?: WellDataCells.get(state.vm.data, ref)
+        ref == CellRef("Influx Analysis", "C6") -> state.vm.sheetInputs[ref]
+        else -> state.input(ref)
+    }
     when (kind) {
         "choice" -> {
             val text = current.choiceText()

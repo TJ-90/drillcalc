@@ -33,6 +33,9 @@ import com.drillcalc.app.ui.components.Card
 import com.drillcalc.app.ui.components.Formula
 import com.drillcalc.app.ui.components.Hairline
 import com.drillcalc.app.ui.components.HeroNumber
+import com.drillcalc.app.ui.components.Hint
+import com.drillcalc.app.ui.components.OptionalNumberField
+import com.drillcalc.app.ui.components.WarningBox
 import com.drillcalc.app.ui.components.InsetGroup
 import com.drillcalc.app.ui.components.NumberField
 import com.drillcalc.app.ui.components.NumberRow
@@ -153,8 +156,15 @@ fun KillRateScreen(vm: AppViewModel, onBack: () -> Unit) {
     val scrLabels = d.scrRows.map { "${fmt(it.spm, 0)} spm" }
     val base = d.scrRows.getOrNull(d.desiredBaseScr)
 
+    fun address(row: Int, pump: Int) = "${'B' + pump}${21 + row}"
+    fun pressure(row: Int, pump: Int) = vm.reading(address(row, pump))
+    val basePressure = pressure(d.desiredBaseScr, d.desiredPump)
     ModuleScreen(Modules.Krp, onBack, krpFormulas) {
-        Card {
+        if (vm.scrAmbiguous) {
+            WarningBox("More than one row uses the selected SCR. Set distinct rates before using the kill sheet.", true, Modifier.padding(horizontal = 16.dp))
+        } else if (vm.reading(vm.scrAddress) == null) {
+            Hint("Enter SCR pressure for ${Defaults.pumpNames[d.killPump]} at ${scrLabels[d.killScr]} to compute KRP.", Modifier.padding(horizontal = 16.dp))
+        } else Card {
             HeroNumber(
                 "Kill rate pressure", r.killRate.killKrp, 0, "psi", tint,
                 caption = "${Defaults.pumpNames.getOrElse(d.killPump) { "" }} at ${fmt(r.killRate.killScrSpm, 0)} spm · used for ICP / FCP",
@@ -164,43 +174,39 @@ fun KillRateScreen(vm: AppViewModel, onBack: () -> Unit) {
             row { SegmentRow("Mud pump", Defaults.pumpNames, d.killPump, { i -> vm.update { it.copy(killPump = i) } }, linked = true) }
             row { SegmentRow("SCR", scrLabels, d.killScr, { i -> vm.update { it.copy(killScr = i) } }) }
         }
-        InsetGroup(header = "KRP chart (psi)", footer = "Record slow circulating rates every tour and after any mud-weight change.") {
+        InsetGroup(header = "KRP chart (psi)", footer = "Pressures clear when the app closes. Record slow circulating rates every tour and after any mud-weight change.") {
             row("hdr") { ScrHeader() }
             d.scrRows.forEachIndexed { i, rowData ->
                 row("scr$i") {
                     ScrTableRow(
                         spm = rowData.spm,
-                        pressures = rowData.pressures,
+                        pressures = rowData.pressures.indices.map { pressure(i, it) },
                         highlight = if (i == d.killScr) d.killPump else -1,
                         onSpm = { v -> vm.update { w -> w.copy(scrRows = w.scrRows.mapIndexed { k, x -> if (k == i) x.copy(spm = v) else x }) } },
-                        onPressure = { pIdx, v ->
-                            vm.update { w ->
-                                w.copy(scrRows = w.scrRows.mapIndexed { k, x ->
-                                    if (k == i) x.copy(pressures = x.pressures.mapIndexed { j, pv -> if (j == pIdx) v else pv }) else x
-                                })
-                            }
-                        },
+                        onPressure = { pIdx, v -> vm.setReading(address(i, pIdx), v) },
                     )
                 }
             }
         }
         Column {
             Text(
-                "KILL AT ANOTHER SPM", style = AppType.footnote, color = c.secondaryLabel,
+                "Kill at another SPM", style = AppType.footnote, color = c.secondaryLabel,
                 modifier = Modifier.padding(start = 32.dp, bottom = 7.dp),
             )
-            Card {
+            if (basePressure == null) {
+                Hint("Enter SCR pressure for ${Defaults.pumpNames[d.desiredPump]} at ${scrLabels[d.desiredBaseScr]} to scale KRP.", Modifier.padding(horizontal = 16.dp))
+            } else Card {
                 HeroNumber(
                     "KRP at ${fmt(d.desiredSpm, 0)} spm", r.killRate.customKrp, 0, "psi", tint,
                     caption = "${Defaults.pumpNames.getOrElse(d.desiredPump) { "" }} · scaled from ${fmt(base?.spm, 0)} spm",
                 )
                 Spacer(Modifier.height(10.dp))
                 if (base != null) {
-                    val pts = d.scrRows.mapNotNull { row -> row.pressures.getOrNull(d.desiredPump)?.let { row.spm to it } }
+                    val pts = d.scrRows.mapIndexedNotNull { i, row -> pressure(i, d.desiredPump)?.let { row.spm to it } }
                     KrpChart(
                         scr = pts,
                         baseSpm = base.spm,
-                        basePressure = base.pressures.getOrElse(d.desiredPump) { 0.0 },
+                        basePressure = basePressure,
                         targetSpm = d.desiredSpm,
                         targetPressure = r.killRate.customKrp,
                         tint = tint,
@@ -229,13 +235,13 @@ private fun ScrHeader() {
 }
 
 @Composable
-private fun ScrTableRow(spm: Double, pressures: List<Double>, highlight: Int, onSpm: (Double) -> Unit, onPressure: (Int, Double) -> Unit) {
+private fun ScrTableRow(spm: Double, pressures: List<Double?>, highlight: Int, onSpm: (Double) -> Unit, onPressure: (Int, Double?) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(0.8f)) { NumberField(spm, onSpm, style = AppType.numberHeadline, textAlign = TextAlign.Start) }
+        Box(Modifier.weight(0.8f)) { NumberField(spm, onSpm, Modifier.fillMaxWidth(), style = AppType.numberHeadline, textAlign = TextAlign.Start) }
         pressures.forEachIndexed { i, pv ->
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                NumberField(
-                    pv, { v -> onPressure(i, v) },
+                OptionalNumberField(
+                    pv, { v -> onPressure(i, v) }, Modifier.fillMaxWidth(),
                     style = if (i == highlight) AppType.numberHeadline else AppType.numberBody,
                 )
             }

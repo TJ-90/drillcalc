@@ -27,6 +27,8 @@ import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.ui.components.Card
 import com.drillcalc.app.ui.components.Formula
 import com.drillcalc.app.ui.components.HeroNumber
+import com.drillcalc.app.ui.components.Hint
+import com.drillcalc.app.ui.components.WarningBox
 import com.drillcalc.app.ui.components.InsetGroup
 import com.drillcalc.app.ui.components.MenuRow
 import com.drillcalc.app.ui.components.OptionalNumberRow
@@ -227,6 +229,36 @@ private val controlFormulas = listOf(
 )
 
 @Composable
+internal fun KickReadings(vm: AppViewModel) {
+    val d = vm.data
+    val pump = Defaults.pumpNames[d.killPump]
+    val rate = fmt(vm.results.killRate.killScrSpm, 0)
+    val address = vm.scrAddress
+    InsetGroup(
+        header = "Kick data",
+        footer = "SIDPP, SICP, pit gain and SCR pressure are not saved when the app closes. Enter them for each kick.",
+    ) {
+        row { OptionalNumberRow("SIDPP", vm.reading("D11"), { vm.setReading("D11", it) }, "psi", linked = true) }
+        row { OptionalNumberRow("SICP", vm.reading("D12"), { vm.setReading("D12", it) }, "psi", linked = true) }
+        row {
+            val gain = vm.reading("D13")
+            OptionalNumberRow(
+                "Pit gain", gain, { vm.setReading("D13", it) }, "bbl",
+                sub = gain?.let { "${fmt(vm.results.wellControl.pitGainM3, 2)} m³" }, linked = true,
+            )
+        }
+        row(address) {
+            OptionalNumberRow("SCR pressure · $pump at $rate spm", vm.reading(address), { vm.setReading(address, it) }, "psi", linked = true)
+        }
+    }
+    if (vm.scrAmbiguous) {
+        WarningBox("More than one SCR row uses $rate spm. Set distinct rates in Kill Rate.", stop = true, modifier = Modifier.padding(horizontal = 16.dp))
+    } else if (!vm.kickReady) {
+        Hint("Enter SIDPP, SICP, pit gain and SCR pressure to compute the kill pressures.", Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+@Composable
 fun WellControlScreen(vm: AppViewModel, onBack: () -> Unit) {
     val c = Theme.colors
     val d = vm.data
@@ -235,26 +267,23 @@ fun WellControlScreen(vm: AppViewModel, onBack: () -> Unit) {
     val tint = Modules.Control.tintOf(c)
     val pump = Defaults.pumpNames.getOrElse(d.killPump) { "" }
 
-    ModuleScreen(Modules.Control, onBack, controlFormulas, subtitle = "Snapshot from the kick data — not a full kill sheet") {
+    ModuleScreen(Modules.Control, onBack, controlFormulas, subtitle = "Kick data summary for a vertical well") {
+        val aboveLimit = vm.reading("D12")?.let { it > w.maasp } == true
+        if (d.mudWeight >= d.lotEmw) WarningBox("Mud weight ≥ LOT/FIT. No margin left at the shoe.", true, Modifier.padding(horizontal = 16.dp))
+        if (aboveLimit) WarningBox("SICP exceeds MAASP. ${fmt(d.sicp, 0)} psi vs ${fmt(w.maasp, 0)} psi.", true, Modifier.padding(horizontal = 16.dp))
+        KickReadings(vm)
         Card {
-            HeroNumber("Kill mud weight", w.kmw, 2, "ppg", tint, caption = "${fmt(w.kmwSg, 3)} SG · from ${fmt(d.mudWeight, 2)} ppg")
-            Spacer(Modifier.height(14.dp))
-            Row {
-                StatTile("ICP", w.icp, 0, "psi", Modifier.weight(1f))
-                StatTile("FCP", w.fcp, 0, "psi", Modifier.weight(1f))
-                StatTile("MAASP", w.maasp, 0, "psi", Modifier.weight(1f), tint = if (d.sicp > w.maasp) c.red else null)
+            if (vm.kickReady) {
+                HeroNumber("Kill mud weight", w.kmw, 2, "ppg", tint, caption = "${fmt(w.kmwSg, 3)} SG · from ${fmt(d.mudWeight, 2)} ppg")
+                Spacer(Modifier.height(14.dp))
             }
-        }
-        if (d.sicp > w.maasp || d.mudWeight >= d.lotEmw) {
-            InsetGroup {
-                if (d.mudWeight >= d.lotEmw) row { StatusRow("Mud weight ≥ LOT/FIT", Status.BAD, "No margin left at the shoe") }
-                if (d.sicp > w.maasp) row { StatusRow("SICP exceeds MAASP", Status.BAD, "${fmt(d.sicp, 0)} psi vs ${fmt(w.maasp, 0)} psi") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (vm.kickReady) {
+                    StatTile("ICP", w.icp, 0, "psi", Modifier.weight(1f))
+                    StatTile("FCP", w.fcp, 0, "psi", Modifier.weight(1f))
+                }
+                StatTile("MAASP", w.maasp, 0, "psi", Modifier.weight(1f), tint = if (aboveLimit) c.red else null)
             }
-        }
-        InsetGroup(header = "Kick data") {
-            row { NumberRow("SIDPP", d.sidpp, { v -> vm.update { it.copy(sidpp = v) } }, "psi") }
-            row { NumberRow("SICP", d.sicp, { v -> vm.update { it.copy(sicp = v) } }, "psi") }
-            row { NumberRow("Pit gain", d.pitGain, { v -> vm.update { it.copy(pitGain = v) } }, "bbl", sub = "${fmt(w.pitGainM3, 2)} m³") }
         }
         InsetGroup(header = "Formation strength") {
             row { NumberRow("LOT / FIT (EMW)", d.lotEmw, { v -> vm.update { it.copy(lotEmw = v) } }, "ppg", sub = "${fmt(r.well.lotSg, 3)} SG") }
@@ -265,24 +294,26 @@ fun WellControlScreen(vm: AppViewModel, onBack: () -> Unit) {
             row { NumberRow("Mud weight", d.mudWeight, { v -> vm.update { it.copy(mudWeight = v) } }, "ppg", linked = true) }
             row { NumberRow("Hole TVD", d.holeTvd, { v -> vm.update { it.copy(holeTvd = v) } }, "ft", linked = true) }
             row { NumberRow("Shoe TVD", d.shoeTvd, { v -> vm.update { it.copy(shoeTvd = v) } }, "ft", linked = true) }
-            row { ValueRow("KRP ($pump @ ${fmt(r.killRate.killScrSpm, 0)} spm)", r.killRate.killKrp, 0, "psi") }
+            row { ValueRow("KRP ($pump @ ${fmt(r.killRate.killScrSpm, 0)} spm)", r.killRate.killKrp.takeIf { !vm.scrAmbiguous && vm.reading(vm.scrAddress) != null }, 0, "psi") }
         }
         InsetGroup(header = "Pressures") {
             row { ValueRow("Hydrostatic (present BHP)", w.hydrostatic, 0, "psi") }
-            row { ValueRow("Formation pressure", w.formationPressure, 0, "psi", emphasis = true) }
-            row { ValueRow("ICP", w.icp, 0, "psi", emphasis = true) }
-            row { ValueRow("FCP", w.fcp, 0, "psi", emphasis = true) }
-            row { ValueRow("ICP − FCP", if (w.icp != null && w.fcp != null) w.icp!! - w.fcp!! else null, 0, "psi") }
+            if (vm.kickReady) {
+                row { ValueRow("Formation pressure", w.formationPressure, 0, "psi", emphasis = true) }
+                row { ValueRow("ICP", w.icp, 0, "psi", emphasis = true) }
+                row { ValueRow("FCP", w.fcp, 0, "psi", emphasis = true) }
+                row { ValueRow("ICP − FCP", if (w.icp != null && w.fcp != null) w.icp!! - w.fcp!! else null, 0, "psi") }
+            }
             row { ValueRow("String strokes", w.stringStrokes, 0, "stk") }
-            row { ValueRow("Step-down per 100 stk", w.stepDownPer100, 1, "psi") }
+            if (vm.kickReady) row { ValueRow("Step-down per 100 stk", w.stepDownPer100, 1, "psi") }
         }
         val icp = w.icp
         val fcp = w.fcp
         val strokes = w.stringStrokes
-        if (icp != null && fcp != null && strokes != null && strokes > 0) {
+        if (vm.kickReady && icp != null && fcp != null && strokes != null && strokes > 0) {
             Column {
                 Text(
-                    "DRILL-PIPE SCHEDULE · VERTICAL WELL",
+                    "Drill-pipe schedule · vertical well",
                     style = AppType.footnote, color = c.secondaryLabel,
                     modifier = Modifier.padding(start = 32.dp, bottom = 7.dp),
                 )
