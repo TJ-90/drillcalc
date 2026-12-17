@@ -74,9 +74,7 @@ internal fun searchHits(query: String, well: WellData, lastVariant: Map<String, 
     fun String.matchesWord(word: String) = if (word.length <= 2) startsWith(word) || contains(" $word") else contains(word)
 
     return targets.mapNotNull { (entry, choices) ->
-        val preferred = Families.byId(entry.id)?.opening(well, lastVariant[entry.id])
-        val ordered = choices.sortedByDescending { it.module.id == entry.id || it.module.id == preferred }
-        ordered.mapNotNull match@{ target ->
+        val matches = choices.mapNotNull match@{ target ->
             val module = target.module
             val missing = words.filterNot { target.description.matchesWord(it) }
             val field = if (missing.isEmpty()) null else {
@@ -96,6 +94,14 @@ internal fun searchHits(query: String, well: WellData, lastVariant: Map<String, 
                 else -> entry.blurb
             }
             rank to SearchHit(entry, subtitle, module.id)
-        }.minByOrNull { it.first }
+        }
+        val best = matches.minByOrNull { it.first } ?: return@mapNotNull null
+        val family = Families.byId(entry.id) ?: return@mapNotNull best
+        val named = family.variants.firstOrNull { " $phrase ".contains(" ${it.label.normalized()} ") }
+        val preferred = family.opening(well, lastVariant[entry.id])
+        val destination = sequenceOf(named?.id, entry.id, preferred).firstNotNullOfOrNull { id ->
+            matches.firstOrNull { it.second.opens == id }?.second
+        }
+        best.first to (destination ?: best.second)
     }.sortedBy { it.first }.map { it.second }
 }

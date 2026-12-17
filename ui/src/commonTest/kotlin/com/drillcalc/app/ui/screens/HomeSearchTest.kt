@@ -1,6 +1,7 @@
 package com.drillcalc.app.ui.screens
 
 import com.drillcalc.core.KillSheet
+import com.drillcalc.core.WellboreConfig
 import com.drillcalc.core.WellData
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,6 +47,22 @@ class HomeSearchTest {
         val hit = searchHits("total pumping time", well, last).single { it.module.id == "casing-cementing" }
         assertEquals("stab-in-fc-cmt", hit.opens)
         assertTrue(hit.blurb.contains("Total pumping time"))
+    }
+
+    @Test
+    fun sharedLabelsDoNotOverrideTheWellsKillSheet() {
+        val wells = listOf(
+            well to KillSheet.VERTICAL,
+            well.copy(wellType = "HORIZONTAL") to KillSheet.DEVIATED,
+            well.copy(config = WellboreConfig.LINER_IN_CASING) to KillSheet.LINER,
+        )
+        for ((data, expected) in wells) {
+            for (query in listOf("kill mud weight", "kill pressures", "SIDPP")) {
+                val hit = searchHits(query, data).single { it.module.id == KillSheet.ENTRY_ID }
+                val opening = if (hit.opens == KillSheet.ENTRY_ID) KillSheet.pick(data).id else hit.opens
+                assertEquals(expected.id, opening, query)
+            }
+        }
     }
 
     @Test
