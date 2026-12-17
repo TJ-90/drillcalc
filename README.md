@@ -13,7 +13,7 @@ The screenshots below show the previous version. Refresh previews are in the Act
   <img src="docs/screenshots/53_phone_flange.png" width="24%" alt="Flange slide rule chosen by size and rating">
 </p>
 
-These four captures came from a phone. The older Essentials renders in [`docs/screenshots`](docs/screenshots)
+These four captures came from a phone. The refreshed Essentials renders in [`docs/screenshots`](docs/screenshots)
 came from Robolectric. Include `[screenshots]` in a commit message to request new renders. On `ui-refresh`,
 download the `screenshots` artifact to inspect them. CI leaves the tracked captures in place on this branch.
 
