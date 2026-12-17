@@ -101,8 +101,9 @@ internal fun searchHits(query: String, well: WellData, lastVariant: Map<String, 
         val best = matches.minByOrNull { it.first } ?: return@mapNotNull null
         val family = Families.byId(entry.id) ?: return@mapNotNull best
         val named = family.variants.firstOrNull { " $phrase ".contains(" ${it.label.normalized()} ") }
+        val uniqueTitle = matches.singleOrNull { it.first <= Rank.TITLE }?.second?.opens
         val preferred = family.opening(well, lastVariant[entry.id])
-        val destination = sequenceOf(named?.id, entry.id, preferred).firstNotNullOfOrNull { id ->
+        val destination = sequenceOf(named?.id, uniqueTitle, entry.id, preferred).firstNotNullOfOrNull { id ->
             matches.firstOrNull { it.second.opens == id }?.second
         }
         best.first to (destination ?: best.second)

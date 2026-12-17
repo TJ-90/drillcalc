@@ -50,6 +50,15 @@ class HomeSearchTest {
     }
 
     @Test
+    fun aPartialVariantTitleOverridesTheLastUsedSheet() {
+        val family = "casing-cementing"
+        fun find(query: String, last: String) =
+            searchHits(query, well, mapOf(family to last)).single { it.module.id == family }.opens
+        assertEquals("wiper-plug-cementation", find("wiper", "stab-in-fc-cmt"))
+        assertEquals("stab-in-fc-cmt", find("stab", "wiper-plug-cementation"))
+    }
+
+    @Test
     fun sharedLabelsDoNotOverrideTheWellsKillSheet() {
         val wells = listOf(
             well to KillSheet.VERTICAL,

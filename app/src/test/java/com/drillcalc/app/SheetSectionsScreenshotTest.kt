@@ -50,6 +50,14 @@ class SheetSectionsScreenshotTest : ScreenshotBase() {
         destination("Formation strength").assertIsSelected()
     }
 
+    @Test fun shortLastSectionKeepsItsSelectionAtTheScrollLimit() {
+        openSections("pipe-stretch-calculator")
+        destination("Rule of thumb check").performClick()
+        compose.onNodeWithText("Rule of thumb check").assertIsDisplayed()
+        compose.onNodeWithText("Sections").performClick()
+        destination("Rule of thumb check").assertIsSelected()
+    }
+
     @Test fun jumpToReportLeavesSharingToTheUserAndCanReturnToTop() {
         openSections("pipe-stretch-calculator")
         destination("Share as PDF").assertIsDisplayed().performClick()

@@ -20,6 +20,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,13 +74,19 @@ internal class SheetSections(spec: SheetSpec) {
         }
         var menu by remember { mutableStateOf(emptyList<SheetTarget>()) }
         var current by remember { mutableStateOf(top) }
+        var endTarget by remember { mutableStateOf<SheetTarget?>(null) }
+        LaunchedEffect(scroll) {
+            snapshotFlow { scroll.value < scroll.maxValue }.collect { awayFromEnd ->
+                if (awayFromEnd) endTarget = null
+            }
+        }
         Row(
             Modifier.fillMaxSize().background(c.card).pressable(scaleDown = 0.99f) {
                 focus.clearFocus()
                 menu = listOf(top) + targets.filter { it.currentWindowY != null }
                 current = when {
                     scroll.value == 0 -> top
-                    scroll.value == scroll.maxValue -> menu.last()
+                    scroll.value == scroll.maxValue -> endTarget?.takeIf { it in menu } ?: menu.last()
                     else -> menu.lastOrNull { (it.currentWindowY ?: Float.MAX_VALUE) <= inset + 1f } ?: top
                 }
             },
@@ -101,6 +109,7 @@ internal class SheetSections(spec: SheetSpec) {
                     (scroll.value + y - inset).roundToInt()
                 }
                 scroll.scrollTo(offset)
+                endTarget = target.takeIf { scroll.value == scroll.maxValue }
             }
         }
         ModalBottomSheet(onDismissRequest = { menu = emptyList() }, sheetState = sheet, containerColor = c.background) {
