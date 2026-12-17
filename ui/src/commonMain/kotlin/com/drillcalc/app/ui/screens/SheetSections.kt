@@ -101,9 +101,8 @@ internal class SheetSections(spec: SheetSpec) {
         val list = rememberLazyListState(initialFirstVisibleItemIndex = (rows.indexOf(current) - 1).coerceAtLeast(0))
         val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val jump: (SheetTarget) -> Unit = { target ->
+            menu = emptyList()
             scope.launch {
-                sheet.hide()
-                menu = emptyList()
                 val offset = if (target == top) 0 else {
                     val y = target.currentWindowY ?: return@launch
                     (scroll.value + y - inset).roundToInt()
