@@ -13,6 +13,7 @@ import kotlinx.coroutines.delay
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSUserDefaults
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIApplicationDidEnterBackgroundNotification
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIViewController
@@ -20,6 +21,12 @@ import platform.UIKit.UIViewController
 // One state for the whole run: SwiftUI may ask for the controller again, and two of these would save over each other.
 private val viewModel: AppViewModel by lazy {
     AppViewModel(UserDefaultsStore()).also { vm ->
+        NSNotificationCenter.defaultCenter.addObserverForName(
+            name = UIApplicationDidBecomeActiveNotification,
+            `object` = null,
+            queue = NSOperationQueue.mainQueue,
+            usingBlock = { vm.recheck() },
+        )
         // Android saves in onStop; the iPhone's equivalent is the app leaving the screen.
         NSNotificationCenter.defaultCenter.addObserverForName(
             name = UIApplicationDidEnterBackgroundNotification,

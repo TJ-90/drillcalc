@@ -28,6 +28,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -35,6 +37,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.platform.LocalFocusManager
+import com.drillcalc.app.data.AppViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -59,22 +64,18 @@ import com.drillcalc.app.ui.theme.Theme
 
 data class Formula(val title: String, val expression: String, val note: String? = null)
 
-/** The favourite star in a calculator's navigation bar. Without one provided the star is not shown. */
-class Favourites(val isFavourite: (String) -> Boolean, val toggle: (String) -> Unit)
+internal val LocalCalculator = compositionLocalOf<AppViewModel?> { null }
 
-val LocalFavourites = compositionLocalOf<Favourites?> { null }
-
-/** iOS-style rounded-square app icon with a soft vertical gradient. */
 @Composable
 fun ModuleIcon(icon: ImageVector, tint: Color, size: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.27f))
-            .background(Brush.verticalGradient(listOf(tint.copy(alpha = 0.82f), tint))),
+            .background(tint.copy(alpha = 0.13f)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(size * 0.6f))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.6f))
     }
 }
 
@@ -96,6 +97,8 @@ fun ModuleScaffold(
     source: String = "the INPUT DATA sheet",
     pinned: (@Composable () -> Unit)? = null,
     pinnedVisible: () -> Boolean = { false },
+    screenId: String = id,
+    modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Theme.colors
@@ -106,13 +109,21 @@ fun ModuleScaffold(
     // 120 Hz display about a quarter of each frame.
     val progress = { (scroll.value / range).coerceIn(0f, 1f) }
     var showInfo by remember { mutableStateOf(false) }
-    val favourites = LocalFavourites.current
+    val vm = LocalCalculator.current
+    val focus = LocalFocusManager.current
+    var confirming by remember(screenId) { mutableStateOf(false) }
+    var revision by remember(screenId) { mutableStateOf(0) }
+    LaunchedEffect(vm, screenId) { vm?.enterScreen(screenId) }
+    val stale = vm?.staleDate(screenId)
+    LaunchedEffect(stale, revision) {
+        if (stale != null || revision > 0) scroll.scrollTo(0)
+    }
     val hasInfo = formulas.isNotEmpty() || notes.isNotEmpty()
     // The same calculator can be a row in Favourites and in Recent; the key says which one this screen grew from.
     val sharedKey = LocalSharedKeyPrefix.current + id
 
     Box(
-        Modifier
+        modifier
             .fillMaxSize()
             .sharedCard(sharedKey, RoundedCornerShape(Dimens.tileRadius))
             .background(c.background),
@@ -123,7 +134,7 @@ fun ModuleScaffold(
                 .imePadding()
                 .verticalScroll(scroll)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .padding(top = 44.dp),
+                .padding(top = 48.dp),
         ) {
             Row(
                 Modifier
@@ -142,7 +153,28 @@ fun ModuleScaffold(
                     modifier = Modifier.padding(horizontal = Dimens.screenPadding + 2.dp).padding(bottom = 14.dp),
                 )
             }
-            Column(verticalArrangement = Arrangement.spacedBy(26.dp)) { content() }
+            if (vm != null) {
+                if (vm.storageFailed) StorageWarning()
+                if (stale != null) {
+                    Column(Modifier.padding(horizontal = Dimens.screenPadding).padding(bottom = 12.dp)) {
+                        WarningBox(
+                            if (stale.isEmpty()) "These saved values have no check date. Check each one before you use the results."
+                            else "You last checked these values on $stale. Check each one before you use the results.",
+                        )
+                        Row {
+                            TextButton(onClick = { focus.clearFocus(); vm.keepValues(screenId) }) {
+                                Text("Keep values", style = AppType.control, color = c.accent)
+                            }
+                            TextButton(onClick = { confirming = true }) {
+                                Text("Reset", style = AppType.control, color = c.red)
+                            }
+                        }
+                    }
+                }
+            }
+            key(revision) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { content() }
+            }
             Spacer(Modifier.height(36.dp))
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
@@ -152,53 +184,41 @@ fun ModuleScaffold(
         // ghost through its own.
         val barColor = c.background
         Column(Modifier.fillMaxWidth().drawBehind { drawRect(barColor.copy(alpha = progress())) }) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .height(44.dp),
+            Row(
+                Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(48.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(start = 6.dp)
-                        .pressable(scaleDown = 0.92f, onClick = onBack)
-                        .padding(horizontal = 6.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Box(Modifier.size(48.dp).pressable(scaleDown = 0.92f, onClick = onBack), contentAlignment = Alignment.Center) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBackIos, "Back", tint = c.accent, modifier = Modifier.size(20.dp))
-                    // A long title needs the room once it moves into the bar; the chevron alone still reads as Back.
-                    // Whether it is there at all changes twice in a scroll, so that much may recompose; its fade is drawn.
-                    val long = title.length > 14
-                    val backLabel by remember(long) { derivedStateOf { !long || progress() < 0.5f } }
-                    if (backLabel) {
-                        Text("DrillCalc", style = AppType.body, color = c.accent, modifier = Modifier.graphicsLayer { alpha = if (long) (1f - progress() * 2).coerceAtLeast(0f) else 1f })
+                }
+                val showingBack by remember(scroll) { derivedStateOf { progress() < 0.5f } }
+                Box(Modifier.weight(1f)) {
+                    if (showingBack) Text(
+                        "DrillCalc", style = AppType.control, color = c.accent,
+                        modifier = Modifier.pressable(onClick = onBack).padding(vertical = 12.dp)
+                            .graphicsLayer { alpha = (1f - progress() * 2).coerceAtLeast(0f) },
+                    )
+                    Text(
+                        title, style = AppType.headline, color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterStart).graphicsLayer { alpha = ((progress() - 0.55f) / 0.45f).coerceIn(0f, 1f) },
+                    )
+                }
+                if (vm != null) {
+                    TextButton(onClick = { confirming = true }) {
+                        Text("Reset", style = AppType.control, color = c.accent)
+                    }
+                    val starred = vm.isFavourite(id)
+                    Box(Modifier.size(48.dp).pressable(scaleDown = 0.9f) { vm.toggleFavourite(id) }, contentAlignment = Alignment.Center) {
+                        Icon(
+                            if (starred) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                            if (starred) "Remove from favourites" else "Add to favourites",
+                            tint = if (starred) c.hiVis else c.accent,
+                        )
                     }
                 }
-                Text(
-                    title,
-                    style = AppType.headline,
-                    color = c.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = if (favourites != null && hasInfo) 92.dp else 52.dp).graphicsLayer { alpha = ((progress() - 0.55f) / 0.45f).coerceIn(0f, 1f) },
-                )
-                Row(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (favourites != null) {
-                        val starred = favourites.isFavourite(id)
-                        Box(Modifier.pressable(scaleDown = 0.9f) { favourites.toggle(id) }.padding(8.dp)) {
-                            Icon(
-                                if (starred) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                                if (starred) "Remove from favourites" else "Add to favourites",
-                                tint = if (starred) c.yellow else c.accent,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
-                    }
-                    if (hasInfo) {
-                        Box(Modifier.pressable(scaleDown = 0.9f) { showInfo = true }.padding(8.dp)) {
-                            Icon(Icons.Outlined.Info, "Formulas", tint = c.accent, modifier = Modifier.size(24.dp))
-                        }
+                if (hasInfo) {
+                    Box(Modifier.size(48.dp).pressable(scaleDown = 0.9f) { showInfo = true }, contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Info, "Formulas", tint = c.accent)
                     }
                 }
             }
@@ -207,6 +227,23 @@ fun ModuleScaffold(
         }
     }
 
+    if (confirming && vm != null) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            containerColor = c.card,
+            title = { Text("Reset $title?", style = AppType.title2, color = c.label) },
+            text = { Text(vm.resetDescription(screenId), style = AppType.body, color = c.label) },
+            confirmButton = {
+                TextButton(onClick = {
+                    focus.clearFocus()
+                    vm.resetScreen(screenId)
+                    revision++
+                    confirming = false
+                }) { Text("Reset", color = c.red) }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel", color = c.accent) } },
+        )
+    }
     if (showInfo) FormulaSheet(title, tint, formulas, notes, source) { showInfo = false }
 }
 
@@ -252,7 +289,7 @@ fun FormulaSheet(title: String, tint: Color, formulas: List<Formula>, notes: Lis
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("12.7", style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent, modifier = Modifier.inputBox(false))
-                Text("Blue boxes are inputs. Everything else is calculated.", style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 12.dp).weight(1f))
+                Text("Tap a box to edit its value. Linked inputs update the whole well.", style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 12.dp).weight(1f))
             }
             formulas.forEach { f ->
                 Column(
@@ -286,4 +323,13 @@ fun FormulaSheet(title: String, tint: Color, formulas: List<Formula>, notes: Lis
             }
         }
     }
+}
+
+@Composable
+internal fun StorageWarning() {
+    WarningBox(
+        "Saved data is unavailable. Changes may be lost when you close the app.",
+        stop = true,
+        modifier = Modifier.padding(horizontal = Dimens.screenPadding).padding(bottom = 12.dp),
+    )
 }

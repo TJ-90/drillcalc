@@ -20,6 +20,11 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { AppViewModel(SharedPreferencesStore(applicationContext)) } }
     }
 
+    override fun onResume() {
+        super.onResume()
+        vm.recheck()
+    }
+
     override fun onStop() {
         super.onStop()
         vm.flush()
