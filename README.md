@@ -1,9 +1,10 @@
 # DrillCalc
 
-An Android app that runs `ALL_IN_1_KILL_SHEET.xlsx` on a phone. Every sheet of the workbook is a calculator, the
-numbers come from the workbook's own formulas, and every result updates as you type. The design follows Apple's
-Human Interface Guidelines: inset-grouped lists, large titles that collapse into the navigation bar, a sliding
-segmented control, springy feedback, and a light or dark theme you can switch in the app.
+DrillCalc runs the workbook `ALL_IN_1_KILL_SHEET.xlsx` on Android and iPhone. Both phones use the same formulas.
+Choose **Day** or **Night** on Home, or use **Auto** to follow the phone. Tap the yellow **Kill sheet** shortcut
+to open the variant for the current well. You can still change the variant on the sheet.
+
+The screenshots below show the previous version. Refresh previews are in the Actions run for `ui-refresh`.
 
 <p>
   <img src="docs/screenshots/50_phone_home.png" width="24%" alt="Home, with the well switcher, favourites and recents">
@@ -12,9 +13,9 @@ segmented control, springy feedback, and a light or dark theme you can switch in
   <img src="docs/screenshots/53_phone_flange.png" width="24%" alt="Flange slide rule chosen by size and rating">
 </p>
 
-These four are captures from a phone. The Essentials screens in [`docs/screenshots`](docs/screenshots) are older
-renders made in CI with Robolectric (`app/src/test/.../ScreenshotTest.kt`); put `[screenshots]` in a commit
-message to refresh them.
+These four captures came from a phone. The older Essentials renders in [`docs/screenshots`](docs/screenshots)
+came from Robolectric. Include `[screenshots]` in a commit message to request new renders. On `ui-refresh`,
+download the `screenshots` artifact to inspect them. CI leaves the tracked captures in place on this branch.
 
 ## Get the APK
 
@@ -45,9 +46,15 @@ The other sheets are listed by group on the home screen (search finds any of the
 | Stuck pipe & fishing | Pipe Stretch, String Shot & Back-off, Stuck Pipe Identification, Whipstock, Whipstock Fishing |
 | Tools & reference | Directional Wells, TDS Stack Up, Flange Slide Rule, Mud Chemicals |
 
-**Blue boxes are inputs; everything else is calculated.** A value with a link mark comes from the shared well data:
-change the mud weight in one place and every calculator that reads it updates. Inputs are saved on the device.
-*Home → ⋯* has the theme switch. A new well starts from the workbook's example values.
+**Tap a box to edit it.** A link means the value belongs to the well. When you change mud weight, every
+calculator that reads it updates. A new well starts with workbook examples except for the kick readings.
+
+* **Kick readings.** Enter SIDPP, SICP, pit gain and SCR pressure for each kick. These values stay in memory
+  for the current well. Changing the rate clears the pressures in that row. A shared report can contain the
+  readings, and its recipient can save a copy.
+* **Saved inputs.** After six hours or a backward clock change, check each value before using the results.
+  **Keep values** records the time of that check. Typing in a box never renews an existing check.
+  **Reset** explains which shared inputs will change and asks you to confirm.
 
 * **One Kill sheet.** The home screen has a single Kill sheet entry. It opens the vertical, deviated or liner sheet
   that the well data calls for, says why, and lets you switch.
@@ -59,8 +66,8 @@ change the mud weight in one place and every calculator that reads it updates. I
   LOT value, a kick tolerance under 20 bbl, densities that do not fit the unit chosen. The sentences come from
   cells in the workbook, so Excel shows them too.
 * **Pick, don't type.** The flange slide rule is chosen by flange size and then pressure rating.
-* **Share as PDF.** *Report* at the bottom of a sheet calculator makes a PDF of its inputs, warnings and results
-  with the well name and the time, and hands it to the Android share sheet.
+* **Share as PDF.** *Report* at the bottom of a sheet calculator opens the share sheet with a PDF of its inputs,
+  warnings and results, the well name and the time.
 
 Not included: the *Loss monitoring* sheet (left out on purpose) and the well schematic drawing on the stab-in
 cementing sheet.
@@ -198,5 +205,5 @@ tools/sheetspec  validate, draft and preview sheet specs
 tools/ci         wait for a CI build and install it on a phone over adb
 ```
 
-APKs are built by GitHub Actions. Builds from branches other than `main` use the app id `com.drillcalc.app.dev`
-(label "DrillCalc β") and a signing key kept in the repository, so they install beside the released app.
+The `ui-refresh` build uses `com.drillcalc.app.refresh` and the label **DrillCalc Refresh**. It installs alongside
+the release and the usual branch build, **DrillCalc β**. Each app keeps its own wells.
