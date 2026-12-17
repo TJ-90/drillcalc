@@ -276,12 +276,6 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                         }
                     }
                     shown == null -> {
-                        item(span = full, key = "well", contentType = "well") {
-                            Box(Modifier.padding(top = 12.dp).entrance(0, playIntro)) { WellHeroCard(vm) { open(Modules.Well.id) } }
-                        }
-                        item(span = full, key = "control", contentType = "control") {
-                            Box(Modifier.padding(top = 12.dp).entrance(1, playIntro)) { WellControlCard(vm) { open(Modules.Control.id) } }
-                        }
                         item(span = full, key = "kill-shortcut") {
                             val key = "quick-" + Modules.Kill.id
                             Row(
@@ -297,6 +291,12 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                                 Text(KillSheet.pick(d).label, style = AppType.control, color = c.onAccent)
                                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.onAccent)
                             }
+                        }
+                        item(span = full, key = "well", contentType = "well") {
+                            Box(Modifier.padding(top = 12.dp).entrance(0, playIntro)) { WellHeroCard(vm) { open(Modules.Well.id) } }
+                        }
+                        item(span = full, key = "control", contentType = "control") {
+                            Box(Modifier.padding(top = 12.dp).entrance(1, playIntro)) { WellControlCard(vm) { open(Modules.Control.id) } }
                         }
                         val favourites = vm.favourites.mapNotNull { Modules.byId(it) }
                         val recents = vm.recents.filter { it !in vm.favourites }.take(RECENTS_SHOWN).mapNotNull { Modules.byId(it) }

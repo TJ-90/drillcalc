@@ -46,7 +46,7 @@ abstract class ScreenshotBase {
         compose.onRoot().captureRoboImage("build/screenshots/$name.png")
     }
 
-    protected fun tour(ids: List<String>, scheme: String, sheets: Boolean) {
+    protected fun tour(ids: List<String>, scheme: String) {
         val current = mutableStateOf(ids.first())
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -58,13 +58,12 @@ abstract class ScreenshotBase {
         ids.forEach { id ->
             compose.runOnUiThread { current.value = id }
             compose.mainClock.advanceTimeByFrame()
-            if (sheets) {
-                compose.waitUntil(timeoutMillis = 30_000) {
-                    compose.mainClock.advanceTimeByFrame()
-                    compose.onAllNodesWithTag("sheet-ready", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-                }
+            compose.waitUntil(timeoutMillis = 30_000) {
+                compose.mainClock.advanceTimeByFrame()
+                compose.onAllNodesWithTag("ready-$id", useUnmergedTree = true).fetchSemanticsNodes().size == 1
             }
-            compose.mainClock.advanceTimeBy(1_500)
+            compose.mainClock.advanceTimeBy(2_500)
+            compose.waitForIdle()
             compose.onRoot().captureRoboImage("build/screenshots/${scheme}_$id.png")
         }
     }
@@ -92,9 +91,9 @@ class ScreenshotTest : ScreenshotBase() {
         compose.runOnIdle { check(pressure.value == 0.0) }
     }
 
-    @Test fun daySheets() = tour(Modules.sheets.map { it.first.id }, "day", sheets = true)
-    @Test fun nightSheets() = tour(Modules.sheets.map { it.first.id }, "night", sheets = true)
-    @Test fun nightEssentials() = tour(Modules.all.map { it.id }, "night", sheets = false)
+    @Test fun daySheets() = tour(Modules.sheets.map { it.first.id }, "day")
+    @Test fun nightSheets() = tour(Modules.sheets.map { it.first.id }, "night")
+    @Test fun nightEssentials() = tour(Modules.all.map { it.id }, "night")
     @Test fun home() = shoot("00_home") { vm -> HomeScreen(vm, rememberLazyGridState()) {} }
     @Test fun homeFlow() {
         shoot("flow_start") { vm -> HomeScreen(vm, rememberLazyGridState()) {} }

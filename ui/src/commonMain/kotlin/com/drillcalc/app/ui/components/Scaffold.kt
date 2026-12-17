@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,7 +99,7 @@ fun ModuleScaffold(
     pinned: (@Composable () -> Unit)? = null,
     pinnedVisible: () -> Boolean = { false },
     screenId: String = id,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.testTag("ready-$screenId"),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Theme.colors

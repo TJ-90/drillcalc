@@ -308,7 +308,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     ModuleScaffold(
         id = chrome.id,
         screenId = spec.id,
-        modifier = if (state.formulas.isNotEmpty() && values.isNotEmpty()) Modifier.testTag("sheet-ready") else Modifier,
+        modifier = if (state.formulas.isNotEmpty() && values.isNotEmpty()) Modifier.testTag("ready-${spec.id}") else Modifier,
         title = chrome.title,
         icon = chrome.icon,
         tint = chrome.tintOf(c),
