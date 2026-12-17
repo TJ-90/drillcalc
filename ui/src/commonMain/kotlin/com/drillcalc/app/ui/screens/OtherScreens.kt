@@ -82,7 +82,7 @@ fun MudScreen(vm: AppViewModel, onBack: () -> Unit) {
         Card {
             HeroNumber("Approx. ECD", m.ecd, 2, "ppg", tint, caption = "MW ${fmt(d.mudWeight, 2)} ppg + APL ${fmt(m.apl, 1)} psi over ${fmt(d.holeMd, 0)} ft")
             Spacer(Modifier.height(14.dp))
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile("PV (approx.)", m.approxPv, 1, "cP", Modifier.weight(1f))
                 StatTile("FV (approx.)", m.approxFv, 1, "s/qt", Modifier.weight(1f))
                 StatTile("Returns", m.returnsFraction?.times(100), 0, "%", Modifier.weight(1f))
@@ -106,7 +106,7 @@ fun MudScreen(vm: AppViewModel, onBack: () -> Unit) {
             row { ValueRow("Approx. LSYP", m.approxLsyp, 1, "lbf/100ft²") }
         }
         Column {
-            Text("FANN READINGS", style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, bottom = 7.dp))
+            Text("Fann readings", style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 32.dp, bottom = 7.dp))
             Card {
                 ArcGauge(
                     m.ypPvRatio, 0.0, 2.5,
@@ -222,7 +222,7 @@ fun SurveyScreen(vm: AppViewModel, onBack: () -> Unit) {
 
     ModuleScreen(Modules.Survey, onBack, surveyFormulas) {
         Column(Modifier.padding(horizontal = 16.dp)) {
-            SegmentedControl(listOf("MD → TVD", "TVD → MD"), mode, { mode = it }, Modifier.fillMaxWidth())
+            SegmentedControl(listOf("MD to TVD", "TVD to MD"), mode, { mode = it }, Modifier.fillMaxWidth())
         }
         AnimatedContent(
             mode,

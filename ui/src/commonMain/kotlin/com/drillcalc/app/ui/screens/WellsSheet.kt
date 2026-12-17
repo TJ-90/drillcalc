@@ -58,10 +58,11 @@ fun WellSwitcher(name: String, onClick: () -> Unit) {
             .clip(RoundedCornerShape(50))
             .background(c.accent.copy(alpha = 0.14f))
             .pressable(scaleDown = 0.95f, onClick = onClick)
+            .heightIn(min = 48.dp)
             .padding(start = 12.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(name, style = AppType.subhead.copy(fontWeight = FontWeight.SemiBold), color = c.accent, maxLines = 1)
+        Text(name, style = AppType.control, color = c.accent, modifier = Modifier.weight(1f, fill = false))
         Icon(Icons.Rounded.UnfoldMore, "Switch well", tint = c.accent, modifier = Modifier.padding(start = 2.dp).size(18.dp))
     }
 }
@@ -83,7 +84,7 @@ fun WellsSheet(vm: AppViewModel, onDismiss: () -> Unit) {
         ) {
             Text("Wells", style = AppType.title2, color = c.label)
             Text(
-                "Each well keeps its own inputs, in every calculator. Switching wells does not change the others.",
+                "Each well keeps its own inputs. Kick readings clear when the app closes and are never copied to a new well.",
                 style = AppType.subhead, color = c.secondaryLabel,
             )
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card)) {
@@ -178,14 +179,14 @@ private fun WellRow(name: String, active: Boolean, canDelete: Boolean, onOpen: (
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1f).pressable(scaleDown = 0.985f, onClick = onOpen).padding(vertical = 10.dp),
+            Modifier.weight(1f).pressable(scaleDown = 0.985f, onClick = onOpen).heightIn(min = 48.dp).padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(name, style = AppType.body, color = c.label, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
             if (active) Icon(Icons.Rounded.Check, "Open well", tint = c.accent, modifier = Modifier.padding(start = 8.dp).size(20.dp))
         }
         Box {
-            Box(Modifier.pressable(scaleDown = 0.9f) { menu = true }.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Box(Modifier.pressable(scaleDown = 0.9f) { menu = true }.padding(14.dp)) {
                 Icon(Icons.Rounded.MoreHoriz, "Rename or delete $name", tint = c.secondaryLabel, modifier = Modifier.size(22.dp))
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(c.cardRaised)) {

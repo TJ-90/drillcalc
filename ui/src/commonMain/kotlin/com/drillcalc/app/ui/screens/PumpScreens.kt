@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,11 +34,10 @@ import com.drillcalc.app.ui.components.Formula
 import com.drillcalc.app.ui.components.Hairline
 import com.drillcalc.app.ui.components.HeroNumber
 import com.drillcalc.app.ui.components.Hint
-import com.drillcalc.app.ui.components.OptionalNumberField
-import com.drillcalc.app.ui.components.WarningBox
 import com.drillcalc.app.ui.components.InsetGroup
 import com.drillcalc.app.ui.components.NumberField
 import com.drillcalc.app.ui.components.NumberRow
+import com.drillcalc.app.ui.components.OptionalNumberField
 import com.drillcalc.app.ui.components.Pill
 import com.drillcalc.app.ui.components.SegmentRow
 import com.drillcalc.app.ui.components.SegmentedControl
@@ -48,6 +47,7 @@ import com.drillcalc.app.ui.components.StatusRow
 import com.drillcalc.app.ui.components.StepperRow
 import com.drillcalc.app.ui.components.TextRow
 import com.drillcalc.app.ui.components.ValueRow
+import com.drillcalc.app.ui.components.WarningBox
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.components.fmtInches
 import com.drillcalc.app.ui.components.fmtMinutes
@@ -78,6 +78,7 @@ fun PumpsScreen(vm: AppViewModel, onBack: () -> Unit) {
     val d = vm.data
     val r = vm.results
     val tint = Modules.Pumps.tintOf(c)
+    val focus = LocalFocusManager.current
     var sel by rememberSaveable { mutableIntStateOf(d.killPump.coerceIn(0, 2)) }
     val p = d.pumps.getOrElse(sel) { Pump() }
     val out = r.pumps.getOrNull(sel)
@@ -85,13 +86,13 @@ fun PumpsScreen(vm: AppViewModel, onBack: () -> Unit) {
 
     ModuleScreen(Modules.Pumps, onBack, pumpFormulas) {
         Column(Modifier.padding(horizontal = 16.dp)) {
-            SegmentedControl(Defaults.pumpNames, sel, { sel = it }, Modifier.fillMaxWidth())
+            SegmentedControl(Defaults.pumpNames, sel, { focus.clearFocus(); sel = it }, Modifier.fillMaxWidth())
         }
         Card {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(Defaults.pumpNames[sel], style = AppType.headline, color = c.label)
                 Spacer(Modifier.width(8.dp))
-                if (sel == d.killPump) Pill("IN USE", tint, filled = true)
+                if (sel == d.killPump) Pill("In use", tint, filled = true)
                 Spacer(Modifier.weight(1f))
                 Text(
                     "${p.pistons}-cyl · ${p.action.label.lowercase()} acting",
@@ -236,7 +237,7 @@ private fun ScrHeader() {
 
 @Composable
 private fun ScrTableRow(spm: Double, pressures: List<Double?>, highlight: Int, onSpm: (Double) -> Unit, onPressure: (Int, Double?) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(0.8f)) { NumberField(spm, onSpm, Modifier.fillMaxWidth(), style = AppType.numberHeadline, textAlign = TextAlign.Start) }
         pressures.forEachIndexed { i, pv ->
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
@@ -273,11 +274,11 @@ fun CirculationScreen(vm: AppViewModel, onBack: () -> Unit) {
 
     ModuleScreen(Modules.Circulation, onBack, circFormulas) {
         Card(padding = 0.dp) {
-            Row(Modifier.height(270.dp)) {
-                WellboreSchematic(d, r, Modifier.weight(0.42f).fillMaxHeight(), flow = true, flowSpeed = flowSpeed, labels = false)
+            Row(Modifier.heightIn(min = 270.dp), verticalAlignment = Alignment.CenterVertically) {
+                WellboreSchematic(d, r, Modifier.weight(0.42f).height(300.dp), flow = true, flowSpeed = flowSpeed, labels = false)
                 Column(
-                    Modifier.weight(0.58f).fillMaxHeight().padding(16.dp),
-                    verticalArrangement = Arrangement.SpaceBetween,
+                    Modifier.weight(0.58f).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     HeroNumber("Bottoms-up", ci.lagMinutes, 0, "", tint, text = fmtMinutes(ci.lagMinutes), style = AppType.numberTile)
                     StatTile("Lag strokes", ci.lagStrokes, 0, "stk")
@@ -316,7 +317,7 @@ fun CirculationScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
             r.string.rows.forEach { sr ->
                 row(sr.tubular.id) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("${fmtInches(sr.tubular.od)} ${sr.tubular.type.label}", style = AppType.body, color = c.label, modifier = Modifier.weight(1f))
                         Row(Modifier.width(86.dp), horizontalArrangement = Arrangement.End) {
                             AnimatedNumber(sr.avOpenHole, 1, AppType.numberBody, color = c.label)
@@ -342,10 +343,11 @@ private fun CircTable(cols: List<String>, rows: List<Triple<String, List<Double?
         rows.forEachIndexed { i, (label, values, dec) ->
             if (i > 0) Hairline(Modifier.padding(start = 16.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = AppType.subhead, color = c.label, modifier = Modifier.weight(1.1f))
-                values.forEach { v ->
+                Text(label, style = AppType.control, color = c.accent, modifier = Modifier.weight(1.1f))
+                values.forEachIndexed { column, v ->
                     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
-                        AnimatedNumber(v, dec, AppType.numberHeadline)
+                        if (column == 0) AnimatedNumber(v, dec, AppType.numberHeadline.copy(fontWeight = FontWeight.Bold), color = c.keyText)
+                        else AnimatedNumber(v, dec, AppType.numberBody)
                     }
                 }
             }

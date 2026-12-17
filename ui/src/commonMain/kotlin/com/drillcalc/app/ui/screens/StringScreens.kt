@@ -31,8 +31,10 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -104,6 +106,7 @@ fun DrillStringScreen(vm: AppViewModel, onBack: () -> Unit) {
     val d = vm.data
     val r = vm.results
     var expanded by remember { mutableStateOf<Long?>(null) }
+    var removing by remember { mutableStateOf<Long?>(null) }
     var catalogFor by remember { mutableStateOf<Long?>(null) }
     val haptics = rememberHaptics()
 
@@ -128,7 +131,7 @@ fun DrillStringScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile("Air weight", r.string.airWeight, 1, "klbs", Modifier.weight(1f))
                 StatTile("String vol.", r.string.stringVolume, 1, "bbl", Modifier.weight(1f))
                 StatTile("Annulus vol.", r.annulus.totalVolume, 1, "bbl", Modifier.weight(1f))
@@ -150,11 +153,7 @@ fun DrillStringScreen(vm: AppViewModel, onBack: () -> Unit) {
                         onToggle = { expanded = if (expanded == sr.tubular.id) null else sr.tubular.id },
                         onEdit = { f -> edit(sr.tubular.id, f) },
                         onMove = { delta -> haptics.tick(); move(sr.tubular.id, delta) },
-                        onDelete = if (d.string.size > 1) ({
-                            haptics.heavy()
-                            vm.update { w -> w.copy(string = w.string.filterNot { it.id == sr.tubular.id }) }
-                            expanded = null
-                        }) else null,
+                        onDelete = if (d.string.size > 1) ({ removing = sr.tubular.id }) else null,
                         onCatalog = { catalogFor = sr.tubular.id },
                     )
                 }
@@ -168,7 +167,7 @@ fun DrillStringScreen(vm: AppViewModel, onBack: () -> Unit) {
                             vm.update { w -> w.copy(string = w.string + Tubular(id, TubularType.DC, 6.5, 91.0, 30.0, 0.00607, 0.0)) }
                             expanded = id
                         }
-                        .heightIn(min = 46.dp)
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -193,6 +192,24 @@ fun DrillStringScreen(vm: AppViewModel, onBack: () -> Unit) {
             row { ValueRow("String air weight", r.string.airWeight, 2, "klbs", emphasis = true) }
             row { ValueRow("String volume", r.string.stringVolume, 2, "bbl", emphasis = true) }
         }
+    }
+
+    d.string.firstOrNull { it.id == removing }?.let { part ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            title = { Text("Remove ${fmtInches(part.od)} ${part.type.label}?", style = AppType.headline) },
+            text = { Text("This updates the drill string in every calculator for ${vm.wellName}.", style = AppType.body) },
+            confirmButton = {
+                TextButton(onClick = {
+                    haptics.heavy()
+                    vm.update { w -> w.copy(string = w.string.filterNot { it.id == part.id }) }
+                    expanded = null
+                    removing = null
+                }) { Text("Remove", color = c.red) }
+            },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel", color = c.accent) } },
+            containerColor = c.card,
+        )
     }
 
     catalogFor?.let { id ->
@@ -234,12 +251,12 @@ private fun TubularEditor(
                     Text("${fmtInches(t.od)} ${t.type.label}", style = AppType.headline, color = c.label)
                     if (isFirst) {
                         Spacer(Modifier.width(6.dp))
-                        Pill("AUTO", c.accent)
+                        Pill("Auto", c.accent)
                     }
                 }
                 Text(
                     "${fmt(row.length, 2)} ft · ${fmt(t.ppf, 2)} lb/ft · ${fmt(t.capacity, 5)} bbl/ft",
-                    style = AppType.footnote, color = c.secondaryLabel, maxLines = 1,
+                    style = AppType.footnote, color = c.secondaryLabel,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
@@ -256,9 +273,9 @@ private fun TubularEditor(
                 Hairline()
                 MenuRow("Type", TubularType.entries, t.type, { it.label }, { v -> onEdit { it.copy(type = v) } })
                 Hairline(Modifier.padding(start = 16.dp))
-                NumberRow("OD", t.od, { v -> onEdit { it.copy(od = v) } }, "in")
+                NumberRow("OD", t.od, { v -> onEdit { it.copy(od = v) } }, "in", positive = true)
                 Hairline(Modifier.padding(start = 16.dp))
-                NumberRow("Weight", t.ppf, { v -> onEdit { it.copy(ppf = v) } }, "lb/ft")
+                NumberRow("Weight", t.ppf, { v -> onEdit { it.copy(ppf = v) } }, "lb/ft", positive = true)
                 Hairline(Modifier.padding(start = 16.dp))
                 if (isFirst) {
                     ValueRow("Length (auto)", row.length, 2, "ft", sub = "Hole MD minus the rest of the string")
@@ -266,7 +283,7 @@ private fun TubularEditor(
                     NumberRow("Length", t.length, { v -> onEdit { it.copy(length = v) } }, "ft")
                 }
                 Hairline(Modifier.padding(start = 16.dp))
-                NumberRow("Capacity", t.capacity, { v -> onEdit { it.copy(capacity = v) } }, "bbl/ft", sub = row.internalId?.let { "ID ≈ ${fmt(it, 3)}″" })
+                NumberRow("Capacity", t.capacity, { v -> onEdit { it.copy(capacity = v) } }, "bbl/ft", sub = row.internalId?.let { "ID ≈ ${fmt(it, 3)}″" }, positive = true)
                 Hairline(Modifier.padding(start = 16.dp))
                 NumberRow("Connection tensile", t.tensile, { v -> onEdit { it.copy(tensile = v) } }, "klbs")
                 Hairline(Modifier.padding(start = 16.dp))
@@ -280,9 +297,11 @@ private fun TubularEditor(
                 Hairline(Modifier.padding(start = 16.dp))
                 ValueRow("Annular volume", row.annulusVolume, 2, "bbl")
                 Hairline()
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     ActionChip(Icons.AutoMirrored.Rounded.MenuBook, "Catalogue", c.accent, onClick = onCatalog)
-                    Spacer(Modifier.weight(1f))
                     ActionChip(Icons.Rounded.KeyboardArrowUp, null, c.accent, enabled = !isFirst) { onMove(-1) }
                     ActionChip(Icons.Rounded.KeyboardArrowDown, null, c.accent, enabled = !isLast) { onMove(1) }
                     if (onDelete != null) ActionChip(Icons.Rounded.Delete, null, c.red, onClick = onDelete)
@@ -299,10 +318,17 @@ private fun ActionChip(icon: ImageVector, label: String?, tint: Color, enabled: 
             .clip(RoundedCornerShape(50))
             .background(tint.copy(alpha = if (enabled) 0.14f else 0.05f))
             .pressable(enabled = enabled, scaleDown = 0.9f, onClick = onClick)
-            .padding(horizontal = if (label == null) 10.dp else 14.dp, vertical = 7.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, label, tint = tint.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(20.dp))
+        val description = when (icon) {
+            Icons.Rounded.KeyboardArrowUp -> "Move component up"
+            Icons.Rounded.KeyboardArrowDown -> "Move component down"
+            Icons.Rounded.Delete -> "Remove component"
+            else -> null
+        }
+        Icon(icon, description, tint = tint.copy(alpha = if (enabled) 1f else 0.35f), modifier = Modifier.size(20.dp))
         if (label != null) {
             Spacer(Modifier.width(6.dp))
             Text(label, style = AppType.subhead.copy(fontWeight = FontWeight.SemiBold), color = tint)
@@ -460,12 +486,13 @@ fun JarScreen(vm: AppViewModel, onBack: () -> Unit) {
                     Row(
                         Modifier
                             .clip(RoundedCornerShape(50))
-                            .background(if (sel) mk.color else mk.color.copy(alpha = 0.13f))
+                            .background(if (sel) c.keyBg else mk.color.copy(alpha = 0.13f))
                             .pressable(scaleDown = 0.92f) { haptics.tick(); selected = i }
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(mk.label, style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold), color = if (sel) Color.White else mk.color)
+                        Text(mk.label, style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold), color = if (sel) c.keyText else mk.color)
                     }
                 }
             }
@@ -599,7 +626,7 @@ fun BsrScreen(vm: AppViewModel, onBack: () -> Unit) {
                                         )
                                     }
                                 }
-                                .heightIn(min = 46.dp)
+                                .heightIn(min = 48.dp)
                                 .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {

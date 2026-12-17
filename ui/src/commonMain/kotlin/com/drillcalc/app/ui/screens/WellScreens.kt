@@ -28,7 +28,6 @@ import com.drillcalc.app.ui.components.Card
 import com.drillcalc.app.ui.components.Formula
 import com.drillcalc.app.ui.components.HeroNumber
 import com.drillcalc.app.ui.components.Hint
-import com.drillcalc.app.ui.components.WarningBox
 import com.drillcalc.app.ui.components.InsetGroup
 import com.drillcalc.app.ui.components.MenuRow
 import com.drillcalc.app.ui.components.OptionalNumberRow
@@ -40,6 +39,7 @@ import com.drillcalc.app.ui.components.StatusRow
 import com.drillcalc.app.ui.components.TextFieldRow
 import com.drillcalc.app.ui.components.TextRow
 import com.drillcalc.app.ui.components.ValueRow
+import com.drillcalc.app.ui.components.WarningBox
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.components.fmtInches
 import com.drillcalc.app.ui.theme.AppType
@@ -75,14 +75,14 @@ fun WellScreen(vm: AppViewModel, onBack: () -> Unit) {
     val r = vm.results
     var picker by remember { mutableStateOf<String?>(null) }
 
-    ModuleScreen(Modules.Well, onBack, wellFormulas, subtitle = "START HERE · values shared by every calculator") {
+    ModuleScreen(Modules.Well, onBack, wellFormulas, subtitle = "Valid changes save automatically and update linked calculators.") {
         Card(padding = 0.dp) {
             Row {
                 WellboreSchematic(d, r, Modifier.weight(1f).height(330.dp), flow = true, flowSpeed = 0.8f)
             }
         }
         InsetGroup(header = "Hole") {
-            row { NumberRow("Hole size", d.holeSize, { v -> vm.update { it.copy(holeSize = v) } }, "in") }
+            row { NumberRow("Hole size", d.holeSize, { v -> vm.update { it.copy(holeSize = v) } }, "in", positive = true) }
             row { NumberRow("Hole MD", d.holeMd, { v -> vm.update { it.copy(holeMd = v) } }, "ft") }
             row { NumberRow("Hole TVD", d.holeTvd, { v -> vm.update { it.copy(holeTvd = v) } }, "ft") }
         }
@@ -96,9 +96,9 @@ fun WellScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
         }
         InsetGroup(header = "Current (innermost) string", footer = "Tap “Choose size” to fill the ID from the workbook's STRING DATA sheet.") {
-            row { NumberRow("OD", d.casingOd, { v -> vm.update { it.copy(casingOd = v) } }, "in", sub = fmtInches(d.casingOd)) }
+            row { NumberRow("OD", d.casingOd, { v -> vm.update { it.copy(casingOd = v) } }, "in", sub = fmtInches(d.casingOd), positive = true) }
             row { TextFieldRow("Grade", d.casingGrade, { v -> vm.update { it.copy(casingGrade = v) } }) }
-            row { NumberRow("ID", d.casingId, { v -> vm.update { it.copy(casingId = v) } }, "in") }
+            row { NumberRow("ID", d.casingId, { v -> vm.update { it.copy(casingId = v) } }, "in", positive = true) }
             row { TextRow("Choose size", "Catalogue ›", valueColor = c.accent, onClick = { picker = "current" }) }
             row { NumberRow("Shoe MD", d.shoeMd, { v -> vm.update { it.copy(shoeMd = v) } }, "ft") }
             row { NumberRow("Shoe TVD", d.shoeTvd, { v -> vm.update { it.copy(shoeTvd = v) } }, "ft") }
@@ -130,7 +130,7 @@ fun WellScreen(vm: AppViewModel, onBack: () -> Unit) {
                     header = if (d.config == WellboreConfig.LINER_IN_LINER) "Parent liner" else "Parent casing",
                     footer = "Shoe depths are only used for the geometry check — leave 0 if unknown.",
                 ) {
-                    row { NumberRow("ID", d.parentId, { v -> vm.update { it.copy(parentId = v) } }, "in") }
+                    row { NumberRow("ID", d.parentId, { v -> vm.update { it.copy(parentId = v) } }, "in", positive = true) }
                     row { TextRow("Choose size", "Catalogue ›", valueColor = c.accent, onClick = { picker = "parent" }) }
                     if (d.config == WellboreConfig.LINER_IN_LINER) {
                         row("ptmd") { NumberRow("Top MD", d.parentTopMd, { v -> vm.update { it.copy(parentTopMd = v) } }, "ft") }
@@ -146,7 +146,7 @@ fun WellScreen(vm: AppViewModel, onBack: () -> Unit) {
             enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically(),
         ) {
             InsetGroup(header = "Outer casing") {
-                row { NumberRow("ID", d.outerId, { v -> vm.update { it.copy(outerId = v) } }, "in") }
+                row { NumberRow("ID", d.outerId, { v -> vm.update { it.copy(outerId = v) } }, "in", positive = true) }
                 row { TextRow("Choose size", "Catalogue ›", valueColor = c.accent, onClick = { picker = "outer" }) }
                 row { NumberRow("Shoe MD", d.outerShoeMd, { v -> vm.update { it.copy(outerShoeMd = v) } }, "ft") }
                 row { NumberRow("Shoe TVD", d.outerShoeTvd, { v -> vm.update { it.copy(outerShoeTvd = v) } }, "ft") }

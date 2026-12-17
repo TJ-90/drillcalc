@@ -30,8 +30,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.drillcalc.app.ui.components.Hairline
 import com.drillcalc.app.ui.components.fmt
@@ -44,17 +42,18 @@ import com.drillcalc.core.CatalogEntry
 import com.drillcalc.core.PipeCatalog
 
 @Composable
-private fun Chip(text: String, selected: Boolean, tint: Color, onClick: () -> Unit) {
+private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
     val c = Theme.colors
     Text(
         text,
-        style = AppType.subhead.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal),
-        color = if (selected) Color.White else c.label,
+        style = AppType.control,
+        color = if (selected) c.keyText else c.accent,
         modifier = Modifier
             .clip(RoundedCornerShape(50))
-            .background(if (selected) tint else c.card)
+            .background(if (selected) c.keyBg else c.card)
             .pressable(scaleDown = 0.92f, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 14.dp),
     )
 }
 
@@ -77,7 +76,7 @@ fun CasingPicker(title: String, initialOd: Double, onPick: (CasingSize) -> Unit,
                 Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                ods.forEach { o -> Chip(fmtInches(o), o == od, c.accent) { od = o } }
+                ods.forEach { o -> Chip(fmtInches(o), o == od) { od = o } }
             }
             Spacer(Modifier.height(12.dp))
             AnimatedContent(od, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "od") { sel ->
@@ -95,6 +94,7 @@ fun CasingPicker(title: String, initialOd: Double, onPick: (CasingSize) -> Unit,
                             Modifier
                                 .fillMaxWidth()
                                 .clickable { onPick(s) }
+                                .heightIn(min = 48.dp)
                                 .padding(horizontal = 16.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -128,7 +128,7 @@ fun TubularPicker(onPick: (CatalogEntry) -> Unit, onDismiss: () -> Unit) {
             Text("Fills OD, weight and capacity", style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(horizontal = 20.dp))
             Spacer(Modifier.height(12.dp))
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                types.forEach { t -> Chip(t, t == type, c.indigo) { type = t } }
+                types.forEach { t -> Chip(t, t == type) { type = t } }
             }
             Spacer(Modifier.height(12.dp))
             AnimatedContent(type, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "type") { sel ->
@@ -146,6 +146,7 @@ fun TubularPicker(onPick: (CatalogEntry) -> Unit, onDismiss: () -> Unit) {
                             Modifier
                                 .fillMaxWidth()
                                 .clickable { onPick(e) }
+                                .heightIn(min = 48.dp)
                                 .padding(horizontal = 16.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
