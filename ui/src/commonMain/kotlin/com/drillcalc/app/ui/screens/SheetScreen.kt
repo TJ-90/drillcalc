@@ -225,7 +225,8 @@ private fun <T> Pair<SheetSpec, Map<CellRef, T>>.of(spec: SheetSpec): Map<CellRe
 
 private data class ReadingState(
     val sheetId: String,
-    val entered: Set<String>,
+    val entered: Map<String, Double?>,
+    val influxPressure: CellValue?,
     val pressureCell: String?,
     val complete: Boolean,
 )
@@ -274,13 +275,19 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val cells = remember(spec) { spec.cells() }
     val loadedFormulas by produceState(spec to emptyMap<CellRef, String?>(), spec) { value = spec to vm.formulas(cells) }
     val kill = KillSheet.byId(spec.id) != null
-    val readings = ReadingState(spec.id, vm.enteredReadings, if (kill) vm.scrAddress else null, spec.readingsReady(vm))
     val wellData = vm.data
     val typedInputs = vm.sheetInputs
+    val readings = ReadingState(
+        sheetId = spec.id,
+        entered = vm.enteredReadings.associateWith(vm::reading),
+        influxPressure = typedInputs[KickInputs.influx],
+        pressureCell = if (kill) vm.scrAddress else null,
+        complete = spec.readingsReady(vm),
+    )
     val loadedValues by produceState(
         readings to emptyMap<CellRef, CellValue>(), readings, wellData, typedInputs,
     ) {
-        value = readings to vm.evaluate(cells, wellData, typedInputs, readings.entered)
+        value = readings to vm.evaluate(cells, wellData, typedInputs, readings.entered.keys)
     }
     val formulas = loadedFormulas.of(spec)
     val raw = if (formulas.isNotEmpty() && loadedValues.first == readings) loadedValues.second else emptyMap()
