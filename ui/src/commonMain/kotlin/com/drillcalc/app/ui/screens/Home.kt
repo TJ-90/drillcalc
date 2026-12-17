@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
@@ -40,8 +41,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -81,6 +84,7 @@ import com.drillcalc.app.ui.components.Pill
 import com.drillcalc.app.ui.components.SegmentedControl
 import com.drillcalc.app.ui.components.inputBox
 import com.drillcalc.app.ui.components.StatTile
+import com.drillcalc.app.ui.components.fitNumber
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.components.fmtInches
 import com.drillcalc.app.ui.components.fmtMinutes
@@ -127,9 +131,8 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
     var opening by remember(active) { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    // A row in Favourites or Recent has the shared-element keys of its own [from] prefix; every other row uses the
-    // plain ones. [entry] is the Home entry tapped, where that is not the calculator it opens (a search hit that
-    // opens one sheet of a family).
+    // Shortcuts, favourites and recents each have a prefix so only the tapped card morphs. A search hit can
+    // open a specific sheet while its shared element belongs to the family.
     fun open(id: String, from: String = "", entry: String = id) {
         if (!active || opening) return
         opening = true
@@ -224,14 +227,15 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                 modifier = Modifier.fillMaxSize(),
             ) {
                 item(span = full, key = "header", contentType = "header") {
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("DrillCalc", style = AppType.largeTitle, color = c.label)
-                            Row { WellSwitcher(vm.wellName) { wellsOpen = true } }
-                            Text(
-                                "${fmtInches(d.holeSize)} hole · ${fmt(d.holeMd, 0)} ft MD · ${fmt(d.mudWeight, 1)} ppg ${d.mudType.label} · BF\u00A0${fmt(r.string.buoyancyFactor, 3)}",
-                                style = AppType.subhead, color = c.secondaryLabel,
-                            )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val title = if (LocalDensity.current.fontScale > 1.3f) AppType.title2 else AppType.largeTitle
+                        Text("DrillCalc", style = title, color = c.label)
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+                            WellSwitcher(vm.wellName) { wellsOpen = true }
                         }
                         Box(
                             Modifier
@@ -249,15 +253,15 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                 item(span = full, key = "appearance") {
                     SegmentedControl(
                         ThemeMode.entries.map { it.label }, vm.themeMode.ordinal,
-                        { vm.chooseTheme(ThemeMode.entries[it]) }, Modifier.fillMaxWidth().padding(top = 10.dp),
+                        { vm.chooseTheme(ThemeMode.entries[it]) }, Modifier.fillMaxWidth().padding(top = 6.dp),
                     )
                 }
                 item(span = full, key = "search", contentType = "search") {
-                    SearchField(query, { query = it }, searchFocus, Modifier.padding(top = 10.dp))
+                    SearchField(query, { query = it }, searchFocus, Modifier.padding(top = 8.dp))
                 }
                 if (!searching) {
                     item(span = full, key = "operations", contentType = "operations") {
-                        OperationChips(operation, { operation = it }, Modifier.padding(top = 12.dp))
+                        OperationChips(operation, { operation = it }, Modifier.padding(top = 8.dp))
                     }
                 }
                 val shown = operations.firstOrNull { it.label == operation }
@@ -290,14 +294,17 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.onAccent)
                             }
                         }
+                        val favourites = vm.favourites.mapNotNull { Modules.byId(it) }
+                        val recents = vm.recents.filter { it !in vm.favourites }.take(RECENTS_SHOWN).mapNotNull { Modules.byId(it) }
+                        item(span = full, key = "shortcuts") {
+                            Shortcuts(favourites, recents) { open(it, SHORTCUT_KEYS) }
+                        }
                         item(span = full, key = "well", contentType = "well") {
                             Box(Modifier.padding(top = 12.dp).entrance(0, playIntro)) { WellHeroCard(vm) { open(Modules.Well.id) } }
                         }
                         item(span = full, key = "control", contentType = "control") {
                             Box(Modifier.padding(top = 12.dp).entrance(1, playIntro)) { WellControlCard(vm) { open(Modules.Control.id) } }
                         }
-                        val favourites = vm.favourites.mapNotNull { Modules.byId(it) }
-                        val recents = vm.recents.filter { it !in vm.favourites }.take(RECENTS_SHOWN).mapNotNull { Modules.byId(it) }
                         entryRows("Favourites", FAVOURITE_KEYS, favourites, d, playIntro) { id, from -> open(id, from) }
                         entryRows("Recent", RECENT_KEYS, recents, d, playIntro) { id, from -> open(id, from) }
                         item(span = full, key = "calcs", contentType = "group") { GroupHeader("Essentials") }
@@ -384,6 +391,43 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
 private const val RECENTS_SHOWN = 4
 private const val FAVOURITE_KEYS = "fav-"
 private const val RECENT_KEYS = "recent-"
+private const val SHORTCUT_KEYS = "shortcut-"
+
+@Composable
+private fun Shortcuts(favourites: List<ModuleSpec>, recents: List<ModuleSpec>, open: (String) -> Unit) {
+    val c = Theme.colors
+    val entries = remember(favourites, recents) {
+        val saved = (favourites + recents).filterNot { it.id == KillSheet.ENTRY_ID }
+        val defaults = listOfNotNull(Modules.DrillString, Modules.Pumps, Modules.Circulation, Modules.byId("hydraulics"))
+        (saved + defaults).distinctBy { it.id }.take(maxOf(saved.size, defaults.size))
+    }
+    LazyRow(
+        Modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(entries.size, key = { SHORTCUT_KEYS + entries[it].id }) { index ->
+            val entry = entries[index]
+            val key = SHORTCUT_KEYS + entry.id
+            val shape = RoundedCornerShape(Dimens.tileRadius)
+            Row(
+                Modifier.pressable { open(entry.id) }
+                    .sharedCard(key, shape)
+                    .background(c.card, shape)
+                    .heightIn(min = Dimens.rowMinHeight)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when (entry) {
+                    in favourites -> Icon(Icons.Rounded.Star, "Favourite", Modifier.size(18.dp), tint = c.yellow)
+                    in recents -> Icon(Icons.Rounded.History, "Recent", Modifier.size(18.dp), tint = c.secondaryLabel)
+                    else -> ModuleIcon(entry.icon, entry.tintOf(c), 26.dp, Modifier.sharedPiece("icon", key))
+                }
+                Text(entry.title, style = AppType.control, color = c.label, modifier = Modifier.sharedPiece("title", key))
+            }
+        }
+    }
+}
 
 /**
  * A header and its rows, each row an item of its own so the list builds them a few at a time as they scroll into
@@ -565,7 +609,7 @@ private fun ModuleTile(spec: ModuleSpec, s: TileSummary, stale: Boolean, onOpen:
         if (stale) Pill("Check values", c.orange)
         FlowRow {
             val text = s.text ?: fmt(s.value, s.decimals)
-            AnimatedNumber(s.value, s.decimals, AppType.numberTile, color = s.valueColor ?: c.label, text = text)
+            AnimatedNumber(s.value, s.decimals, AppType.numberTile, Modifier.fitNumber(), color = s.valueColor ?: c.label, text = text)
             if (s.unit.isNotEmpty() && text != DASH) {
                 Text(s.unit, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
             }
@@ -580,6 +624,7 @@ private fun WellHeroCard(vm: AppViewModel, onOpen: () -> Unit) {
     val d = vm.data
     val r = vm.results
     val spec = Modules.Well
+    val diagramWidth = 72.dp
     val shape = RoundedCornerShape(Dimens.tileRadius)
     Box(
         Modifier.fillMaxWidth()
@@ -589,10 +634,10 @@ private fun WellHeroCard(vm: AppViewModel, onOpen: () -> Unit) {
             .background(c.card),
     ) {
         Box(Modifier.matchParentSize()) {
-            WellboreSchematic(d, r, Modifier.width(88.dp).fillMaxHeight(), flow = true, flowSpeed = 0.6f, labels = false)
+            WellboreSchematic(d, r, Modifier.width(diagramWidth).fillMaxHeight(), flow = true, flowSpeed = 0.6f, labels = false)
         }
         Column(
-            Modifier.fillMaxWidth().padding(start = 100.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            Modifier.fillMaxWidth().padding(start = diagramWidth + 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -602,23 +647,44 @@ private fun WellHeroCard(vm: AppViewModel, onOpen: () -> Unit) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
             }
             if (vm.staleDate(spec.id) != null) Pill("Check values", c.orange)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatTile("Mud weight", d.mudWeight, 1, "ppg", Modifier.weight(1f))
-                StatTile("SG", r.well.mudSg, 2, "", Modifier.weight(1f))
+            Text(
+                "${fmtInches(d.holeSize)} hole · ${d.mudType.label} · BF\u00A0${fmt(r.string.buoyancyFactor, 3)}",
+                style = AppType.subhead, color = c.secondaryLabel,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WellReading("Mud weight", d.mudWeight, 1, "ppg", Modifier.weight(1f))
+                WellReading("SG", r.well.mudSg, 2, "", Modifier.weight(1f))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatTile("Hole MD", d.holeMd, 0, "ft", Modifier.weight(1f))
-                StatTile("TVD", d.holeTvd, 0, "ft", Modifier.weight(1f))
+            Hairline()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WellReading("Hole MD", d.holeMd, 0, "ft", Modifier.weight(1f))
+                WellReading("TVD", d.holeTvd, 0, "ft", Modifier.weight(1f))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatTile("Present BHP", r.well.presentBhp, 0, "psi", Modifier.weight(1f))
-                StatTile("Annulus", r.annulus.totalVolume, 0, "bbl", Modifier.weight(1f))
+            Hairline()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WellReading("Present BHP", r.well.presentBhp, 0, "psi", Modifier.weight(1f))
+                WellReading("Annulus", r.annulus.totalVolume, 0, "bbl", Modifier.weight(1f))
             }
             Text("String volume  ${fmt(r.string.stringVolume, 1)} bbl", style = AppType.footnote, color = c.secondaryLabel)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Pill("${fmtInches(d.casingOd)} ${d.casingGrade}".trim(), c.steel)
                 Pill(d.config.label, c.brown)
                 if (!r.annulus.geometryOk || !r.annulus.configOk) Pill("Check geometry", c.red, filled = true)
+            }
+        }
+    }
+}
+
+@Composable
+private fun WellReading(label: String, value: Double?, decimals: Int, unit: String, modifier: Modifier) {
+    val c = Theme.colors
+    val text = fmt(value, decimals)
+    Column(modifier) {
+        Text(label, style = AppType.footnote, color = c.secondaryLabel)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            AnimatedNumber(value, decimals, AppType.numberTitle, Modifier.fitNumber(), text = text)
+            if (unit.isNotEmpty() && text != DASH) {
+                Text(unit, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.align(Alignment.CenterVertically))
             }
         }
     }
