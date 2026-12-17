@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.drillcalc.app.data.AppViewModel
@@ -234,21 +235,39 @@ internal fun KickReadings(vm: AppViewModel) {
     val pump = Defaults.pumpNames[d.killPump]
     val rate = fmt(vm.results.killRate.killScrSpm, 0)
     val address = vm.scrAddress
+    val sidpp = remember { FocusRequester() }
+    val sicp = remember { FocusRequester() }
+    val pitGain = remember { FocusRequester() }
+    val scr = remember { FocusRequester() }
     InsetGroup(
         header = "Kick data",
         footer = "SIDPP, SICP, pit gain and SCR pressure are not saved when the app closes. Enter them for each kick.",
     ) {
-        row { OptionalNumberRow("SIDPP", vm.reading("D11"), { vm.setReading("D11", it) }, "psi", linked = true) }
-        row { OptionalNumberRow("SICP", vm.reading("D12"), { vm.setReading("D12", it) }, "psi", linked = true) }
+        row {
+            OptionalNumberRow(
+                "SIDPP", vm.reading("D11"), { vm.setReading("D11", it) }, "psi", linked = true,
+                focusRequester = sidpp, nextFocus = sicp,
+            )
+        }
+        row {
+            OptionalNumberRow(
+                "SICP", vm.reading("D12"), { vm.setReading("D12", it) }, "psi", linked = true,
+                focusRequester = sicp, nextFocus = pitGain,
+            )
+        }
         row {
             val gain = vm.reading("D13")
             OptionalNumberRow(
                 "Pit gain", gain, { vm.setReading("D13", it) }, "bbl",
                 sub = gain?.let { "${fmt(vm.results.wellControl.pitGainM3, 2)} m³" }, linked = true,
+                focusRequester = pitGain, nextFocus = scr,
             )
         }
         row(address) {
-            OptionalNumberRow("SCR pressure · $pump at $rate spm", vm.reading(address), { vm.setReading(address, it) }, "psi", linked = true)
+            OptionalNumberRow(
+                "SCR pressure · $pump at $rate spm", vm.reading(address), { vm.setReading(address, it) }, "psi",
+                linked = true, focusRequester = scr,
+            )
         }
     }
     if (vm.scrAmbiguous) {

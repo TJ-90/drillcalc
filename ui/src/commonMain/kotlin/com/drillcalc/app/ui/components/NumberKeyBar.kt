@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -40,11 +41,15 @@ class NumberKeyBar {
     var negate: (() -> Unit)? by mutableStateOf(null)
         private set
 
+    var nextFocus: FocusRequester? by mutableStateOf(null)
+        private set
+
     val visible: Boolean get() = owner != null
 
-    fun attach(owner: Any, negate: (() -> Unit)?) {
+    fun attach(owner: Any, negate: (() -> Unit)?, nextFocus: FocusRequester?) {
         this.owner = owner
         this.negate = negate
+        this.nextFocus = nextFocus
     }
 
     /** Only the field that attached last takes the bar away: focus can reach the next field before it leaves the last. */
@@ -52,6 +57,7 @@ class NumberKeyBar {
         if (this.owner === owner) {
             this.owner = null
             negate = null
+            nextFocus = null
         }
     }
 }
@@ -82,6 +88,13 @@ fun NumberKeyBarHost(content: @Composable () -> Unit) {
                             )
                         }
                         Box(Modifier.weight(1f))
+                        val next = bar.nextFocus
+                        if (next != null) {
+                            Text(
+                                "Next", style = AppType.body, color = c.accent,
+                                modifier = Modifier.pressable(scaleDown = 0.92f, onClick = { next.requestFocus() }).padding(horizontal = 14.dp, vertical = 8.dp),
+                            )
+                        }
                         Text(
                             "Done", style = AppType.body.copy(fontWeight = FontWeight.SemiBold), color = c.accent,
                             modifier = Modifier.pressable(scaleDown = 0.92f, onClick = { focus.clearFocus() }).padding(horizontal = 14.dp, vertical = 8.dp),

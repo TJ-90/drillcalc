@@ -374,6 +374,7 @@ fun OptionalNumberField(
     signed: Boolean = false,
     unit: String? = null,
     positive: Boolean = false,
+    nextFocus: FocusRequester? = null,
 ) {
     val c = Theme.colors
     var focused by remember { mutableStateOf(false) }
@@ -427,7 +428,7 @@ fun OptionalNumberField(
                 if (it.isFocused && !focused) selectAll()
                 focused = it.isFocused
                 if (it.isFocused) {
-                    keyBar?.attach(owner, if (signed) ::negate else null)
+                    keyBar?.attach(owner, if (signed) ::negate else null, nextFocus)
                 } else keyBar?.detach(owner)
             },
         textStyle = textStyle,
@@ -435,9 +436,12 @@ fun OptionalNumberField(
         cursorBrush = SolidColor(c.accent),
         keyboardOptions = KeyboardOptions(
             keyboardType = if (integer) KeyboardType.Number else KeyboardType.Decimal,
-            imeAction = ImeAction.Done,
+            imeAction = if (nextFocus == null) ImeAction.Done else ImeAction.Next,
         ),
-        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+        keyboardActions = KeyboardActions(
+            onNext = { nextFocus?.requestFocus() },
+            onDone = { focusManager.clearFocus() },
+        ),
         decorationBox = { inner ->
             Column {
                 Row(
@@ -458,11 +462,20 @@ fun OptionalNumberField(
 }
 
 @Composable
-private fun FieldRow(label: String, sub: String?, linked: Boolean, content: @Composable (FocusRequester) -> Unit) {
-    val focus = remember { FocusRequester() }
+private fun FieldRow(
+    label: String,
+    sub: String?,
+    linked: Boolean,
+    focusRequester: FocusRequester? = null,
+    content: @Composable (FocusRequester) -> Unit,
+) {
+    val focus = focusRequester ?: remember { FocusRequester() }
+    val row = if (focusRequester != null) {
+        var hasFocus by remember { mutableStateOf(false) }
+        Modifier.onFocusChanged { hasFocus = it.hasFocus }.revealField(hasFocus)
+    } else Modifier
     Column(
-        Modifier
-            .fillMaxWidth()
+        row.fillMaxWidth()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { focus.requestFocus() }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -498,10 +511,12 @@ fun OptionalNumberRow(
     sub: String? = null,
     linked: Boolean = false,
     positive: Boolean = false,
-) = FieldRow(label, sub, linked) { focus ->
+    focusRequester: FocusRequester? = null,
+    nextFocus: FocusRequester? = null,
+) = FieldRow(label, sub, linked, focusRequester) { focus ->
     OptionalNumberField(
         value, onValueChange, Modifier.fillMaxWidth(),
-        focusRequester = focus, signed = true, unit = unit, positive = positive,
+        focusRequester = focus, signed = true, unit = unit, positive = positive, nextFocus = nextFocus,
     )
 }
 
@@ -882,7 +897,7 @@ fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composabl
     )
 }
 
-private fun Modifier.fitNumber() = layout { measurable, constraints ->
+internal fun Modifier.fitNumber() = layout { measurable, constraints ->
     val number = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
     val width = constraints.constrainWidth(number.width)
     layout(width, number.height) {
