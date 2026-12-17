@@ -37,6 +37,14 @@ class SheetSectionsScreenshotTest : ScreenshotBase() {
     private fun destination(title: String) =
         compose.onNode(hasText(title) and hasAnyAncestor(hasTestTag("sheet-sections")))
 
+    private fun jumpTo(title: String) {
+        destination(title).assertIsDisplayed().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("sheet-sections").fetchSemanticsNodes().isEmpty()
+        }
+        compose.waitForIdle()
+    }
+
     @Test fun incompleteKickOffersReadingsAndHidesPressuresAndReport() {
         openSections("ver-kill-sheet")
         destination("Top").assertIsSelected()
@@ -44,7 +52,7 @@ class SheetSectionsScreenshotTest : ScreenshotBase() {
         destination("Key results").assertDoesNotExist()
         destination("Kill pressures").assertDoesNotExist()
         destination("Share as PDF").assertDoesNotExist()
-        destination("Formation strength").performClick()
+        jumpTo("Formation strength")
         compose.onNodeWithText("Formation strength").assertIsDisplayed()
         compose.onNodeWithText("Sections").performClick()
         destination("Formation strength").assertIsSelected()
@@ -52,7 +60,7 @@ class SheetSectionsScreenshotTest : ScreenshotBase() {
 
     @Test fun shortLastSectionKeepsItsSelectionAtTheScrollLimit() {
         openSections("pipe-stretch-calculator")
-        destination("Rule of thumb check").performClick()
+        jumpTo("Rule of thumb check")
         compose.onNodeWithText("Rule of thumb check").assertIsDisplayed()
         compose.onNodeWithText("Sections").performClick()
         destination("Rule of thumb check").assertIsSelected()
@@ -60,11 +68,11 @@ class SheetSectionsScreenshotTest : ScreenshotBase() {
 
     @Test fun jumpToReportLeavesSharingToTheUserAndCanReturnToTop() {
         openSections("pipe-stretch-calculator")
-        destination("Share as PDF").assertIsDisplayed().performClick()
+        jumpTo("Share as PDF")
         compose.onNodeWithText("Jump to").assertDoesNotExist()
         compose.onNodeWithText("Report ›").assertIsDisplayed()
         compose.onNodeWithText("Sections").performClick()
-        destination("Top").performClick()
+        jumpTo("Top")
         compose.onNodeWithText("Free pipe stretch for a string of up to six sections").assertIsDisplayed()
     }
 }
