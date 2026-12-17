@@ -94,11 +94,9 @@ import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.app.ui.viz.WellboreSchematic
 import com.drillcalc.core.Defaults
-import com.drillcalc.core.Families
 import com.drillcalc.core.KillSheet
 import com.drillcalc.core.WellData
 import com.drillcalc.core.spec.Groups
-import com.drillcalc.core.spec.SheetSpecs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -265,10 +263,10 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                 val shown = operations.firstOrNull { it.label == operation }
                 when {
                     searching -> {
-                        val hits = searchHits(query, d)
+                        val hits = searchHits(query, d, vm.lastVariant)
                         items(hits, key = { "hit-" + it.module.id }, span = { GridItemSpan(maxLineSpan) }, contentType = { "row" }) { hit ->
                             Box(Modifier.padding(top = 12.dp)) {
-                                ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb) { open(hit.opens, entry = hit.module.id) }
+                                ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb, subtitleLines = 2) { open(hit.opens, entry = hit.module.id) }
                             }
                         }
                         if (hits.isEmpty()) item(span = full, key = "nohits") {
@@ -476,7 +474,7 @@ private fun SearchField(query: String, onChange: (String) -> Unit, focus: FocusR
         Icon(Icons.Rounded.Search, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (query.isEmpty()) Text("Search calculators", style = AppType.body, color = c.secondaryLabel)
+            if (query.isEmpty()) Text("Search calculators or fields", style = AppType.body, color = c.secondaryLabel)
             BasicTextField(
                 value = query,
                 onValueChange = { onChange(it.take(40)) },
@@ -496,36 +494,9 @@ private fun SearchField(query: String, onChange: (String) -> Unit, focus: FocusR
 /** What a home row says under its title: the kill sheet says which sheet the well data calls for. */
 private fun blurbFor(m: ModuleSpec, d: WellData): String = if (m.id == KillSheet.ENTRY_ID) killSheetReason(d) else m.blurb
 
-/** A search result: the row, the line under its title, and the calculator it opens. */
-private data class Hit(val module: ModuleSpec, val blurb: String, val opens: String)
-
-/**
- * Calculators whose title and description between them hold every word typed. The sheets of a family share one
- * row: the family's own words find it and open it as Home would, while a word only one of its sheets has
- * ("deviated", "stab-in") opens that sheet and says which under the title.
- */
-private fun searchHits(query: String, d: WellData): List<Hit> {
-    val words = query.trim().split(Regex("\\s+"))
-    fun matches(title: String, blurb: String) = words.all { title.contains(it, ignoreCase = true) || blurb.contains(it, ignoreCase = true) }
-    return (Modules.all + Modules.homeSheets.map { it.second }).mapNotNull { m ->
-        val family = Families.byId(m.id)
-        when {
-            family == null -> Hit(m, m.blurb, m.id).takeIf { matches(m.title, m.blurb) }
-            matches(m.title, m.blurb) -> Hit(m, blurbFor(m, d), m.id)
-            else -> {
-                // The sheet the well calls for first, so "kill mud" on a deviated well opens the deviated sheet.
-                val suggested = family.suggest?.invoke(d)
-                family.variants.sortedByDescending { it.id == suggested }.firstNotNullOfOrNull { v ->
-                    SheetSpecs.byId(v.id)?.takeIf { matches(it.title, it.blurb) }?.let { Hit(m, it.title, v.id) }
-                }
-            }
-        }
-    }
-}
-
 /** A calculator as a list row: icon, title and one line of description. */
 @Composable
-private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, blurb: String = m.blurb, keyPrefix: String = "", onOpen: () -> Unit) {
+private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, blurb: String = m.blurb, keyPrefix: String = "", subtitleLines: Int = 1, onOpen: () -> Unit) {
     val c = Theme.colors
     Row(
         Modifier
@@ -541,7 +512,7 @@ private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, 
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(m.title, style = AppType.title3, color = c.label, modifier = Modifier.sharedPiece("title", keyPrefix + m.id))
-            Text(blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = subtitleLines, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
     }
