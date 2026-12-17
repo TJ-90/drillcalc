@@ -3,10 +3,13 @@ package com.drillcalc.app
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
@@ -17,8 +20,11 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.ui.components.LocalNavAnimatedScope
@@ -41,6 +47,7 @@ fun DrillCalcApp(vm: AppViewModel, initial: String? = null) {
         }
     }
     val grid = rememberLazyGridState()
+    val homeState = rememberSaveableStateHolder()
     val focus = LocalFocusManager.current
     val close = {
         focus.clearFocus()
@@ -54,14 +61,33 @@ fun DrillCalcApp(vm: AppViewModel, initial: String? = null) {
 
     SharedTransitionLayout(Modifier.fillMaxSize().background(Theme.colors.background)) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-            AnimatedContent(
-                targetState = open,
+            val navigation = updateTransition(open, label = "navigation")
+            navigation.AnimatedContent(
+                modifier = Modifier.pointerInput(navigation) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        // A second tap on a Home card can land on a field while the calculator moves into place.
+                        if (navigation.currentState != navigation.targetState || isTransitionActive) {
+                            down.consume()
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                        }
+                    }
+                },
                 transitionSpec = { fadeIn(tween(280, delayMillis = 30)) togetherWith fadeOut(tween(220)) },
-                label = "navigation",
             ) { target ->
                 CompositionLocalProvider(LocalNavAnimatedScope provides this) {
                     if (target == null || Modules.byId(target) == null) {
-                        HomeScreen(vm, grid, active = open == null) { id -> if (open == null) open = id }
+                        homeState.SaveableStateProvider("home") {
+                            HomeScreen(vm, grid, active = open == null) { id ->
+                                if (open == null) {
+                                    focus.clearFocus()
+                                    open = id
+                                }
+                            }
+                        }
                     } else {
                         ModuleHost(target, vm, onBack = close)
                     }
