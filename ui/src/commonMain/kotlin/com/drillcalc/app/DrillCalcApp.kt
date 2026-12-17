@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +33,13 @@ import com.drillcalc.core.HomeEntries
 /** The app on either platform: Home, and the calculator [initial] names or the one the user opens. */
 @Composable
 fun DrillCalcApp(vm: AppViewModel, initial: String? = null) {
-    var open by rememberSaveable { mutableStateOf(initial) }
+    var open by rememberSaveable { mutableStateOf(initial?.takeIf { Modules.byId(it) != null }) }
+    LaunchedEffect(vm) {
+        while (true) {
+            delay(60_000)
+            vm.recheck()
+        }
+    }
     val grid = rememberLazyGridState()
     val focus = LocalFocusManager.current
     val close = {
@@ -53,7 +61,7 @@ fun DrillCalcApp(vm: AppViewModel, initial: String? = null) {
             ) { target ->
                 CompositionLocalProvider(LocalNavAnimatedScope provides this) {
                     if (target == null || Modules.byId(target) == null) {
-                        HomeScreen(vm, grid) { id -> open = id }
+                        HomeScreen(vm, grid, active = open == null) { id -> if (open == null) open = id }
                     } else {
                         ModuleHost(target, vm, onBack = close)
                     }

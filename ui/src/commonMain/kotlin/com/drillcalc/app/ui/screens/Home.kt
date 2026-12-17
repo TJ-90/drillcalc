@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -71,6 +73,8 @@ import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.ui.components.AnimatedNumber
 import com.drillcalc.app.ui.components.DASH
 import com.drillcalc.app.ui.components.Hairline
+import com.drillcalc.app.ui.components.StorageWarning
+import com.drillcalc.app.ui.components.Hint
 import com.drillcalc.app.ui.components.LocalSharedEntry
 import com.drillcalc.app.ui.components.ModuleIcon
 import com.drillcalc.app.ui.components.Pill
@@ -108,7 +112,7 @@ private data class TileSummary(
 )
 
 @Composable
-fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) {
+fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, onOpen: (String) -> Unit) {
     val c = Theme.colors
     val d = vm.data
     val r = vm.results
@@ -122,12 +126,15 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
     var query by rememberSaveable { mutableStateOf("") }
     // The operation the list is narrowed to, by its chip's label; null shows everything.
     var operation by rememberSaveable { mutableStateOf<String?>(null) }
+    var opening by remember(active) { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     // A row in Favourites or Recent has the shared-element keys of its own [from] prefix; every other row uses the
     // plain ones. [entry] is the Home entry tapped, where that is not the calculator it opens (a search hit that
     // opens one sheet of a family).
     fun open(id: String, from: String = "", entry: String = id) {
+        if (!active || opening) return
+        opening = true
         vm.tappedFrom = from
         if (vm.sharedEntry == from + entry) {
             onOpen(id)
@@ -164,8 +171,8 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                 "$pumpName in use · ${fmt(r.circulation.galPerStroke, 3)} gal/stk",
             ),
             Modules.Krp.id to TileSummary(
-                r.killRate.killKrp, 0, "psi",
-                "$pumpName @ ${fmt(r.killRate.killScrSpm, 0)} spm",
+                r.killRate.killKrp.takeIf { vm.reading(vm.scrAddress) != null }, 0, "psi",
+                if (vm.reading(vm.scrAddress) == null) "Enter SCR pressure" else "$pumpName @ ${fmt(r.killRate.killScrSpm, 0)} spm",
             ),
             Modules.Circulation.id to TileSummary(
                 r.circulation.lagStrokes, 0, "stk",
@@ -226,7 +233,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                         }
                         Box(
                             Modifier
-                                .size(36.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
                                 .background(c.fill)
                                 .pressable { menu = true },
@@ -236,8 +243,15 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                         }
                     }
                 }
+                if (vm.storageFailed) item(span = full, key = "storage") { StorageWarning() }
+                item(span = full, key = "appearance") {
+                    SegmentedControl(
+                        ThemeMode.entries.map { it.label }, vm.themeMode.ordinal,
+                        { vm.chooseTheme(ThemeMode.entries[it]) }, Modifier.fillMaxWidth().padding(top = 10.dp),
+                    )
+                }
                 item(span = full, key = "search", contentType = "search") {
-                    SearchField(query, { query = it }, searchFocus, Modifier.padding(top = 18.dp))
+                    SearchField(query, { query = it }, searchFocus, Modifier.padding(top = 10.dp))
                 }
                 if (!searching) {
                     item(span = full, key = "operations", contentType = "operations") {
@@ -254,7 +268,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                             }
                         }
                         if (hits.isEmpty()) item(span = full, key = "nohits") {
-                            Text("No calculator matches “${query.trim()}”.", style = AppType.subhead, color = c.secondaryLabel, modifier = Modifier.padding(top = 12.dp).padding(8.dp))
+                            Hint("No calculator matches “${query.trim()}”.", Modifier.padding(top = 12.dp))
                         }
                     }
                     shown == null -> {
@@ -263,6 +277,22 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                         }
                         item(span = full, key = "control", contentType = "control") {
                             Box(Modifier.padding(top = 12.dp).entrance(1, playIntro)) { WellControlCard(vm) { open(Modules.Control.id) } }
+                        }
+                        item(span = full, key = "kill-shortcut") {
+                            val key = "quick-" + Modules.Kill.id
+                            Row(
+                                Modifier.fillMaxWidth().padding(top = 8.dp)
+                                    .pressable { open(Modules.Kill.id, "quick-") }
+                                    .sharedCard(key, RoundedCornerShape(8.dp))
+                                    .background(c.hiVis, RoundedCornerShape(8.dp))
+                                    .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("Kill sheet", style = AppType.headline, color = c.onAccent, modifier = Modifier.sharedPiece("title", key))
+                                Spacer(Modifier.weight(1f))
+                                Text(KillSheet.pick(d).label, style = AppType.control, color = c.onAccent)
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.onAccent)
+                            }
                         }
                         val favourites = vm.favourites.mapNotNull { Modules.byId(it) }
                         val recents = vm.recents.filter { it !in vm.favourites }.take(RECENTS_SHOWN).mapNotNull { Modules.byId(it) }
@@ -293,7 +323,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                 item(span = full, key = "footer", contentType = "footer") {
                     Text(
                         "Every result is recalculated live from your inputs by the workbook's own formulas " +
-                            "(ALL_IN_1_KILL_SHEET.xlsx). Blue boxes are inputs; tap ⓘ on any calculator for details.",
+                            "(ALL_IN_1_KILL_SHEET.xlsx). Tap an input box to edit it. Open Info for formula details.",
                         style = AppType.footnote, color = c.tertiaryLabel,
                         modifier = Modifier.padding(top = 12.dp).padding(horizontal = 6.dp, vertical = 10.dp),
                     )
@@ -335,22 +365,13 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, onOpen: (String) -> Unit) 
                 Text("DrillCalc", style = AppType.title2, color = c.label)
                 Text(
                     "A pocket version of the ALL IN 1 KILL SHEET workbook. Every sheet is a calculator that runs the workbook's " +
-                        "own formulas. Inputs are saved on this device.",
+                        "own formulas. Kick readings stay in memory only.",
                     style = AppType.subhead, color = c.secondaryLabel,
                 )
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.card).padding(16.dp)) {
-                    Text("Appearance", style = AppType.body, color = c.label)
-                    Spacer(Modifier.height(10.dp))
-                    SegmentedControl(
-                        ThemeMode.entries.map { it.label }, vm.themeMode.ordinal,
-                        { vm.chooseTheme(ThemeMode.entries[it]) }, Modifier.fillMaxWidth(),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text("Auto follows the phone's light or dark setting.", style = AppType.footnote, color = c.secondaryLabel)
-                }
+                Text("Auto follows the phone’s light or dark setting.", style = AppType.footnote, color = c.secondaryLabel)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("12.7", style = AppType.numberBody.copy(fontWeight = FontWeight.Medium), color = c.accent, modifier = Modifier.inputBox(false))
-                    Text("Blue boxes are inputs — tap to edit. Everything else is calculated.", style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 12.dp).weight(1f))
+                    Text("Tap a box to edit it. Linked inputs update the whole well.", style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 12.dp).weight(1f))
                 }
             }
         }
@@ -418,16 +439,16 @@ private fun OperationChips(selected: String?, onSelect: (String?) -> Unit, modif
             val on = label == selected
             Text(
                 label ?: "All",
-                style = AppType.subhead.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium),
-                color = if (on) Color.White else c.label,
+                style = AppType.control,
+                color = if (on) c.onAccent else c.label,
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
-                    .background(if (on) c.accent else c.fill)
+                    .background(if (on) c.hiVis else c.card)
                     .clickable {
                         haptics.tick()
                         onSelect(if (on) null else label)
                     }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
             )
         }
     }
@@ -436,7 +457,7 @@ private fun OperationChips(selected: String?, onSelect: (String?) -> Unit, modif
 @Composable
 private fun GroupHeader(title: String) {
     Text(
-        title.uppercase(), style = AppType.footnote.copy(fontWeight = FontWeight.SemiBold),
+        title, style = AppType.title3,
         color = Theme.colors.secondaryLabel, modifier = Modifier.padding(start = 4.dp, top = 22.dp),
     )
 }
@@ -445,12 +466,12 @@ private fun GroupHeader(title: String) {
 private fun SearchField(query: String, onChange: (String) -> Unit, focus: FocusRequester, modifier: Modifier = Modifier) {
     val c = Theme.colors
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(c.fill).padding(horizontal = 10.dp, vertical = 9.dp),
+        modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).background(c.card).padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Rounded.Search, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(6.dp))
-        Box(Modifier.weight(1f)) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (query.isEmpty()) Text("Search calculators", style = AppType.body, color = c.secondaryLabel)
             BasicTextField(
                 value = query,
@@ -459,11 +480,11 @@ private fun SearchField(query: String, onChange: (String) -> Unit, focus: FocusR
                 textStyle = AppType.body.copy(color = c.label),
                 cursorBrush = SolidColor(c.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus).padding(vertical = 14.dp),
             )
         }
         if (query.isNotEmpty()) {
-            Icon(Icons.Rounded.Cancel, "Clear", tint = c.secondaryLabel, modifier = Modifier.size(20.dp).pressable(scaleDown = 0.85f) { onChange("") })
+            Icon(Icons.Rounded.Cancel, "Clear", tint = c.secondaryLabel, modifier = Modifier.pressable(scaleDown = 0.85f) { onChange("") }.padding(13.dp).size(22.dp))
         }
     }
 }
@@ -515,7 +536,7 @@ private fun ModuleRow(m: ModuleSpec, shape: androidx.compose.ui.graphics.Shape, 
         ModuleIcon(m.icon, m.tintOf(c), 34.dp, Modifier.sharedPiece("icon", keyPrefix + m.id))
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
-            Text(m.title, style = AppType.body.copy(fontWeight = FontWeight.Medium), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title", keyPrefix + m.id))
+            Text(m.title, style = AppType.title3, color = c.label, modifier = Modifier.sharedPiece("title", keyPrefix + m.id))
             Text(blurb, style = AppType.footnote, color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
@@ -564,16 +585,16 @@ private fun ModuleTile(spec: ModuleSpec, s: TileSummary, onOpen: () -> Unit) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(10.dp))
-        Text(spec.title, style = AppType.subhead.copy(fontWeight = FontWeight.SemiBold), color = c.label, maxLines = 1, modifier = Modifier.sharedPiece("title", spec.id))
+        Text(spec.title, style = AppType.headline, color = c.label, modifier = Modifier.sharedPiece("title", spec.id))
         Spacer(Modifier.height(2.dp))
-        Row(verticalAlignment = Alignment.Bottom) {
+        FlowRow {
             val text = s.text ?: fmt(s.value, s.decimals)
             AnimatedNumber(s.value, s.decimals, AppType.numberTile, color = s.valueColor ?: c.label, text = text)
             if (s.unit.isNotEmpty() && text != DASH) {
                 Text(s.unit, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 4.dp, bottom = 4.dp))
             }
         }
-        Text(s.caption, style = AppType.caption, color = c.secondaryLabel, maxLines = 1)
+        Text(s.caption, style = AppType.caption, color = c.secondaryLabel)
     }
 }
 
@@ -584,36 +605,40 @@ private fun WellHeroCard(vm: AppViewModel, onOpen: () -> Unit) {
     val r = vm.results
     val spec = Modules.Well
     val shape = RoundedCornerShape(Dimens.tileRadius)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(236.dp)
+    Box(
+        Modifier.fillMaxWidth()
             .pressable(scaleDown = 0.98f, onClick = onOpen)
             .sharedCard(spec.id, shape)
             .clip(shape)
             .background(c.card),
     ) {
-        WellboreSchematic(d, r, Modifier.width(112.dp).fillMaxHeight(), flow = true, flowSpeed = 0.6f, labels = false)
-        Column(Modifier.weight(1f).padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Box(Modifier.matchParentSize()) {
+            WellboreSchematic(d, r, Modifier.width(88.dp).fillMaxHeight(), flow = true, flowSpeed = 0.6f, labels = false)
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(start = 100.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ModuleIcon(spec.icon, spec.tintOf(c), 26.dp, Modifier.sharedPiece("icon", spec.id))
                 Spacer(Modifier.width(8.dp))
                 Text(spec.title, style = AppType.headline, color = c.label, modifier = Modifier.sharedPiece("title", spec.id).weight(1f))
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
             }
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatTile("Mud weight", d.mudWeight, 1, "ppg", Modifier.weight(1f))
                 StatTile("SG", r.well.mudSg, 2, "", Modifier.weight(1f))
             }
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatTile("Hole MD", d.holeMd, 0, "ft", Modifier.weight(1f))
                 StatTile("TVD", d.holeTvd, 0, "ft", Modifier.weight(1f))
             }
-            Row {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatTile("Present BHP", r.well.presentBhp, 0, "psi", Modifier.weight(1f))
                 StatTile("Annulus", r.annulus.totalVolume, 0, "bbl", Modifier.weight(1f))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("String volume  ${fmt(r.string.stringVolume, 1)} bbl", style = AppType.footnote, color = c.secondaryLabel)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Pill("${fmtInches(d.casingOd)} ${d.casingGrade}".trim(), c.steel)
                 Pill(d.config.label, c.brown)
                 if (!r.annulus.geometryOk || !r.annulus.configOk) Pill("Check geometry", c.red, filled = true)
@@ -630,7 +655,7 @@ private fun WellControlCard(vm: AppViewModel, onOpen: () -> Unit) {
     val spec = Modules.Control
     val tint = spec.tintOf(c)
     val shape = RoundedCornerShape(Dimens.tileRadius)
-    val sicpOverMaasp = d.sicp > w.maasp
+    val sicpOverMaasp = vm.reading("D12") != null && d.sicp > w.maasp
     Column(
         Modifier
             .fillMaxWidth()
@@ -649,11 +674,16 @@ private fun WellControlCard(vm: AppViewModel, onOpen: () -> Unit) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(10.dp))
-        Row {
-            StatTile("Kill mud", w.kmw, 2, "ppg", Modifier.weight(1f), tint = tint)
-            StatTile("ICP", w.icp, 0, "psi", Modifier.weight(1f))
-            StatTile("FCP", w.fcp, 0, "psi", Modifier.weight(1f))
-            StatTile("MAASP", w.maasp, 0, "psi", Modifier.weight(1f), tint = if (sicpOverMaasp) c.red else null)
+        if (vm.kickReady) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                StatTile("Kill mud", w.kmw, 2, "ppg", Modifier.weight(1f))
+                StatTile("ICP", w.icp, 0, "psi", Modifier.weight(1f))
+                StatTile("FCP", w.fcp, 0, "psi", Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(8.dp))
+        } else {
+            Text("Enter fresh kick readings to see kill mud, ICP and FCP.", style = AppType.body, color = c.secondaryLabel)
         }
+        Text("MAASP  ${fmt(w.maasp, 0)} psi", style = AppType.numberBody, color = if (sicpOverMaasp) c.red else c.label)
     }
 }
