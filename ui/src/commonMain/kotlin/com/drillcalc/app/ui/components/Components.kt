@@ -34,7 +34,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
@@ -48,7 +47,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -66,11 +64,16 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -78,6 +81,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
@@ -89,13 +93,16 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.core.NumberInput
+import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.Tone
 import kotlinx.coroutines.delay
 
@@ -208,7 +215,6 @@ class GroupScope {
     }
 }
 
-/** An iOS "inset grouped" table section: uppercase header, rounded card, hairline separators, footer. */
 @Composable
 fun InsetGroup(
     modifier: Modifier = Modifier,
@@ -220,21 +226,26 @@ fun InsetGroup(
     val scope = GroupScope().apply(content)
     val c = Theme.colors
     Column(modifier.fillMaxWidth().padding(horizontal = Dimens.screenPadding)) {
-        if (header != null) {
-            Text(
-                header.uppercase(),
-                style = AppType.footnote,
-                color = c.secondaryLabel,
-                modifier = Modifier.padding(start = 16.dp, bottom = 7.dp),
-            )
-        }
         Column(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(Dimens.groupRadius))
                 .background(c.card)
+                .border(1.dp, c.separator, RoundedCornerShape(Dimens.groupRadius))
                 .animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f)),
         ) {
+            if (header != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (header == "Results" || header == SheetSpec.KEY_TITLE) {
+                        Box(Modifier.size(8.dp).background(c.hiVis))
+                    }
+                    Text(header, style = AppType.title3, color = c.label)
+                }
+            }
             scope.rows.forEachIndexed { i, (k, row) ->
                 key(k ?: i) {
                     if (i > 0) Hairline(Modifier.padding(start = 16.dp))
@@ -263,7 +274,7 @@ private fun RowLabel(label: String, sub: String?, linked: Boolean, modifier: Mod
     val c = Theme.colors
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = AppType.body, color = c.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(label, style = AppType.body, color = c.label, modifier = Modifier.weight(1f, fill = false))
             if (linked) {
                 Spacer(Modifier.width(5.dp))
                 Icon(Icons.Rounded.Link, contentDescription = "Well data", tint = c.tertiaryLabel, modifier = Modifier.size(15.dp))
@@ -790,17 +801,11 @@ class ToneColors(val ink: Color, val highlight: Color)
 @Composable
 fun toneColors(tone: Tone): ToneColors {
     val c = Theme.colors
-    val system = when (tone) {
-        Tone.GOOD -> c.green
-        Tone.WARN -> c.orange
-        Tone.BAD -> c.red
+    return when (tone) {
+        Tone.GOOD -> ToneColors(c.green, c.green.copy(alpha = 0.10f))
+        Tone.WARN -> ToneColors(c.orange, c.warnBg)
+        Tone.BAD -> ToneColors(c.red, c.dangerBg)
     }
-    val ink = when (tone) {
-        Tone.GOOD -> Color(0xFF1E7B34)
-        Tone.WARN -> Color(0xFF9A5A00)
-        Tone.BAD -> Color(0xFFC0271B)
-    }
-    return ToneColors(if (c.isDark) system else ink, system.copy(alpha = if (c.isDark) 0.24f else 0.16f))
 }
 
 /** The highlight behind a toned result. */
@@ -817,22 +822,48 @@ fun statusColor(s: Status): Color = when (s) {
 }
 
 @Composable
-fun StatusRow(text: String, status: Status, sub: String? = null) {
+fun Hint(text: String, modifier: Modifier = Modifier) {
     val c = Theme.colors
-    val tint = statusColor(status)
+    Text(
+        text, style = AppType.body, color = c.secondaryLabel,
+        modifier = modifier.fillMaxWidth().drawBehind {
+            val dash = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
+            drawRoundRect(c.separator, cornerRadius = CornerRadius(Dimens.groupRadius.toPx()), style = Stroke(1.dp.toPx(), pathEffect = dash))
+        }.padding(14.dp),
+    )
+}
+
+@Composable
+fun WarningBox(text: String, stop: Boolean = false, modifier: Modifier = Modifier) {
+    val c = Theme.colors
+    val ink = if (stop) c.red else c.orange
+    val bg = if (stop) c.dangerBg else c.warnBg
+    val shape = RoundedCornerShape(Dimens.groupRadius)
+    Row(
+        modifier.fillMaxWidth().background(bg, shape)
+            .border(1.dp, if (stop) c.dangerLine else c.warnLine, shape).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(Modifier.size(20.dp).background(ink, CircleShape), contentAlignment = Alignment.Center) {
+            Text("!", style = AppType.control.copy(fontWeight = FontWeight.Bold), color = bg)
+        }
+        Text(text, style = AppType.body, color = ink, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+fun StatusRow(text: String, status: Status, sub: String? = null) {
+    if (status != Status.OK) {
+        WarningBox(listOfNotNull(text, sub).joinToString("\n"), stop = status == Status.BAD)
+        return
+    }
     Row(
         Modifier.fillMaxWidth().heightIn(min = Dimens.rowMinHeight).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            if (status == Status.OK) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
-            contentDescription = null, tint = tint, modifier = Modifier.size(22.dp),
-        )
+        Icon(Icons.Rounded.CheckCircle, null, tint = Theme.colors.green, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(text, style = AppType.body, color = c.label)
-            if (sub != null) Text(sub, style = AppType.footnote, color = c.secondaryLabel)
-        }
+        RowLabel(text, sub, false, Modifier.weight(1f))
     }
 }
 
@@ -845,9 +876,28 @@ fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composabl
             .padding(horizontal = Dimens.screenPadding)
             .clip(RoundedCornerShape(Dimens.groupRadius))
             .background(Theme.colors.card)
+            .border(1.dp, Theme.colors.separator, RoundedCornerShape(Dimens.groupRadius))
             .padding(padding),
         content = content,
     )
+}
+
+/** Keep the last digit visible even for a long value in a narrow tile. */
+private fun Modifier.fitNumber() = layout { measurable, constraints ->
+    val number = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+    val width = constraints.constrainWidth(number.width)
+    layout(width, number.height) {
+        if (number.width <= width) {
+            number.place(0, 0)
+        } else {
+            val scale = width.toFloat() / number.width
+            number.placeWithLayer(0, 0) {
+                transformOrigin = TransformOrigin(0f, 0.5f)
+                scaleX = scale
+                scaleY = scale
+            }
+        }
+    }
 }
 
 /** The big headline number at the top of a calculator. */
@@ -866,15 +916,21 @@ fun HeroNumber(
     valueColor: Color? = null,
 ) {
     val c = Theme.colors
-    Column(modifier, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
-        Text(label.uppercase(), style = AppType.caption.copy(fontWeight = FontWeight.SemiBold), color = tint)
+    Column(
+        modifier.fillMaxWidth().background(c.keyBg, RoundedCornerShape(Dimens.tileRadius)).padding(12.dp),
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.size(8.dp).background(tint, CircleShape))
+            Text(label, style = AppType.footnote, color = c.keyLabel)
+        }
         Row(verticalAlignment = Alignment.Bottom) {
-            AnimatedNumber(value, decimals, style, color = valueColor ?: c.label, text = text)
-            if (text != DASH) {
-                Text(unit, style = AppType.title3, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp, bottom = if (style.fontSize.value > 30) 6.dp else 3.dp))
+            AnimatedNumber(value, decimals, style, Modifier.weight(1f, fill = false).fitNumber(), color = valueColor ?: c.keyText, text = text)
+            if (text != DASH && unit.isNotEmpty()) {
+                Text(unit, style = AppType.footnote, color = c.keyLabel, modifier = Modifier.padding(start = 6.dp, bottom = 3.dp))
             }
         }
-        if (caption != null) Text(caption, style = AppType.footnote, color = c.secondaryLabel)
+        if (caption != null) Text(caption, style = AppType.footnote, color = c.keyLabel)
     }
 }
 
@@ -895,12 +951,12 @@ fun Pill(text: String, tint: Color, modifier: Modifier = Modifier, filled: Boole
 @Composable
 fun StatTile(label: String, value: Double?, decimals: Int, unit: String, modifier: Modifier = Modifier, tint: Color? = null, text: String = fmt(value, decimals)) {
     val c = Theme.colors
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(label, style = AppType.caption, color = c.secondaryLabel, maxLines = 1)
-        Row(verticalAlignment = Alignment.Bottom) {
-            AnimatedNumber(value, decimals, AppType.numberHeadline, color = tint ?: c.label, text = text)
-            if (text != DASH) Text(" $unit", style = AppType.caption, color = c.secondaryLabel, modifier = Modifier.padding(bottom = 2.dp))
-        }
+    Column(
+        modifier.padding(3.dp).background(c.keyBg, RoundedCornerShape(Dimens.tileRadius)).padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(label, style = AppType.caption, color = c.keyLabel)
+        AnimatedNumber(value, decimals, AppType.numberTile, Modifier.fitNumber(), color = tint ?: c.keyText, text = text)
+        if (text != DASH && unit.isNotEmpty()) Text(unit, style = AppType.footnote, color = c.keyLabel)
     }
 }
-
