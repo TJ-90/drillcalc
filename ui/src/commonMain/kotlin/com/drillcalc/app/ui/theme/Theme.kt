@@ -19,24 +19,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Colours follow Apple's semantic system palette (Human Interface Guidelines → Color),
- * with separate light and dark values, so the app reads like a native iOS utility.
- */
 @Immutable
 data class AppColors(
     val isDark: Boolean,
-    val background: Color,        // systemGroupedBackground
-    val card: Color,              // secondarySystemGroupedBackground
-    val cardRaised: Color,        // tertiarySystemGroupedBackground
+    val background: Color,
+    val card: Color,
+    val cardRaised: Color,
     val label: Color,
     val secondaryLabel: Color,
     val tertiaryLabel: Color,
     val separator: Color,
-    val fill: Color,              // tertiarySystemFill
     val accent: Color,
+    val keyBg: Color,
+    val keyText: Color,
+    val keyLabel: Color,
     val red: Color,
+    val dangerBg: Color,
+    val dangerLine: Color,
     val orange: Color,
+    val warnBg: Color,
+    val warnLine: Color,
+    val steel: Color,
+    val formation: Color,
     val yellow: Color,
     val green: Color,
     val mint: Color,
@@ -47,103 +51,110 @@ data class AppColors(
     val purple: Color,
     val pink: Color,
     val brown: Color,
-    val gray: Color,
-    val steel: Color,
-)
+) {
+    val hiVis = Color(0xFFFFC629)
+    val onAccent = Color(0xFF1A1400)
+    val fill get() = cardRaised
+    val gray get() = secondaryLabel
+    val action get() = if (isDark) hiVis else accent
+}
 
 val LightColors = AppColors(
     isDark = false,
-    background = Color(0xFFF2F2F7),
+    background = Color(0xFFE9EDF1),
     card = Color(0xFFFFFFFF),
-    cardRaised = Color(0xFFF2F2F7),
-    label = Color(0xFF000000),
-    secondaryLabel = Color(0x993C3C43),
-    tertiaryLabel = Color(0x4D3C3C43),
-    separator = Color(0x4A3C3C43),
-    fill = Color(0x1F767680),
-    accent = Color(0xFF007AFF),
-    red = Color(0xFFFF3B30),
-    orange = Color(0xFFFF9500),
-    yellow = Color(0xFFFFCC00),
-    green = Color(0xFF34C759),
-    mint = Color(0xFF00C7BE),
-    teal = Color(0xFF30B0C7),
-    cyan = Color(0xFF32ADE6),
-    blue = Color(0xFF007AFF),
-    indigo = Color(0xFF5856D6),
-    purple = Color(0xFFAF52DE),
-    pink = Color(0xFFFF2D55),
-    brown = Color(0xFFA2845E),
-    gray = Color(0xFF8E8E93),
-    steel = Color(0xFF636366),
+    cardRaised = Color(0xFFF3F6F8),
+    label = Color(0xFF0D1B28),
+    secondaryLabel = Color(0xFF4F5E6C),
+    tertiaryLabel = Color(0xFF8D99A5),
+    separator = Color(0xFFC5CED7),
+    accent = Color(0xFF0B5CAD),
+    keyBg = Color(0xFFFFE066),
+    keyText = Color(0xFF0D1B28),
+    keyLabel = Color(0xFF5C4A00),
+    red = Color(0xFFB3261E),
+    dangerBg = Color(0xFFFCE9E7),
+    dangerLine = Color(0xFFE8A39D),
+    orange = Color(0xFF6B4200),
+    warnBg = Color(0xFFFFF3D6),
+    warnLine = Color(0xFFE6BF6A),
+    steel = Color(0xFF3D4B58),
+    formation = Color(0xFFD9CDB8),
+    yellow = Color(0xFF865800),
+    green = Color(0xFF187249),
+    mint = Color(0xFF006C5A),
+    teal = Color(0xFF006879),
+    cyan = Color(0xFF00618C),
+    blue = Color(0xFF0B5CAD),
+    indigo = Color(0xFF46429B),
+    purple = Color(0xFF793B9D),
+    pink = Color(0xFFA62557),
+    brown = Color(0xFF765332),
 )
 
 val DarkColors = AppColors(
     isDark = true,
-    background = Color(0xFF000000),
-    card = Color(0xFF1C1C1E),
-    cardRaised = Color(0xFF2C2C2E),
-    label = Color(0xFFFFFFFF),
-    secondaryLabel = Color(0x99EBEBF5),
-    tertiaryLabel = Color(0x4DEBEBF5),
-    separator = Color(0x99545458),
-    fill = Color(0x3D767680),
-    accent = Color(0xFF0A84FF),
-    red = Color(0xFFFF453A),
-    orange = Color(0xFFFF9F0A),
-    yellow = Color(0xFFFFD60A),
-    green = Color(0xFF30D158),
-    mint = Color(0xFF63E6E2),
-    teal = Color(0xFF40C8E0),
-    cyan = Color(0xFF64D2FF),
-    blue = Color(0xFF0A84FF),
-    indigo = Color(0xFF5E5CE6),
-    purple = Color(0xFFBF5AF2),
-    pink = Color(0xFFFF375F),
-    brown = Color(0xFFAC8E68),
-    gray = Color(0xFF8E8E93),
-    steel = Color(0xFFAEAEB2),
+    background = Color(0xFF101A23),
+    card = Color(0xFF182531),
+    cardRaised = Color(0xFF0B1319),
+    label = Color(0xFFEDF2F6),
+    secondaryLabel = Color(0xFF9AA9B8),
+    tertiaryLabel = Color(0xFF55636F),
+    separator = Color(0xFF2C3B49),
+    accent = Color(0xFFFFD34D),
+    keyBg = Color(0xFF2B2710),
+    keyText = Color(0xFFFFD34D),
+    keyLabel = Color(0xFFC9B56A),
+    red = Color(0xFFFF7A6B),
+    dangerBg = Color(0xFF2C1513),
+    dangerLine = Color(0xFF6E2A24),
+    orange = Color(0xFFFFCF7A),
+    warnBg = Color(0xFF2B2010),
+    warnLine = Color(0xFF6B4E17),
+    steel = Color(0xFFB9C4CF),
+    formation = Color(0xFF3A3226),
+    yellow = Color(0xFFFFD34D),
+    green = Color(0xFF67D6A0),
+    mint = Color(0xFF64D8C1),
+    teal = Color(0xFF68D5DD),
+    cyan = Color(0xFF70CEFF),
+    blue = Color(0xFF88BEFF),
+    indigo = Color(0xFFACA9FF),
+    purple = Color(0xFFDCAAFF),
+    pink = Color(0xFFFF90BD),
+    brown = Color(0xFFDBB28B),
 )
 
-/** Apple's Dynamic Type "Large" text styles, mapped to sp. Numbers use tabular figures. */
+internal expect val barlow: FontFamily
+
 object AppType {
-    private val base = TextStyle(fontFamily = FontFamily.Default)
-    private const val TNUM = "tnum"
+    private val display = TextStyle(fontFamily = barlow, fontWeight = FontWeight.SemiBold)
+    val largeTitle = display.copy(fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold)
+    val title1 = display.copy(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+    val title2 = display.copy(fontSize = 22.sp, lineHeight = 28.sp)
+    val title3 = display.copy(fontSize = 19.sp, lineHeight = 24.sp)
+    val headline = title3
+    val control = display.copy(fontSize = 16.sp, lineHeight = 20.sp)
+    val body = TextStyle(fontFamily = FontFamily.Default, fontSize = 14.sp, lineHeight = 20.sp)
+    val callout = body
+    val subhead = body
+    val footnote = body.copy(fontSize = 13.sp, lineHeight = 17.sp)
+    val caption = body.copy(fontSize = 12.sp, lineHeight = 16.sp)
+    val caption2 = caption
 
-    val largeTitle = base.copy(fontSize = 34.sp, lineHeight = 41.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.4).sp)
-    val title1 = base.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
-    val title2 = base.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp)
-    val title3 = base.copy(fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
-    val headline = base.copy(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-    val body = base.copy(fontSize = 17.sp, lineHeight = 22.sp)
-    val callout = base.copy(fontSize = 16.sp, lineHeight = 21.sp)
-    val subhead = base.copy(fontSize = 15.sp, lineHeight = 20.sp)
-    val footnote = base.copy(fontSize = 13.sp, lineHeight = 18.sp)
-    val caption = base.copy(fontSize = 12.sp, lineHeight = 16.sp)
-    val caption2 = base.copy(fontSize = 11.sp, lineHeight = 13.sp, letterSpacing = 0.06.sp)
-
-    val numberBody = body.copy(fontFeatureSettings = TNUM)
-    val numberHeadline = headline.copy(fontFeatureSettings = TNUM)
-    val numberTitle = title2.copy(fontFeatureSettings = TNUM)
-    val numberHero = base.copy(
-        fontSize = 44.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.8).sp, fontFeatureSettings = TNUM,
-    )
-    val numberLarge = base.copy(
-        fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.6).sp, fontFeatureSettings = TNUM,
-    )
-    val numberTile = base.copy(
-        fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.4).sp, fontFeatureSettings = TNUM,
-    )
+    val numberBody = title3.copy(fontFeatureSettings = "tnum")
+    val numberHeadline = numberBody.copy(fontWeight = FontWeight.Bold)
+    val numberTitle = title2.copy(fontFeatureSettings = "tnum")
+    val numberHero = largeTitle.copy(fontFeatureSettings = "tnum")
+    val numberLarge = numberHero
+    val numberTile = numberHero
 }
 
 object Dimens {
     val screenPadding = 16.dp
     val groupRadius = 12.dp
-    val tileRadius = 22.dp
-    val rowMinHeight = 46.dp
+    val tileRadius = 8.dp
+    val rowMinHeight = 48.dp
 }
 
 val LocalAppColors = staticCompositionLocalOf { LightColors }
@@ -153,7 +164,7 @@ object Theme {
         @Composable get() = LocalAppColors.current
 }
 
-enum class ThemeMode(val label: String) { SYSTEM("Auto"), LIGHT("Light"), DARK("Dark") }
+enum class ThemeMode(val label: String) { SYSTEM("Auto"), LIGHT("Day"), DARK("Night") }
 
 /** Whether the app is dark: the user's choice, or the phone's while it is on Auto. */
 @Composable
@@ -172,10 +183,18 @@ private fun mix(a: AppColors, b: AppColors, t: Float): AppColors = AppColors(
     secondaryLabel = lerp(a.secondaryLabel, b.secondaryLabel, t),
     tertiaryLabel = lerp(a.tertiaryLabel, b.tertiaryLabel, t),
     separator = lerp(a.separator, b.separator, t),
-    fill = lerp(a.fill, b.fill, t),
     accent = lerp(a.accent, b.accent, t),
+    keyBg = lerp(a.keyBg, b.keyBg, t),
+    keyText = lerp(a.keyText, b.keyText, t),
+    keyLabel = lerp(a.keyLabel, b.keyLabel, t),
     red = lerp(a.red, b.red, t),
+    dangerBg = lerp(a.dangerBg, b.dangerBg, t),
+    dangerLine = lerp(a.dangerLine, b.dangerLine, t),
     orange = lerp(a.orange, b.orange, t),
+    warnBg = lerp(a.warnBg, b.warnBg, t),
+    warnLine = lerp(a.warnLine, b.warnLine, t),
+    steel = lerp(a.steel, b.steel, t),
+    formation = lerp(a.formation, b.formation, t),
     yellow = lerp(a.yellow, b.yellow, t),
     green = lerp(a.green, b.green, t),
     mint = lerp(a.mint, b.mint, t),
@@ -186,8 +205,6 @@ private fun mix(a: AppColors, b: AppColors, t: Float): AppColors = AppColors(
     purple = lerp(a.purple, b.purple, t),
     pink = lerp(a.pink, b.pink, t),
     brown = lerp(a.brown, b.brown, t),
-    gray = lerp(a.gray, b.gray, t),
-    steel = lerp(a.steel, b.steel, t),
 )
 
 /** Light and dark palettes cross-fade when the theme changes. */

@@ -13,6 +13,8 @@ targets:
     sources:
       - path: DrillCalc
         excludes: ["Info.plist"]
+      - path: ../ui/fonts/res/font
+        buildPhase: resources
       # The engine reads the workbook, the specs and the figures from com/drillcalc/core/... in the bundle.
       - path: ../core/src/main/resources/com
         type: folder

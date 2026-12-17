@@ -51,6 +51,7 @@ kotlin {
 android {
     namespace = "com.drillcalc.ui"
     compileSdk = 35
+    sourceSets["main"].res.srcDir("fonts/res")
 
     defaultConfig {
         minSdk = 26
