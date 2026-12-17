@@ -43,6 +43,27 @@ class AppViewModelTest {
     }
 
     @Test
+    fun aDifferentCirculationRateNeedsNewPressuresOnlyInThatRow() {
+        val vm = AppViewModel(Store())
+        vm.enterScreen("krp")
+        vm.setReading("D11", 0.0)
+        vm.setReading("D12", 100.0)
+        vm.setReading("D13", 1.0)
+        vm.setReading("B21", 140.0)
+        vm.setReading("B22", 260.0)
+        vm.setReading("C22", 280.0)
+        vm.setReading("D22", 290.0)
+        assertTrue(vm.kickReady)
+        vm.setCell(CellRef("INPUT DATA", "A22"), CellValue.Num(35.0))
+        assertFalse(vm.kickReady)
+        assertEquals(140.0, vm.reading("B21"))
+        assertEquals(0.0, vm.reading("D11"))
+        for (pump in "BCD") assertNull(vm.reading("${pump}22"))
+        vm.setReading("D22", 300.0)
+        assertTrue(vm.kickReady)
+    }
+
+    @Test
     fun zeroIsAnEntryAndReadingsFollowTheirWellOnlyUntilRestart() {
         val store = Store()
         val vm = AppViewModel(store)

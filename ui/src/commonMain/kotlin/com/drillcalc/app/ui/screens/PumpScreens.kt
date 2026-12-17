@@ -175,7 +175,7 @@ fun KillRateScreen(vm: AppViewModel, onBack: () -> Unit) {
             row { SegmentRow("Mud pump", Defaults.pumpNames, d.killPump, { i -> vm.update { it.copy(killPump = i) } }, linked = true) }
             row { SegmentRow("SCR", scrLabels, d.killScr, { i -> vm.update { it.copy(killScr = i) } }) }
         }
-        InsetGroup(header = "KRP chart (psi)", footer = "Pressures clear when the app closes. Record slow circulating rates every tour and after any mud-weight change.") {
+        InsetGroup(header = "KRP chart (psi)", footer = "Changing SPM clears that row’s pressures. All pressures clear when the app closes. Record slow circulating rates every tour and after any mud-weight change.") {
             row("hdr") { ScrHeader() }
             d.scrRows.forEachIndexed { i, rowData ->
                 row("scr$i") {

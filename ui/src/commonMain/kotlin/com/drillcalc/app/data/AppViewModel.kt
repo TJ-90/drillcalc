@@ -263,10 +263,16 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
 
     fun update(transform: (WellData) -> WellData) {
         val next = transform(data)
-        if (next != data) {
-            data = next
-            edited()
+        if (next == data) return
+        data = if (next.scrRows === data.scrRows) next else {
+            val changed = next.scrRows.indices.filter { next.scrRows[it].spm != data.scrRows[it].spm }
+            val invalid = changed.flatMap { row -> "BCD".map { "$it${21 + row}" } }
+            entered = entered + (activeWellId to (enteredReadings - invalid.toSet()))
+            next.copy(scrRows = next.scrRows.mapIndexed { index, row ->
+                if (index in changed) row.copy(pressures = listOf(0.0, 0.0, 0.0)) else row
+            })
         }
+        edited()
     }
 
     // ---- Wells ----
