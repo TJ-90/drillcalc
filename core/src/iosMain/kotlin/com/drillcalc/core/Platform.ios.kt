@@ -40,3 +40,5 @@ actual fun wallTimeNow(): WallTime {
     val nanos = ((local - seconds) * 1e9).toLong().coerceIn(0, 999_999_999)
     return WallTime.ofLocalSeconds(seconds.toLong(), nanos)
 }
+
+actual fun epochMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()

@@ -13,3 +13,6 @@ internal expect open class ControlFlowException() : RuntimeException
 internal expect class Lock() {
     fun <T> withLock(block: () -> T): T
 }
+
+/** Elapsed ages must not jump when the device changes time zones. */
+expect fun epochMillis(): Long

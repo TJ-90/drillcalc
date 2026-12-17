@@ -9,11 +9,17 @@ import androidx.lifecycle.viewModelScope
 import com.drillcalc.app.ui.screens.Modules
 import com.drillcalc.app.ui.theme.ThemeMode
 import com.drillcalc.core.DrillCalc
+import com.drillcalc.core.ExcelTime
 import com.drillcalc.core.HomeEntries
+import com.drillcalc.core.KickReadings
+import com.drillcalc.core.KillSheet
+import com.drillcalc.core.PhoneWells
 import com.drillcalc.core.Results
+import com.drillcalc.core.ScreenChecks
+import com.drillcalc.core.ScreenInputs
 import com.drillcalc.core.WellData
 import com.drillcalc.core.Wells
-import com.drillcalc.core.WellsJson
+import com.drillcalc.core.epochMillis
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.WellDataCells
@@ -32,55 +38,141 @@ import kotlinx.coroutines.withContext
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class AppViewModel(private val store: KeyValueStore) : ViewModel() {
 
-    private val opening: Wells = store.getString(KEY_WELLS).let { saved ->
-        // The first save writes the readable wells over this text. Keep a copy of what could not be read, once, so
-        // nothing a user typed is erased without a trace.
-        if (saved != null && WellsJson.losesData(saved) && store.getString(KEY_UNREADABLE).isNullOrEmpty()) {
-            store.putString(KEY_UNREADABLE, saved)
+    private val loaded = runCatching { PhoneWells.read(store::getString, store::putString) }.getOrNull()
+    private val opening = loaded ?: PhoneWells.empty()
+    var storageFailed by mutableStateOf(loaded == null)
+        private set
+
+    private var checks by mutableStateOf(opening.checks)
+    private var screen: String? = null
+    private var now by mutableStateOf(epochMillis())
+    private var entered by mutableStateOf(emptyMap<String, Set<String>>())
+    val enteredReadings: Set<String> get() = entered[activeWellId].orEmpty()
+    val scrAddress: String get() = "${"BCD"[data.killPump]}${21 + data.killScr}"
+    val scrAmbiguous: Boolean get() = data.scrRows.count { it.spm == data.scrRows[data.killScr].spm } > 1
+    val kickReady: Boolean get() = !scrAmbiguous && scrAddress in enteredReadings && enteredReadings.containsAll(KickReadings.shutIn)
+
+    fun reading(address: String): Double? {
+        if (address !in enteredReadings) return null
+        return (WellDataCells.get(data, CellRef(WellDataCells.INPUT, address)) as? CellValue.Num)?.v
+    }
+
+    fun setReading(address: String, value: Double?) {
+        require(address in KickReadings.addresses)
+        val ref = CellRef(WellDataCells.INPUT, address)
+        data = requireNotNull(WellDataCells.set(data, ref, CellValue.Num(value ?: 0.0)))
+        val recorded = if (value == null) enteredReadings - address else enteredReadings + address
+        entered = entered + (activeWellId to recorded)
+        edited(address)
+    }
+
+    fun recheck() {
+        now = epochMillis()
+    }
+
+    fun enterScreen(id: String) {
+        screen = id
+        recheck()
+    }
+
+    private val activeChecks get() = ScreenChecks(checks[activeWellId].orEmpty())
+
+    private fun edited(reading: String? = null) {
+        val ids = buildSet {
+            screen?.let { add(it) }
+            if (reading != null) {
+                add("control")
+                addAll(KillSheet.entries.map { it.id })
+                if (reading in KickReadings.pressures) add("krp") else {
+                    add("volumetric-method")
+                    if (reading != "D12") add("influx-analysis")
+                }
+            }
         }
-        WellsJson.load(saved, store.getString(KEY), store.getString(KEY_SHEETS))
+        val current = activeChecks
+        if (!current.times.keys.containsAll(ids)) {
+            recheck()
+            val next = ids.fold(current) { state, id -> state.edited(id, now) }
+            checks = checks + (activeWellId to next.times)
+        }
+        scheduleSave()
+    }
+
+    fun staleDate(id: String): String? {
+        val stamp = activeChecks.staleAt(id, now) ?: return null
+        if (stamp <= 0L) return ""
+        val date = ExcelTime.serialToText(stamp / 86_400_000.0 + 25_569.0) ?: return ""
+        return "$date UTC"
+    }
+
+    fun keepValues(id: String) {
+        recheck()
+        checks = checks + (activeWellId to activeChecks.keep(id, now).times)
+        flush()
+    }
+
+    fun resetDescription(id: String): String = ScreenInputs.description(id)
+
+    fun resetScreen(id: String) {
+        val reset = ScreenInputs.reset(snapshot().active, id)
+        data = reset.data
+        sheetInputs = reset.inputs
+        entered = entered + (activeWellId to (enteredReadings - ScreenInputs.clearedReadings(id)))
+        checks = checks + (activeWellId to activeChecks.reset(id).times)
+        flush()
+    }
+
+    private val unread = mutableSetOf<String>()
+
+    private fun preference(key: String): String? = runCatching { store.getString(key) }.getOrElse {
+        unread.add(key)
+        null
+    }
+
+    private fun savePreference(key: String, text: String) {
+        if (key !in unread) runCatching { store.putString(key, text) }.onFailure { storageFailed = true }
     }
 
     /**
      * Every saved well. The open well's entry is only as fresh as the last switch; read its live state from
      * [data] and [sheetInputs], and use [snapshot] when the whole list is needed.
      */
-    var wells: Wells by mutableStateOf(opening)
+    var wells: Wells by mutableStateOf(opening.wells)
         private set
 
-    var data: WellData by mutableStateOf(opening.active.data)
+    var data: WellData by mutableStateOf(opening.wells.active.data)
         private set
 
     val results: Results by derivedStateOf { DrillCalc.compute(data) }
 
     var themeMode: ThemeMode by mutableStateOf(
-        runCatching { ThemeMode.valueOf(store.getString(KEY_THEME) ?: "") }.getOrDefault(ThemeMode.SYSTEM),
+        runCatching { ThemeMode.valueOf(preference(KEY_THEME) ?: "") }.getOrDefault(ThemeMode.SYSTEM),
     )
         private set
 
     fun chooseTheme(mode: ThemeMode) {
         themeMode = mode
-        store.putString(KEY_THEME, mode.name)
+        savePreference(KEY_THEME, mode.name)
     }
 
     // ---- Favourites and recents: entry ids, where the sheets of a family are the one entry ----
 
     /** In the order starred. Not part of any well's data. */
-    var favourites: List<String> by mutableStateOf(HomeEntries.decode(store.getString(KEY_FAVOURITES)) { isKnownEntry(it) })
+    var favourites: List<String> by mutableStateOf(HomeEntries.decode(preference(KEY_FAVOURITES)) { isKnownEntry(it) })
         private set
 
     /** Most recently closed first; Home shows the first few that are not favourites. */
-    var recents: List<String> by mutableStateOf(HomeEntries.decode(store.getString(KEY_RECENTS)) { isKnownEntry(it) })
+    var recents: List<String> by mutableStateOf(HomeEntries.decode(preference(KEY_RECENTS)) { isKnownEntry(it) })
         private set
 
     /** The sheet each family of calculators was last open on; a family the well data cannot choose for reopens there. */
-    var lastVariant: Map<String, String> by mutableStateOf(HomeEntries.decodeVariants(store.getString(KEY_VARIANTS)))
+    var lastVariant: Map<String, String> by mutableStateOf(HomeEntries.decodeVariants(preference(KEY_VARIANTS)))
         private set
 
     fun noteVariant(family: String, variant: String) {
         if (lastVariant[family] == variant) return
         lastVariant = lastVariant + (family to variant)
-        store.putString(KEY_VARIANTS, HomeEntries.encodeVariants(lastVariant))
+        savePreference(KEY_VARIANTS, HomeEntries.encodeVariants(lastVariant))
     }
 
     /**
@@ -98,7 +190,7 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
 
     fun toggleFavourite(id: String) {
         favourites = HomeEntries.toggled(favourites, HomeEntries.entryId(id))
-        store.putString(KEY_FAVOURITES, HomeEntries.encode(favourites))
+        savePreference(KEY_FAVOURITES, HomeEntries.encode(favourites))
     }
 
     /** Called as a calculator closes, not as it opens, so Home does not reorder under the screen that is opening. */
@@ -106,7 +198,7 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
         val entry = HomeEntries.entryId(id)
         if (!isKnownEntry(entry)) return
         recents = HomeEntries.withRecent(recents, entry, RECENTS_KEPT)
-        store.putString(KEY_RECENTS, HomeEntries.encode(recents))
+        savePreference(KEY_RECENTS, HomeEntries.encode(recents))
     }
 
     // ---- Sheet calculators: the workbook's own formulas, run by the engine in :core ----
@@ -115,30 +207,42 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
     private val workbook: Workbook by lazy { Workbook.bundled() }
 
     /** What the user has typed into sheet calculators; shared well inputs live in [data] instead. */
-    var sheetInputs: Map<CellRef, CellValue> by mutableStateOf(opening.active.inputs)
+    var sheetInputs: Map<CellRef, CellValue> by mutableStateOf(opening.wells.active.inputs)
         private set
 
     /** Writes an input cell. Shared well inputs go to [data]; null restores the workbook's value. */
     fun setCell(ref: CellRef, value: CellValue?) {
+        if (ref.sheet == WellDataCells.INPUT && ref.addr in KickReadings.addresses) {
+            setReading(ref.addr, (value as? CellValue.Num)?.v)
+            return
+        }
         val updated = value?.let { WellDataCells.set(data, ref, it) }
         if (updated != null) {
             update { updated }
             return
         }
         sheetInputs = if (value == null) sheetInputs - ref else sheetInputs + (ref to value)
-        scheduleSave()
+        edited()
     }
 
     /** Evaluates cells with the current inputs, off the main thread. A cell that fails reads as an error. */
     suspend fun evaluate(cells: Collection<CellRef>): Map<CellRef, CellValue> {
         val shared = WellDataCells.toCells(data)
         val typed = sheetInputs
+        val recorded = enteredReadings
         return withContext(engine) {
             // A saved input that no longer names a cell (a sheet renamed in a later workbook) is skipped on its own;
             // it must not take every other typed value down with it.
             val valid = typed.filterKeys { ref -> runCatching { workbook.formula(ref) }.isSuccess }
             val calc = runCatching { workbook.calc(shared + valid) }.getOrNull() ?: return@withContext emptyMap()
-            cells.associateWith { ref -> runCatching { calc.value(ref) }.getOrElse { CellValue.Err("#ERROR") } }
+            cells.associateWith { ref ->
+                val chartAddress = KickReadings.chartAddress(ref)
+                when {
+                    chartAddress != null && chartAddress !in recorded -> CellValue.Blank
+                    ref == KickReadings.influx && ref !in typed -> CellValue.Blank
+                    else -> runCatching { calc.value(ref) }.getOrElse { CellValue.Err("#ERROR") }
+                }
+            }
         }
     }
 
@@ -149,7 +253,7 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
     /** Writes pending edits now. Called when the app goes to the background. */
     fun flush() {
         saveJob?.cancel()
-        store.putString(KEY_WELLS, WellsJson.encode(snapshot()))
+        saveWells()
     }
 
     /** Whether the home screen's entrance animation has already played this session. */
@@ -161,7 +265,7 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
         val next = transform(data)
         if (next != data) {
             data = next
-            scheduleSave()
+            edited()
         }
     }
 
@@ -188,7 +292,10 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
     /** A new well, opened: the workbook's values, or a copy of the open well. */
     fun addWell(name: String, copyOpen: Boolean) {
         val current = snapshot()
-        adopt(current.add(name, copyOf = if (copyOpen) current.activeId else null))
+        val next = current.add(name, copyOf = if (copyOpen) current.activeId else null)
+        if (copyOpen) checks = checks + (next.activeId to activeChecks.times)
+        val clean = KickReadings.clear(next.active)
+        adopt(next.withActive(clean.data, clean.inputs))
     }
 
     fun renameWell(id: String, name: String) {
@@ -196,26 +303,31 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
         scheduleSave(immediate = true)
     }
 
-    fun deleteWell(id: String) = adopt(snapshot().delete(id))
+    fun deleteWell(id: String) {
+        val next = snapshot().delete(id)
+        if (next.list.size == wells.list.size) return
+        entered = entered - id
+        checks = checks - id
+        adopt(next)
+    }
 
     fun nextTubularId(): Long = (data.string.maxOfOrNull { it.id } ?: 0L) + 1
+
+    private fun saveWells() {
+        // Both preference implementations enqueue writes. Keep their order, including a background flush.
+        if (loaded == null) return
+        storageFailed = runCatching { store.putString(PhoneWells.KEY, PhoneWells(snapshot(), checks).encode()) }.isFailure
+    }
 
     private fun scheduleSave(immediate: Boolean = false) {
         saveJob?.cancel()
         saveJob = viewModelScope.launch {
             if (!immediate) delay(350)
-            val json = WellsJson.encode(snapshot())
-            withContext(Dispatchers.Default) { store.putString(KEY_WELLS, json) }
+            saveWells()
         }
     }
 
     private companion object {
-        // The two keys older versions saved the single well under. They are read once to make "Well 1" and left in
-        // place, never written again, so a user who goes back to an old version finds the well as it was.
-        const val KEY = "well_data_v1"
-        const val KEY_SHEETS = "sheet_inputs_v1"
-        const val KEY_WELLS = "wells_v1"
-        const val KEY_UNREADABLE = "wells_v1_unreadable"
         const val KEY_THEME = "theme_mode"
         const val KEY_FAVOURITES = "favourites_v1"
         const val KEY_RECENTS = "recents_v1"

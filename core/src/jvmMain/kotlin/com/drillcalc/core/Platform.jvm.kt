@@ -15,3 +15,5 @@ actual fun wallTimeNow(): WallTime {
     val t = LocalDateTime.now()
     return WallTime(t.year, t.monthValue, t.dayOfMonth, t.toLocalTime().toNanoOfDay())
 }
+
+actual fun epochMillis(): Long = System.currentTimeMillis()
