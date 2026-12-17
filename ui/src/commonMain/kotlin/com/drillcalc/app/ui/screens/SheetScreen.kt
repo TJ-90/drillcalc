@@ -690,6 +690,8 @@ private fun RowItem(item: Item, state: SheetState) {
     }
 }
 
+private val wellSizes = setOf("D1", "D6", "D8", "M75", "M76") + (44..50).map { "B$it" }
+
 @Composable
 private fun InputRow(label: String, unit: String?, hint: String?, kind: String, choices: List<String>, ref: CellRef, state: SheetState, linked: Boolean, marked: Boolean = false) {
     val current = when {
@@ -711,7 +713,7 @@ private fun InputRow(label: String, unit: String?, hint: String?, kind: String, 
         "datetime" -> DateTimeRow(label, current.number()) { state.setNumber(ref, it) }
         else -> OptionalNumberRow(
             label, current.number(), { state.setNumber(ref, it) }, unit, sub = hint, linked = linked || marked,
-            positive = linked && ref.sheet == WellDataCells.INPUT && ref.addr in listOf("D1", "D6", "D8", "M75", "M76"),
+            positive = ref.sheet == WellDataCells.INPUT && ref.addr in wellSizes,
         )
     }
 }

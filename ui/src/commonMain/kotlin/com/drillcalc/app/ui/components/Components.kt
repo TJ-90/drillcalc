@@ -400,7 +400,7 @@ fun OptionalNumberField(
             if (changed) {
                 val number = t.toDoubleOrNull()?.takeIf { it.isFinite() }
                 if (number != null && (!positive || number > 0.0)) onValueChange(number)
-                else if (t.isEmpty() && clearable && !positive) onValueChange(null)
+                else if (clearable && !positive) onValueChange(null)
             }
         }
     }

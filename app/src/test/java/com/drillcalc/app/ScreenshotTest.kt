@@ -9,10 +9,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.drillcalc.app.data.AppViewModel
 import com.drillcalc.app.data.SharedPreferencesStore
+import com.drillcalc.app.ui.components.OptionalNumberField
 import com.drillcalc.app.ui.screens.HomeScreen
 import com.drillcalc.app.ui.screens.ModuleHost
 import com.drillcalc.app.ui.screens.Modules
@@ -72,6 +76,22 @@ abstract class ScreenshotBase {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h851dp-xxhdpi")
 class ScreenshotTest : ScreenshotBase() {
+    @Test fun incompletePressureClearsThePreviousReadingButZeroCounts() {
+        val pressure = mutableStateOf<Double?>(730.0)
+        compose.setContent {
+            DrillCalcTheme { OptionalNumberField(pressure.value, { pressure.value = it }, signed = true) }
+        }
+        val field = compose.onNode(hasSetTextAction())
+        field.performClick()
+        for (draft in listOf(".", "-", "-.")) {
+            field.performTextReplacement("730")
+            field.performTextReplacement(draft)
+            compose.runOnIdle { check(pressure.value == null) }
+        }
+        field.performTextReplacement("0")
+        compose.runOnIdle { check(pressure.value == 0.0) }
+    }
+
     @Test fun daySheets() = tour(Modules.sheets.map { it.first.id }, "day", sheets = true)
     @Test fun nightSheets() = tour(Modules.sheets.map { it.first.id }, "night", sheets = true)
     @Test fun nightEssentials() = tour(Modules.all.map { it.id }, "night", sheets = false)
