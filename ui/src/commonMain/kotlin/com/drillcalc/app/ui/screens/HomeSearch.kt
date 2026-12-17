@@ -56,7 +56,6 @@ private class Target(val module: ModuleSpec) {
         .associateWith { it.normalized() }
 }
 
-// Normalize once on the first search. A family has one Home row but each variant can match its own fields.
 private val targets by lazy {
     (Modules.all + Modules.homeSheets.map { it.second }).associateWith { entry ->
         listOf(Target(entry)) + Families.byId(entry.id)?.variants.orEmpty().map { variant ->

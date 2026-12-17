@@ -66,7 +66,6 @@ fun DrillCalcApp(vm: AppViewModel, initial: String? = null) {
                 modifier = Modifier.pointerInput(navigation) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                        // A second tap on a Home card can land on a field while the calculator moves into place.
                         if (navigation.currentState != navigation.targetState || isTransitionActive) {
                             down.consume()
                             do {

@@ -131,23 +131,21 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
     var opening by remember(active) { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
-    // Shortcuts, favourites and recents each have a prefix so only the tapped card morphs. A search hit can
-    // open a specific sheet while its shared element belongs to the family.
-    fun open(id: String, from: String = "", entry: String = id) {
+    fun open(destinationId: String, from: String = "", sharedEntryId: String = destinationId) {
         if (!active || opening) return
         opening = true
         vm.tappedFrom = from
-        if (vm.sharedEntry == from + entry) {
-            onOpen(id)
+        if (vm.sharedEntry == from + sharedEntryId) {
+            onOpen(destinationId)
             return
         }
         // Only the tapped entry carries the modifiers that morph it into its calculator. It takes them now and the
         // calculator opens two frames later, once the entry has been laid out with them: the morph starts from there.
-        vm.sharedEntry = from + entry
+        vm.sharedEntry = from + sharedEntryId
         scope.launch {
             withFrameNanos { }
             withFrameNanos { }
-            onOpen(id)
+            onOpen(destinationId)
         }
     }
     val searching = query.isNotBlank()
@@ -270,7 +268,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                         val hits = searchHits(query, d, vm.lastVariant)
                         items(hits, key = { "hit-" + it.module.id }, span = { GridItemSpan(maxLineSpan) }, contentType = { "row" }) { hit ->
                             Box(Modifier.padding(top = 12.dp)) {
-                                ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb, subtitleLines = 2) { open(hit.opens, entry = hit.module.id) }
+                                ModuleRow(hit.module, RoundedCornerShape(Dimens.groupRadius), hit.blurb, subtitleLines = 2) { open(hit.opens, sharedEntryId = hit.module.id) }
                             }
                         }
                         if (hits.isEmpty()) item(span = full, key = "nohits") {

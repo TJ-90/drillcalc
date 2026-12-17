@@ -45,11 +45,10 @@ import com.drillcalc.core.spec.SheetSpec
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** A warning or an expanded table can move every heading below it between taps. */
 internal class SheetTarget(val id: String, val title: String) {
     private var coordinates: LayoutCoordinates? = null
     val anchor = Modifier.onPlaced { coordinates = it }
-    val y: Float? get() = coordinates?.takeIf { it.isAttached && it.size.height > 0 }?.positionInWindow()?.y
+    val currentWindowY: Float? get() = coordinates?.takeIf { it.isAttached && it.size.height > 0 }?.positionInWindow()?.y
 }
 
 internal class SheetSections(spec: SheetSpec) {
@@ -76,11 +75,11 @@ internal class SheetSections(spec: SheetSpec) {
         Row(
             Modifier.fillMaxSize().background(c.card).pressable(scaleDown = 0.99f) {
                 focus.clearFocus()
-                menu = listOf(top) + targets.filter { it.y != null }
+                menu = listOf(top) + targets.filter { it.currentWindowY != null }
                 current = when {
                     scroll.value == 0 -> top
                     scroll.value == scroll.maxValue -> menu.last()
-                    else -> menu.lastOrNull { (it.y ?: Float.MAX_VALUE) <= inset + 1f } ?: top
+                    else -> menu.lastOrNull { (it.currentWindowY ?: Float.MAX_VALUE) <= inset + 1f } ?: top
                 }
             },
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
@@ -98,7 +97,7 @@ internal class SheetSections(spec: SheetSpec) {
                 sheet.hide()
                 menu = emptyList()
                 val offset = if (target == top) 0 else {
-                    val y = target.y ?: return@launch
+                    val y = target.currentWindowY ?: return@launch
                     (scroll.value + y - inset).roundToInt()
                 }
                 scroll.scrollTo(offset)

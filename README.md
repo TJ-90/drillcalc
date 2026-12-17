@@ -4,6 +4,13 @@ DrillCalc runs the workbook `ALL_IN_1_KILL_SHEET.xlsx` on Android and iPhone. Bo
 Choose **Day** or **Night** on Home, or use **Auto** to follow the phone. Tap the yellow **Kill sheet** shortcut
 to open the variant for the current well. You can still change the variant on the sheet.
 
+* **Find a calculator.** Search for its name, a workbook field, or a rig term such as DD, KMW or TFA. Back
+  returns you to the same search. The row under Kill sheet puts your favourites and recent tools first.
+* **Move through a long sheet.** Tap **Sections** at the bottom to jump to a heading or return to the top.
+  **Share as PDF** takes you to the report row. Tap **Report** there to choose a recipient.
+* **Enter kick readings.** Use **Next** to move through SIDPP, SICP, pit gain and the selected SCR pressure.
+  Tap **Done** to close the keyboard.
+
 The screenshots below show the previous version. Refresh previews are in the Actions run for `ui-refresh`.
 
 <p>
