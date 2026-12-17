@@ -29,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -48,10 +47,10 @@ import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.core.spec.BoreScene
 import com.drillcalc.core.spec.FluidKind
 import com.drillcalc.core.spec.FluidWhere
-import kotlinx.coroutines.delay
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 private fun fluidColor(kind: FluidKind, c: AppColors): Color = when (kind) {
     // Lead is the lighter slurry and is drawn lighter; the two must read apart at a glance in either theme.
@@ -130,7 +129,7 @@ fun BoreDiagram(scene: BoreScene, modifier: Modifier = Modifier) {
             }
 
             // formation, then the bore full of mud down to the bottom of the hole
-            drawRect(Brush.verticalGradient(listOf(c.brown.copy(alpha = 0.12f), c.brown.copy(alpha = 0.24f))))
+            drawRect(c.formation)
             bore(c.card, 0f, floorY)
             bore(c.teal.copy(alpha = 0.22f), 0f, floorY)
 

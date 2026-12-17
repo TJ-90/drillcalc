@@ -10,24 +10,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.drillcalc.app.ui.components.fmt
 import com.drillcalc.app.ui.theme.AppColors
+import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.core.Results
 import com.drillcalc.core.TubularType
@@ -69,19 +68,9 @@ fun WellboreSchematic(
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(Unit) { reveal.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
     var time by remember { mutableFloatStateOf(0f) }
-    if (flow) {
-        LaunchedEffect(Unit) {
-            var last = 0L
-            while (true) {
-                withFrameNanos { now ->
-                    if (last != 0L) time += (now - last) / 1e9f
-                    last = now
-                }
-            }
-        }
-    }
+    if (flow) LaunchedEffect(Unit) { motionFrames { seconds -> time += seconds } }
     val rows = results.string.rows
-    val labelStyle = TextStyle(fontSize = 10.sp, color = c.secondaryLabel, fontWeight = FontWeight.Medium)
+    val labelStyle = AppType.numberBody.copy(lineHeight = TextUnit.Unspecified, fontSize = 10.sp, color = c.secondaryLabel, fontWeight = FontWeight.Medium)
 
     Canvas(modifier) {
         val h = size.height
@@ -112,7 +101,7 @@ fun WellboreSchematic(
         fun half(dia: Double) = (dia * scale / 2).toFloat()
 
         // formation
-        drawRect(Brush.verticalGradient(listOf(c.brown.copy(alpha = 0.10f), c.brown.copy(alpha = 0.22f))), size = Size(w, h))
+        drawRect(c.formation, size = Size(w, h))
 
         clipRect(bottom = top + usable * reveal.value + 14f) {
             // mud in each annulus zone
@@ -174,10 +163,7 @@ fun WellboreSchematic(
                 val y0 = y(r.topMd)
                 val y1 = y(r.bottomMd)
                 drawRect(
-                    Brush.horizontalGradient(
-                        listOf(col.copy(alpha = 0.75f), col, col.copy(alpha = 0.6f)),
-                        startX = cx - hw, endX = cx + hw,
-                    ),
+                    col,
                     Offset(cx - hw, y0), Size(hw * 2, max(1f, y1 - y0)),
                 )
                 drawLine(Color.White.copy(alpha = 0.35f), Offset(cx - hw, y0), Offset(cx + hw, y0), 1f)
@@ -190,7 +176,7 @@ fun WellboreSchematic(
                     moveTo(cx - hw, yb - 1f); lineTo(cx + hw, yb - 1f); lineTo(cx + hw * 0.45f, yb + 8f)
                     lineTo(cx - hw * 0.45f, yb + 8f); close()
                 }
-                drawPath(p, c.yellow)
+                drawPath(p, c.hiVis)
             }
 
             // mud flow particles
@@ -203,7 +189,7 @@ fun WellboreSchematic(
                     val md = mdAt(yy)
                     val od = rows.firstOrNull { md >= it.topMd && md <= it.bottomMd }?.tubular?.od ?: 0.0
                     val r = max(1.5f, half(od) * 0.28f)
-                    drawCircle(Color.White.copy(alpha = 0.85f), radius = min(r, 3.2f), center = Offset(cx, yy))
+                    drawCircle(c.card.copy(alpha = 0.90f), radius = min(r, 3.2f), center = Offset(cx, yy))
                 }
                 val speedUp = 55f * flowSpeed
                 for (k in 0 until n * 2) {

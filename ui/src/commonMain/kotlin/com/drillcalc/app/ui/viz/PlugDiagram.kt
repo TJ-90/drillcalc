@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -44,10 +43,10 @@ import com.drillcalc.app.ui.components.rememberHaptics
 import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.core.spec.PlugScene
-import kotlinx.coroutines.delay
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlinx.coroutines.delay
 
 private class DepthLabel(val text: String, val y: Float, val strong: Boolean)
 
@@ -120,7 +119,7 @@ fun PlugDiagram(scene: PlugScene, modifier: Modifier = Modifier) {
             }
 
             // formation, then the bore full of mud
-            drawRect(Brush.verticalGradient(listOf(c.brown.copy(alpha = 0.12f), c.brown.copy(alpha = 0.24f))))
+            drawRect(c.formation)
             bore(c.card, 0f, h)
             bore(c.teal.copy(alpha = 0.22f), 0f, h)
 

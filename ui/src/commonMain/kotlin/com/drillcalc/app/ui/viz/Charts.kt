@@ -21,12 +21,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -39,13 +40,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.drillcalc.app.ui.components.fmt
+import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Theme
 import com.drillcalc.core.Pump
 import com.drillcalc.core.PumpAction
 import com.drillcalc.core.StringRow
+import kotlin.coroutines.coroutineContext
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -54,8 +58,24 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlinx.coroutines.flow.collectLatest
 
 // ------------------------------------------------------------------ helpers
+
+/** Both continuous drawings use the same motion setting as Compose transitions. */
+internal suspend fun motionFrames(advance: (Float) -> Unit) {
+    val motion = coroutineContext[MotionDurationScale]
+    snapshotFlow { motion?.scaleFactor ?: 1f }.collectLatest { scale ->
+        if (scale == 0f) return@collectLatest
+        var last = 0L
+        while (true) {
+            withFrameNanos { now ->
+                if (last != 0L) advance((now - last) / 1e9f / scale)
+                last = now
+            }
+        }
+    }
+}
 
 // JDK 17's Math.toRadians: the angles the gauges and dials are drawn at.
 private fun toRadians(degrees: Double): Double = degrees * 0.017453292519943295
@@ -97,7 +117,7 @@ fun ArcGauge(value: Double?, min: Double, max: Double, bands: List<GaugeBand>, m
     val anim by animateFloatAsState(target, spring(dampingRatio = 0.45f, stiffness = 90f), label = "needle")
     val intro = remember { Animatable(0f) }
     LaunchedEffect(Unit) { intro.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
-    val style = TextStyle(fontSize = 11.sp, color = c.secondaryLabel, fontWeight = FontWeight.Medium)
+    val style = AppType.numberBody.copy(lineHeight = TextUnit.Unspecified, fontSize = 11.sp, color = c.secondaryLabel, fontWeight = FontWeight.Medium)
     Canvas(modifier) {
         val stroke = size.minDimension * 0.075f
         val r = min(size.width / 2f, size.height / 1.55f) - stroke
@@ -139,7 +159,7 @@ fun Ring(fraction: Double?, color: Color, modifier: Modifier = Modifier, thickne
         val tl = Offset(s / 2 + (size.width - size.minDimension) / 2, s / 2 + (size.height - size.minDimension) / 2)
         val sz = Size(size.minDimension - s, size.minDimension - s)
         drawArc(c.fill, 0f, 360f, false, tl, sz, style = Stroke(s))
-        drawArc(Brush.sweepGradient(listOf(color.copy(alpha = 0.7f), color, color.copy(alpha = 0.7f))), -90f, 360f * f, false, tl, sz, style = Stroke(s, cap = StrokeCap.Round))
+        drawArc(color, -90f, 360f * f, false, tl, sz, style = Stroke(s, cap = StrokeCap.Round))
     }
 }
 
@@ -162,7 +182,7 @@ fun KrpChart(
     LaunchedEffect(Unit) { draw.animateTo(1f, tween(1000, easing = FastOutSlowInEasing)) }
     val ts by animateFloatAsState(targetSpm.toFloat(), spring(dampingRatio = 0.7f, stiffness = 160f), label = "spm")
     val pulse by rememberInfiniteTransition(label = "pulse").animateFloat(0f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "p")
-    val style = TextStyle(fontSize = 10.sp, color = c.secondaryLabel)
+    val style = AppType.numberBody.copy(lineHeight = TextUnit.Unspecified, fontSize = 10.sp, color = c.secondaryLabel)
     Canvas(modifier) {
         val left = 44f
         val bottom = size.height - 22f
@@ -216,7 +236,7 @@ fun KillGraph(icp: Double, fcp: Double, strokes: Double, tint: Color, modifier: 
     val m = rememberTextMeasurer()
     val draw = remember { Animatable(0f) }
     LaunchedEffect(Unit) { draw.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
-    val style = TextStyle(fontSize = 10.sp, color = c.secondaryLabel)
+    val style = AppType.numberBody.copy(lineHeight = TextUnit.Unspecified, fontSize = 10.sp, color = c.secondaryLabel)
     Canvas(modifier) {
         val left = 46f
         val bottom = size.height - 22f
@@ -252,7 +272,7 @@ fun KillGraph(icp: Double, fcp: Double, strokes: Double, tint: Color, modifier: 
             lineTo(pts.last().x, bottom)
             close()
         }
-        drawPath(area, Brush.verticalGradient(listOf(tint.copy(alpha = 0.28f), tint.copy(alpha = 0.02f)), startY = topY, endY = bottom))
+        drawPath(area, tint.copy(alpha = 0.14f))
         drawPath(line, tint, style = Stroke(4f, cap = StrokeCap.Round))
         drawCircle(tint, 6f, Offset(px(0.0), y0))
         if (prog > 0.8f) drawCircle(tint, 6f, Offset(x1, y1))
@@ -276,11 +296,11 @@ fun WeightDial(markers: List<DialMarker>, selected: Int, modifier: Modifier = Mo
     }
     val intro = remember { Animatable(0f) }
     LaunchedEffect(Unit) { intro.animateTo(1f, tween(1200, easing = FastOutSlowInEasing)) }
-    val style = TextStyle(fontSize = 10.sp, color = c.secondaryLabel, fontWeight = FontWeight.Medium)
+    val style = AppType.numberBody.copy(lineHeight = TextUnit.Unspecified, fontSize = 10.sp, color = c.secondaryLabel, fontWeight = FontWeight.Medium)
     Canvas(modifier) {
         val r = size.minDimension / 2f - 6f
         val ctr = Offset(size.width / 2f, size.height / 2f)
-        drawCircle(Brush.radialGradient(listOf(c.cardRaised, c.card), ctr, r), r, ctr)
+        drawCircle(c.cardRaised, r, ctr)
         drawCircle(c.separator, r, ctr, style = Stroke(2f))
         val start = 135f
         val sweep = 270f
@@ -327,13 +347,7 @@ fun PumpAnimation(pump: Pump, spm: Double, tint: Color, modifier: Modifier = Mod
     val c = Theme.colors
     var phase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(spm) {
-        var last = 0L
-        while (true) {
-            withFrameNanos { now ->
-                if (last != 0L) phase += ((now - last) / 1e9f) * (spm.toFloat().coerceIn(0f, 240f) / 60f) * (2 * PI).toFloat()
-                last = now
-            }
-        }
+        motionFrames { seconds -> phase += seconds * (spm.toFloat().coerceIn(0f, 240f) / 60f) * (2 * PI).toFloat() }
     }
     val n = pump.pistons.coerceIn(1, 8)
     Canvas(modifier) {
@@ -359,7 +373,7 @@ fun PumpAnimation(pump: Pump, spm: Double, tint: Color, modifier: Modifier = Mod
             drawRoundRect(c.fill, Offset(x, bodyTop), Size(cw, bodyH * 0.65f), CornerRadius(8f))
             // fluid chamber above the piston
             drawRoundRect(
-                Brush.verticalGradient(listOf(tint.copy(alpha = 0.95f), tint.copy(alpha = 0.45f)), startY = bodyTop, endY = pistonY),
+                tint.copy(alpha = 0.75f),
                 Offset(x + 3f, bodyTop + 3f), Size(cw - 6f, max(0f, pistonY - bodyTop - 3f)), CornerRadius(6f),
             )
             if (pump.action == PumpAction.DOUBLE) {
@@ -386,7 +400,7 @@ fun SurveyTriangle(incDeg: Double, tint: Color, modifier: Modifier = Modifier) {
     val c = Theme.colors
     val m = rememberTextMeasurer()
     val inc by animateFloatAsState(incDeg.toFloat().coerceIn(0f, 89f), spring(dampingRatio = 0.6f, stiffness = 120f), label = "inc")
-    val style = TextStyle(fontSize = 11.sp, color = c.secondaryLabel, fontWeight = FontWeight.Medium)
+    val style = AppType.numberBody.copy(lineHeight = TextUnit.Unspecified, fontSize = 11.sp, color = c.secondaryLabel, fontWeight = FontWeight.Medium)
     Canvas(modifier) {
         val origin = Offset(size.width * 0.28f, 16f)
         val len = min(size.height - 40f, size.width * 0.9f)
@@ -414,7 +428,7 @@ fun StringStrip(rows: List<StringRow>, modifier: Modifier = Modifier) {
     val m = rememberTextMeasurer()
     val grow = remember { Animatable(0f) }
     LaunchedEffect(Unit) { grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
-    val style = TextStyle(fontSize = 10.sp, color = Color.White, fontWeight = FontWeight.Bold)
+    val style = AppType.numberBody.copy(lineHeight = TextUnit.Unspecified, fontSize = 10.sp, color = c.card, fontWeight = FontWeight.Bold)
     Box(modifier) {
         Canvas(Modifier.fillMaxWidth().matchParentSize()) {
             val live = rows.filter { it.length > 0 }
@@ -434,7 +448,7 @@ fun StringStrip(rows: List<StringRow>, modifier: Modifier = Modifier) {
                 val hh = hFor(r.tubular.od)
                 val col = tubularColor(r.tubular.type, c)
                 drawRoundRect(
-                    Brush.verticalGradient(listOf(col.copy(alpha = 0.7f), col, col.copy(alpha = 0.7f)), startY = (size.height - hh) / 2, endY = (size.height + hh) / 2),
+                    col,
                     Offset(x, (size.height - hh) / 2), Size(max(1f, ww - gap), hh), CornerRadius(5f),
                 )
                 if (ww > 34f) {
@@ -487,7 +501,7 @@ private class ChartScale(private val all: List<Pair<Double, Double>>, width: Flo
 fun LineChart(series: List<ChartSeries>, modifier: Modifier = Modifier, marked: Double? = null, onMark: ((Double) -> Unit)? = null) {
     val c = Theme.colors
     val m = rememberTextMeasurer()
-    val style = TextStyle(fontSize = 10.sp, color = c.secondaryLabel)
+    val style = AppType.numberBody.copy(lineHeight = TextUnit.Unspecified, fontSize = 10.sp, color = c.secondaryLabel)
     val all = series.flatMap { it.points }
     val mark by rememberUpdatedState(onMark)
     val touch = if (onMark == null || all.size < 2) Modifier else Modifier
