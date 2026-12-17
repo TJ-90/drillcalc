@@ -102,6 +102,7 @@ import com.drillcalc.app.ui.viz.LegendDot
 import com.drillcalc.app.ui.viz.LineChart
 import com.drillcalc.app.ui.viz.PlugDiagram
 import com.drillcalc.core.KillSheet
+import com.drillcalc.core.KickReadings as KickInputs
 import com.drillcalc.core.WellData
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
@@ -233,7 +234,6 @@ private val influxResults = setOf(
     "H5", "H6", "H7", "H12", "H13", "H14", "H15", "H16", "H19", "H30", "H36", "C19", "C20", "C21", "C23",
 )
 
-/** Keep independent sections usable while the well has no shut-in readings. */
 private fun SheetSpec.withoutMissingReadings(vm: AppViewModel, values: Map<CellRef, CellValue>): Map<CellRef, CellValue> {
     val sidpp = vm.reading("D11") != null
     val sicp = vm.reading("D12") != null
@@ -268,7 +268,6 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val loadedFormulas by produceState(spec to emptyMap<CellRef, String?>(), spec) { value = spec to vm.formulas(cells) }
     val kill = KillSheet.byId(spec.id) != null
     val ready = spec.readingsReady(vm)
-    // A result computed with missing readings must never flash as the last field is filled.
     val loadedValues by key(ready, if (kill) vm.scrAddress else null, vm.enteredReadings) {
         produceState(spec to emptyMap<CellRef, CellValue>(), spec, vm.data, vm.sheetInputs) {
             value = spec to vm.evaluate(cells)
@@ -280,7 +279,7 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
     val state = SheetState(spec, vm, values, formulas)
     val showHeadline = ready || spec.id == "volumetric-method"
     val kickIndex = remember(spec) {
-        spec.sections.indexOfFirst { it.title == "Kick data" }
+        KickInputs.inputSection(spec)
     }
     val haptics = rememberHaptics()
     val focus = LocalFocusManager.current
@@ -388,7 +387,6 @@ fun SheetScreen(spec: SheetSpec, vm: AppViewModel, onBack: () -> Unit, entry: Mo
                 }
             }
             spec.sections.forEachIndexed { index, section ->
-                // All three kill sheets put the pressure calculations and schedule after the kick inputs.
                 if (kill && (index == kickIndex || (!ready && index > kickIndex))) return@forEachIndexed
                 key(index) {
                     // A section for one case is on screen only while the workbook says that case applies, and a
@@ -672,7 +670,7 @@ private fun RowItem(item: Item, state: SheetState) {
             val ref = spec.ref(item.cell)
             val target = linkTarget(state.formulas[ref])
             val v = state.values[ref]
-            if (target != null && target.sheet == WellDataCells.INPUT && target.addr in listOf("D11", "D12", "D13")) {
+            if (target != null && target.sheet == WellDataCells.INPUT && target.addr in KickInputs.shutIn) {
                 OptionalNumberRow(item.label, state.vm.reading(target.addr), { state.vm.setReading(target.addr, it) }, item.unit, linked = true)
             } else if (item.override) {
                 // Follows its source until a value is typed here; clearing the box goes back to following it.
@@ -696,7 +694,7 @@ private fun RowItem(item: Item, state: SheetState) {
 private fun InputRow(label: String, unit: String?, hint: String?, kind: String, choices: List<String>, ref: CellRef, state: SheetState, linked: Boolean, marked: Boolean = false) {
     val current = when {
         linked -> state.values[ref] ?: WellDataCells.get(state.vm.data, ref)
-        ref == CellRef("Influx Analysis", "C6") -> state.vm.sheetInputs[ref]
+        ref == KickInputs.influx -> state.vm.sheetInputs[ref]
         else -> state.input(ref)
     }
     when (kind) {

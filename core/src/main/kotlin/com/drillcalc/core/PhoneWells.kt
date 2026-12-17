@@ -4,6 +4,8 @@ import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.Workbook
 import com.drillcalc.core.spec.Input
+import com.drillcalc.core.spec.Link
+import com.drillcalc.core.spec.SheetSpec
 import com.drillcalc.core.spec.Pick
 import com.drillcalc.core.spec.SheetSpecs
 import com.drillcalc.core.spec.Table
@@ -27,6 +29,19 @@ object KickReadings {
     val addresses = shutIn + pressures
     val influx = CellRef("Influx Analysis", "C6")
 
+    private val shutInLinks = mapOf(
+        "Ver KILL SHEET" to setOf("C57", "G57", "K57"),
+        "Dev KILL SHEET" to setOf("B52", "F52", "J52"),
+        "Liner KILL SHEET" to setOf("C69", "H69", "L69"),
+    )
+
+    fun inputSection(spec: SheetSpec): Int {
+        val links = shutInLinks[spec.sheet] ?: return -1
+        return spec.sections.indexOfFirst { section ->
+            section.items.mapNotNull { (it as? Link)?.cell }.toSet() == links
+        }
+    }
+
     private val aliases = buildMap {
         fun chart(sheet: String, columns: String, start: Int) {
             for (column in columns) for (i in 0..2) put(CellRef(sheet, "$column${start + i}"), "$column${21 + i}")
@@ -43,9 +58,10 @@ object KickReadings {
         add("Influx Analysis!C6")
         aliases.keys.forEach { add("${it.sheet}!${it.addr}") }
         fun cells(sheet: String, names: String) = names.split(' ').forEach { add("$sheet!$it") }
-        cells("Ver KILL SHEET", "C57 G57 K57 G59")
-        cells("Dev KILL SHEET", "B52 F52 J52 B53")
-        cells("Liner KILL SHEET", "C69 H69 L69 C11")
+        shutInLinks.forEach { (sheet, links) -> links.forEach { add("$sheet!$it") } }
+        cells("Ver KILL SHEET", "G59")
+        cells("Dev KILL SHEET", "B17 B53")
+        cells("Liner KILL SHEET", "C11")
         cells("Volumetric Method", "C5 C6 C16")
         cells("Influx Analysis", "C5 C7")
     }.mapTo(mutableSetOf()) { it.uppercase() }

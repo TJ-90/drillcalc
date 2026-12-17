@@ -171,8 +171,12 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                 "$pumpName in use · ${fmt(r.circulation.galPerStroke, 3)} gal/stk",
             ),
             Modules.Krp.id to TileSummary(
-                r.killRate.killKrp.takeIf { vm.reading(vm.scrAddress) != null }, 0, "psi",
-                if (vm.reading(vm.scrAddress) == null) "Enter SCR pressure" else "$pumpName @ ${fmt(r.killRate.killScrSpm, 0)} spm",
+                r.killRate.killKrp.takeIf { !vm.scrAmbiguous && vm.reading(vm.scrAddress) != null }, 0, "psi",
+                when {
+                    vm.scrAmbiguous -> "Check duplicate rates"
+                    vm.reading(vm.scrAddress) == null -> "Enter SCR pressure"
+                    else -> "$pumpName @ ${fmt(r.killRate.killScrSpm, 0)} spm"
+                },
             ),
             Modules.Circulation.id to TileSummary(
                 r.circulation.lagStrokes, 0, "stk",
@@ -301,7 +305,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                         item(span = full, key = "calcs", contentType = "group") { GroupHeader("Essentials") }
                         items(Modules.grid, key = { it.id }, contentType = { "tile" }) { spec ->
                             Box(Modifier.padding(top = 12.dp).entrance(Modules.grid.indexOf(spec) + 2, playIntro)) {
-                                ModuleTile(spec, summaries.getValue(spec.id)) { open(spec.id) }
+                                ModuleTile(spec, summaries.getValue(spec.id), vm.staleDate(spec.id) != null) { open(spec.id) }
                             }
                         }
                         Groups.all.forEach { group ->
@@ -313,7 +317,7 @@ fun HomeScreen(vm: AppViewModel, grid: LazyGridState, active: Boolean = true, on
                             Box(Modifier.padding(top = 12.dp)) { WellControlCard(vm) { open(Modules.Control.id) } }
                         }
                         items(shown.essentials, key = { it.id }, contentType = { "tile" }) { spec ->
-                            Box(Modifier.padding(top = 12.dp)) { ModuleTile(spec, summaries.getValue(spec.id)) { open(spec.id) } }
+                            Box(Modifier.padding(top = 12.dp)) { ModuleTile(spec, summaries.getValue(spec.id), vm.staleDate(spec.id) != null) { open(spec.id) } }
                         }
                         shown.group?.let { group ->
                             entryRows(group, "", Modules.homeSheets.filter { it.first == group }.map { it.second }, d, false) { id, from -> open(id, from) }
@@ -566,7 +570,7 @@ private fun Modifier.entrance(index: Int, play: Boolean): Modifier {
 }
 
 @Composable
-private fun ModuleTile(spec: ModuleSpec, s: TileSummary, onOpen: () -> Unit) {
+private fun ModuleTile(spec: ModuleSpec, s: TileSummary, stale: Boolean, onOpen: () -> Unit) {
     val c = Theme.colors
     val tint = spec.tintOf(c)
     val shape = RoundedCornerShape(Dimens.tileRadius)
@@ -587,6 +591,7 @@ private fun ModuleTile(spec: ModuleSpec, s: TileSummary, onOpen: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         Text(spec.title, style = AppType.headline, color = c.label, modifier = Modifier.sharedPiece("title", spec.id))
         Spacer(Modifier.height(2.dp))
+        if (stale) Pill("Check values", c.orange)
         FlowRow {
             val text = s.text ?: fmt(s.value, s.decimals)
             AnimatedNumber(s.value, s.decimals, AppType.numberTile, color = s.valueColor ?: c.label, text = text)
@@ -625,6 +630,7 @@ private fun WellHeroCard(vm: AppViewModel, onOpen: () -> Unit) {
                 Text(spec.title, style = AppType.headline, color = c.label, modifier = Modifier.sharedPiece("title", spec.id).weight(1f))
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
             }
+            if (vm.staleDate(spec.id) != null) Pill("Check values", c.orange)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatTile("Mud weight", d.mudWeight, 1, "ppg", Modifier.weight(1f))
                 StatTile("SG", r.well.mudSg, 2, "", Modifier.weight(1f))
@@ -674,6 +680,7 @@ private fun WellControlCard(vm: AppViewModel, onOpen: () -> Unit) {
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(10.dp))
+        if (vm.staleDate(spec.id) != null) Pill("Check values", c.orange)
         if (vm.kickReady) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 StatTile("Kill mud", w.kmw, 2, "ppg", Modifier.weight(1f))

@@ -882,7 +882,6 @@ fun Card(modifier: Modifier = Modifier, padding: Dp = 16.dp, content: @Composabl
     )
 }
 
-/** Keep the last digit visible even for a long value in a narrow tile. */
 private fun Modifier.fitNumber() = layout { measurable, constraints ->
     val number = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
     val width = constraints.constrainWidth(number.width)

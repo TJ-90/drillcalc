@@ -62,7 +62,6 @@ import kotlinx.coroutines.flow.collectLatest
 
 // ------------------------------------------------------------------ helpers
 
-/** Both continuous drawings use the same motion setting as Compose transitions. */
 internal suspend fun motionFrames(advance: (Float) -> Unit) {
     val motion = coroutineContext[MotionDurationScale]
     snapshotFlow { motion?.scaleFactor ?: 1f }.collectLatest { scale ->

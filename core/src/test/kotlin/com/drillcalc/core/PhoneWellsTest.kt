@@ -3,6 +3,11 @@ package com.drillcalc.core
 import com.drillcalc.core.sheet.CellRef
 import com.drillcalc.core.sheet.CellValue
 import com.drillcalc.core.sheet.SheetInputs
+import com.drillcalc.core.sheet.Workbook
+import com.drillcalc.core.spec.Link
+import com.drillcalc.core.spec.SheetSpecs
+import com.drillcalc.core.spec.linkTarget
+import com.drillcalc.core.spec.ref
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -94,6 +99,20 @@ class PhoneWellsTest {
         assertEquals(0.0, kill.data.scrRows[1].pressures[2])
         assertEquals(23.0, kill.data.scrRows[1].spm)
         assertEquals(edits - chart, kill.inputs)
+    }
+
+    @Test
+    fun everyKillSheetHasOneGroupOfShutInLinksBeforeItsResults() {
+        val workbook = Workbook.bundled()
+        for (variant in KillSheet.entries) {
+            val spec = requireNotNull(SheetSpecs.byId(variant.id))
+            val index = KickReadings.inputSection(spec)
+            assertTrue(index in 1 until spec.sections.lastIndex)
+            val links = spec.sections[index].items.map { item ->
+                linkTarget(workbook.formula(spec.ref((item as Link).cell)))
+            }
+            assertEquals(KickReadings.shutIn.map { CellRef("INPUT DATA", it) }, links)
+        }
     }
 
     @Test

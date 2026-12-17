@@ -314,7 +314,6 @@ class AppViewModel(private val store: KeyValueStore) : ViewModel() {
     fun nextTubularId(): Long = (data.string.maxOfOrNull { it.id } ?: 0L) + 1
 
     private fun saveWells() {
-        // Both preference implementations enqueue writes. Keep their order, including a background flush.
         if (loaded == null) return
         storageFailed = runCatching { store.putString(PhoneWells.KEY, PhoneWells(snapshot(), checks).encode()) }.isFailure
     }
