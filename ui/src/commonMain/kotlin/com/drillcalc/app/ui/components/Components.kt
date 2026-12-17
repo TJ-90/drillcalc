@@ -12,11 +12,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.TextRange
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +35,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -58,14 +59,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -80,15 +80,18 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.drillcalc.app.ui.theme.AppType
 import com.drillcalc.app.ui.theme.Dimens
 import com.drillcalc.app.ui.theme.Theme
@@ -286,15 +289,35 @@ fun Modifier.doneOnEnter(): Modifier {
     }
 }
 
-/** The look shared by everything the user can type into: a tinted box with accent-coloured text. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Modifier.inputBox(focused: Boolean): Modifier {
+private fun Modifier.revealField(focused: Boolean): Modifier {
+    val request = remember { BringIntoViewRequester() }
+    LaunchedEffect(focused) {
+        if (focused) {
+            withFrameNanos { }
+            request.bringIntoView()
+        }
+    }
+    return bringIntoViewRequester(request)
+}
+
+@Composable
+fun Modifier.inputBox(focused: Boolean, invalid: Boolean = false): Modifier {
     val c = Theme.colors
-    val shape = RoundedCornerShape(8.dp)
-    val border by animateColorAsState(if (focused) c.accent else Color.Transparent, label = "inputBorder")
+    val shape = RoundedCornerShape(6.dp)
+    val border by animateColorAsState(
+        when {
+            invalid -> c.red
+            focused -> c.action
+            else -> c.separator
+        },
+        label = "inputBorder",
+    )
     return this
+        .heightIn(min = Dimens.rowMinHeight)
         .clip(shape)
-        .background(c.accent.copy(alpha = if (c.isDark) 0.22f else 0.11f))
+        .background(if (invalid) c.dangerBg else c.cardRaised)
         .border(1.5.dp, border, shape)
         .padding(horizontal = 10.dp, vertical = 6.dp)
 }
@@ -338,6 +361,8 @@ fun OptionalNumberField(
     focusRequester: FocusRequester = remember { FocusRequester() },
     clearable: Boolean = true,
     signed: Boolean = false,
+    unit: String? = null,
+    positive: Boolean = false,
 ) {
     val c = Theme.colors
     var focused by remember { mutableStateOf(false) }
@@ -350,10 +375,11 @@ fun OptionalNumberField(
     // The tap that focuses the field also places a caret; select everything again once that has settled.
     LaunchedEffect(focused) { if (focused) selectAll() }
     val shown = if (focused) editing else TextFieldValue(value?.let { fmtInputGrouped(it) } ?: "")
-    val textStyle = style.copy(color = c.accent, textAlign = textAlign, fontWeight = FontWeight.Medium)
+    val textStyle = style.copy(color = c.label, textAlign = textAlign)
+    val invalid = positive && focused && shown.text.isNotEmpty() && (shown.text.toDoubleOrNull() ?: 0.0) <= 0.0
     fun typed(next: TextFieldValue) {
         if (focused) {
-            val t = NumberInput.edit(editing.text, next.text, integer, signed)
+            val t = NumberInput.edit(editing.text, next.text, integer, signed || positive)
             val changed = t != editing.text
             editing = when {
                 t == next.text -> next
@@ -362,7 +388,8 @@ fun OptionalNumberField(
             }
             if (changed) {
                 val number = t.toDoubleOrNull()?.takeIf { it.isFinite() }
-                if (number != null) onValueChange(number) else if (t.isEmpty() && clearable) onValueChange(null)
+                if (number != null && (!positive || number > 0.0)) onValueChange(number)
+                else if (t.isEmpty() && clearable && !positive) onValueChange(null)
             }
         }
     }
@@ -382,6 +409,7 @@ fun OptionalNumberField(
         modifier = modifier
             .width(inputWidth(shown.text, textStyle))
             .doneOnEnter()
+            .revealField(focused)
             .focusRequester(focusRequester)
             .onFocusChanged {
                 // Switch to the raw number in the same pass that takes focus, so no key event sees grouped text.
@@ -400,12 +428,39 @@ fun OptionalNumberField(
         ),
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         decorationBox = { inner ->
-            Box(Modifier.fillMaxWidth().inputBox(focused), contentAlignment = if (textAlign == TextAlign.Start) Alignment.CenterStart else Alignment.CenterEnd) { inner() }
+            Column {
+                Row(
+                    Modifier.fillMaxWidth().inputBox(focused, invalid),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f), contentAlignment = if (textAlign == TextAlign.Start) Alignment.CenterStart else Alignment.CenterEnd) { inner() }
+                    if (!unit.isNullOrBlank()) {
+                        Text(unit, style = AppType.footnote, color = c.secondaryLabel, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+                if (invalid) {
+                    Text("Enter a size greater than zero. The last valid value is still in use.", style = AppType.footnote, color = c.red)
+                }
+            }
         },
     )
 }
 
-/** Label on the left, editable value + unit on the right. Tapping anywhere on the row edits it. */
+@Composable
+private fun FieldRow(label: String, sub: String?, linked: Boolean, content: @Composable (FocusRequester) -> Unit) {
+    val focus = remember { FocusRequester() }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { focus.requestFocus() }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        RowLabel(label, sub, linked)
+        content(focus)
+    }
+}
+
 @Composable
 fun NumberRow(
     label: String,
@@ -415,27 +470,14 @@ fun NumberRow(
     sub: String? = null,
     integer: Boolean = false,
     linked: Boolean = false,
-) {
-    val c = Theme.colors
-    val fr = remember { FocusRequester() }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = Dimens.rowMinHeight)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fr.requestFocus() }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLabel(label, sub, linked, Modifier.weight(1f))
-        Spacer(Modifier.width(10.dp))
-        NumberField(value, onValueChange, integer = integer, focusRequester = fr)
-        if (unit != null) {
-            Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
-        }
-    }
+    positive: Boolean = false,
+) = FieldRow(label, sub, linked) { focus ->
+    OptionalNumberField(
+        value, { v -> if (v != null) onValueChange(v) }, Modifier.fillMaxWidth(),
+        integer = integer, focusRequester = focus, clearable = false, unit = unit, positive = positive,
+    )
 }
 
-/** [NumberRow] for a cell that may be empty or negative. */
 @Composable
 fun OptionalNumberRow(
     label: String,
@@ -444,24 +486,12 @@ fun OptionalNumberRow(
     unit: String? = null,
     sub: String? = null,
     linked: Boolean = false,
-) {
-    val c = Theme.colors
-    val fr = remember { FocusRequester() }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = Dimens.rowMinHeight)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fr.requestFocus() }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLabel(label, sub, linked, Modifier.weight(1f))
-        Spacer(Modifier.width(10.dp))
-        OptionalNumberField(value, onValueChange, focusRequester = fr, signed = true)
-        if (unit != null) {
-            Text(unit, style = AppType.body, color = c.secondaryLabel, modifier = Modifier.padding(start = 6.dp))
-        }
-    }
+    positive: Boolean = false,
+) = FieldRow(label, sub, linked) { focus ->
+    OptionalNumberField(
+        value, onValueChange, Modifier.fillMaxWidth(),
+        focusRequester = focus, signed = true, unit = unit, positive = positive,
+    )
 }
 
 /** A read-only result row with a rolling number. */
@@ -528,11 +558,26 @@ fun TextBox(value: String, onValueChange: (String) -> Unit, modifier: Modifier =
     val c = Theme.colors
     var focused by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
-    val style = AppType.body.copy(color = c.accent, fontWeight = FontWeight.Medium)
+    val style = AppType.numberBody.copy(color = c.label, fontWeight = FontWeight.Medium)
+    var editing by remember { mutableStateOf(TextFieldValue(value)) }
+    LaunchedEffect(focused) {
+        if (focused) editing = TextFieldValue(value, TextRange(0, value.length))
+    }
     BasicTextField(
-        value = value,
-        onValueChange = { onValueChange(it.take(maxLength)) },
-        modifier = modifier.width(inputWidth(value.ifEmpty { placeholder }, style, max = 220.dp)).doneOnEnter().onFocusChanged { focused = it.isFocused },
+        value = if (focused && editing.text == value) editing else TextFieldValue(value),
+        onValueChange = { next ->
+            val clipped = if (next.text.length <= maxLength) next else next.copy(text = next.text.take(maxLength))
+            editing = clipped
+            if (clipped.text != value) onValueChange(clipped.text)
+        },
+        modifier = modifier
+            .width(inputWidth(value.ifEmpty { placeholder }, style, max = 220.dp))
+            .doneOnEnter()
+            .revealField(focused)
+            .onFocusChanged {
+                if (it.isFocused && !focused) editing = TextFieldValue(value, TextRange(0, value.length))
+                focused = it.isFocused
+            },
         textStyle = style,
         singleLine = true,
         cursorBrush = SolidColor(c.accent),
@@ -540,7 +585,7 @@ fun TextBox(value: String, onValueChange: (String) -> Unit, modifier: Modifier =
         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         decorationBox = { inner ->
             Box(Modifier.fillMaxWidth().inputBox(focused), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = style, color = c.accent.copy(alpha = 0.45f), maxLines = 1)
+                if (value.isEmpty() && placeholder.isNotEmpty()) Text(placeholder, style = style, color = c.secondaryLabel, maxLines = 1)
                 inner()
             }
         },
@@ -549,38 +594,13 @@ fun TextBox(value: String, onValueChange: (String) -> Unit, modifier: Modifier =
 
 /** Free-text entry row (e.g. casing grade). */
 @Composable
-fun TextFieldRow(label: String, value: String, onValueChange: (String) -> Unit, maxLength: Int = 16) {
-    val c = Theme.colors
-    val fr = remember { FocusRequester() }
-    var focused by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
-    val fieldStyle = AppType.body.copy(color = c.accent, textAlign = TextAlign.End, fontWeight = FontWeight.Medium)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = Dimens.rowMinHeight)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { fr.requestFocus() }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = AppType.body, color = c.label, modifier = Modifier.weight(1f))
-        BasicTextField(
-            value = value,
-            onValueChange = { onValueChange(it.take(maxLength)) },
-            modifier = Modifier.width(inputWidth(value, fieldStyle)).doneOnEnter().focusRequester(fr).onFocusChanged { focused = it.isFocused },
-            textStyle = fieldStyle,
-            singleLine = true,
-            cursorBrush = SolidColor(c.accent),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            decorationBox = { inner -> Box(Modifier.fillMaxWidth().inputBox(focused), contentAlignment = Alignment.CenterEnd) { inner() } },
-        )
+fun TextFieldRow(label: String, value: String, onValueChange: (String) -> Unit, maxLength: Int = 16) =
+    FieldRow(label, null, false) { focus ->
+        TextBox(value, onValueChange, Modifier.fillMaxWidth().focusRequester(focus), maxLength)
     }
-}
 
 // ------------------------------------------------------------------ controls
 
-/** UISegmentedControl: a sliding, shadowed thumb over a tinted track. */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -592,10 +612,11 @@ fun SegmentedControl(
     val haptics = rememberHaptics()
     BoxWithConstraints(
         modifier
-            .height(34.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .height(54.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(c.fill)
-            .padding(2.dp),
+            .border(1.dp, c.separator, RoundedCornerShape(8.dp))
+            .padding(3.dp),
     ) {
         val segment = maxWidth / options.size.coerceAtLeast(1)
         val x by animateDpAsState(segment * selected.coerceIn(0, options.lastIndex.coerceAtLeast(0)), bouncy(), label = "seg")
@@ -604,8 +625,7 @@ fun SegmentedControl(
                 .offset(x = x)
                 .width(segment)
                 .fillMaxHeight()
-                .shadow(if (c.isDark) 0.dp else 2.dp, RoundedCornerShape(7.dp))
-                .background(if (c.isDark) Color(0xFF636366) else Color.White, RoundedCornerShape(7.dp)),
+                .background(c.hiVis, RoundedCornerShape(6.dp)),
         )
         Row(Modifier.fillMaxSize()) {
             options.forEachIndexed { i, label ->
@@ -623,9 +643,10 @@ fun SegmentedControl(
                 ) {
                     Text(
                         label,
-                        style = AppType.footnote.copy(fontWeight = if (i == selected) FontWeight.SemiBold else FontWeight.Medium),
-                        color = c.label,
-                        maxLines = 1,
+                        style = AppType.control.copy(fontSize = 15.sp),
+                        color = if (i == selected) c.onAccent else c.secondaryLabel,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
@@ -652,21 +673,22 @@ fun IosSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     val c = Theme.colors
     val haptics = rememberHaptics()
     val track by animateColorAsState(
-        if (checked) c.green else if (c.isDark) Color(0xFF39393D) else Color(0xFFE9E9EA), label = "track",
+        if (checked) c.green else c.separator, label = "track",
     )
     val knob by animateDpAsState(if (checked) 20.dp else 0.dp, spring(dampingRatio = 0.68f, stiffness = 650f), label = "knob")
     Box(
         Modifier
-            .size(51.dp, 31.dp)
-            .clip(CircleShape)
-            .background(track)
+            .size(51.dp, 48.dp)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                 haptics.tick()
                 onCheckedChange(!checked)
             }
+            .padding(vertical = 8.5.dp)
+            .clip(CircleShape)
+            .background(track)
             .padding(2.dp),
     ) {
-        Box(Modifier.offset(x = knob).size(27.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape))
+        Box(Modifier.offset(x = knob).size(27.dp).background(Color.White, CircleShape))
     }
 }
 
@@ -687,7 +709,7 @@ fun Stepper(value: Int, onValueChange: (Int) -> Unit, min: Int, max: Int) {
     val c = Theme.colors
     val haptics = rememberHaptics()
     Row(
-        Modifier.height(32.dp).clip(RoundedCornerShape(8.dp)).background(c.fill),
+        Modifier.height(48.dp).clip(RoundedCornerShape(8.dp)).background(c.fill),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StepperHalf(Icons.Rounded.Remove, value > min) { haptics.tick(); onValueChange(value - 1) }
@@ -700,10 +722,10 @@ fun Stepper(value: Int, onValueChange: (Int) -> Unit, min: Int, max: Int) {
 private fun StepperHalf(icon: ImageVector, enabled: Boolean, onClick: () -> Unit) {
     val c = Theme.colors
     Box(
-        Modifier.width(46.dp).fillMaxHeight().clickable(enabled = enabled, onClick = onClick),
+        Modifier.width(48.dp).fillMaxHeight().clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, tint = if (enabled) c.label else c.tertiaryLabel, modifier = Modifier.size(18.dp))
+        Icon(icon, if (icon == Icons.Rounded.Add) "Increase" else "Decrease", tint = if (enabled) c.label else c.tertiaryLabel, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -736,7 +758,7 @@ fun <T> MenuRow(label: String, options: List<T>, selected: T, display: (T) -> St
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RowLabel(label, sub, false, Modifier.weight(1f))
-            Text(display(selected), style = AppType.body, color = c.secondaryLabel)
+            Text(display(selected), style = AppType.control, color = c.accent)
             Icon(Icons.Rounded.UnfoldMore, null, tint = c.tertiaryLabel, modifier = Modifier.padding(start = 2.dp).size(18.dp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.background(c.cardRaised)) {
