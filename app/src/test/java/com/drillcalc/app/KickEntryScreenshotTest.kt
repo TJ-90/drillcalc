@@ -56,14 +56,16 @@ class KickEntryScreenshotTest : ScreenshotBase() {
         compose.setContent { DrillCalcTheme { ModuleHost("ver-kill-sheet", vm) {} } }
 
         val ready = compose.onAllNodesWithTag("ready-ver-kill-sheet", useUnmergedTree = true)
-        val results = compose.onAllNodesWithText("Key results")
-        val pressures = compose.onAllNodesWithText("Kill pressures")
         fun awaitResults(visible: Boolean) {
+            compose.runOnIdle { check(vm.kickReady == visible) { "Unexpected entered fields: ${vm.enteredReadings}" } }
             compose.waitUntil(timeoutMillis = 30_000) {
-                ready.fetchSemanticsNodes().isNotEmpty() &&
-                    results.fetchSemanticsNodes().isNotEmpty() == visible &&
-                    pressures.fetchSemanticsNodes().isNotEmpty() == visible
+                compose.mainClock.advanceTimeByFrame()
+                ready.fetchSemanticsNodes().isNotEmpty()
             }
+            compose.waitForIdle()
+            val count = if (visible) 1 else 0
+            compose.onAllNodesWithText("Key results", useUnmergedTree = true).assertCountEquals(count)
+            compose.onAllNodesWithText("Kill pressures", useUnmergedTree = true).assertCountEquals(count)
         }
 
         awaitResults(visible = false)
@@ -80,6 +82,7 @@ class KickEntryScreenshotTest : ScreenshotBase() {
 
         fun awaitPressure(psi: Int) {
             compose.waitUntil(timeoutMillis = 30_000) {
+                compose.mainClock.advanceTimeByFrame()
                 compose.onAllNodesWithContentDescription("ICP, $psi psi").fetchSemanticsNodes().isNotEmpty()
             }
         }
