@@ -10,6 +10,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.drillcalc.app.data.AppViewModel
@@ -19,8 +21,10 @@ import com.drillcalc.app.ui.theme.DrillCalcTheme
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w393dp-h851dp-xxhdpi")
 class SheetSectionsScreenshotTest : ScreenshotBase() {
     private fun openSections(id: String) {
@@ -38,7 +42,9 @@ class SheetSectionsScreenshotTest : ScreenshotBase() {
         compose.onNode(hasText(title) and hasAnyAncestor(hasTestTag("sheet-sections")))
 
     private fun jumpTo(title: String) {
-        destination(title).assertIsDisplayed().performClick()
+        destination(title).assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick) { select ->
+            check(select()) { "Selection failed for $title" }
+        }
         compose.waitUntil(timeoutMillis = 5_000) {
             compose.onAllNodesWithTag("sheet-sections").fetchSemanticsNodes().isEmpty()
         }
