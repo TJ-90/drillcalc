@@ -18,9 +18,11 @@ private val aliases = mapOf(
     "bits-lcm" to listOf("TFA · Total flow area"),
     "fit-calc" to listOf("Formation integrity test", "Leak-off test"),
     Modules.Control.id to listOf(
+        "SCR pressure",
         "KMW · Kill mud weight", "SIDPP · Shut-in drill pipe pressure", "SICP · Shut-in casing pressure", "Pit gain",
     ),
-    Modules.Kill.id to listOf("KMW · Kill mud weight"),
+    Modules.Kill.id to listOf("KMW · Kill mud weight", "SCR pressure"),
+    Modules.Krp.id to listOf("SCR pressure"),
     Modules.Mud.id to listOf("ECD · Equivalent circulating density", "YP · Yield point", "PV · Plastic viscosity"),
     Modules.Circulation.id to listOf("Bottoms-up"),
     Modules.Well.id to listOf("BHP · Bottom hole pressure", "BF · Buoyancy factor", "Mud weight"),
@@ -52,7 +54,8 @@ private fun String.normalized() = lowercase().replace(punctuation, " ").trim()
 private class Target(val module: ModuleSpec) {
     val title = module.title.normalized()
     val description = "$title ${module.blurb.normalized()}"
-    val fields = (aliases[module.id].orEmpty() + SheetSpecs.byId(module.id)?.fields().orEmpty())
+    private val terms = if (KillSheet.byId(module.id) != null) aliases.getValue(Modules.Kill.id) else aliases[module.id].orEmpty()
+    val fields = (terms + SheetSpecs.byId(module.id)?.fields().orEmpty())
         .associateWith { it.normalized() }
 }
 

@@ -57,7 +57,7 @@ class HomeSearchTest {
             well.copy(config = WellboreConfig.LINER_IN_CASING) to KillSheet.LINER,
         )
         for ((data, expected) in wells) {
-            for (query in listOf("kill mud weight", "kill pressures", "SIDPP")) {
+            for (query in listOf("kill mud weight", "kill pressures", "SIDPP", "SCR", "SCR pressure")) {
                 val hit = searchHits(query, data).single { it.module.id == KillSheet.ENTRY_ID }
                 val opening = if (hit.opens == KillSheet.ENTRY_ID) KillSheet.pick(data).id else hit.opens
                 assertEquals(expected.id, opening, query)
@@ -72,6 +72,8 @@ class HomeSearchTest {
         assertEquals(KillSheet.ENTRY_ID, kill("kill mud").opens)
         assertEquals(KillSheet.DEVIATED.id, kill("SIDPP").opens)
         assertEquals(KillSheet.VERTICAL.id, kill("vertical SIDPP").opens)
+        assertEquals(KillSheet.LINER.id, kill("liner SCR pressure").opens)
+        assertTrue(searchHits("SCR pressure", well).any { it.opens == "control" })
         assertEquals("stab-in-fc-cmt", searchHits("stab in float collar", well).first().opens)
     }
 }
